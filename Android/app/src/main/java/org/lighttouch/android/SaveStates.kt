@@ -21,7 +21,7 @@ data class SaveStateSummary(val id: String, val name: String, val app: String, v
 /** A save or load under way, with its progress. */
 data class StateJob(val loading: Boolean, val done: Long, val total: Long) {
     val fraction: Float? get() = if (total > 0) (done.toDouble() / total).coerceIn(0.0, 1.0).toFloat() else null
-    val label: String get() = if (loading) "Loading state" else "Saving state"
+    val label: String get() = if (loading) "正在载入快照" else "正在保存快照"
 }
 
 /**
@@ -61,7 +61,7 @@ class SaveStatesController(private val engine: () -> IEngine?, private val handl
         val worker = engine() ?: return
         job = StateJob(loading = false, done = 0, total = 0)
         Thread({
-            val result = try { worker.saveState("", app) } catch (e: RemoteException) { e.message ?: "The device isn't running" }
+            val result = try { worker.saveState("", app) } catch (e: RemoteException) { e.message ?: "设备未运行" }
             if (result.isNotEmpty()) handler.post { job = null; fail(result) }
         }, "save-state-request").start()
     }
@@ -79,7 +79,7 @@ class SaveStatesController(private val engine: () -> IEngine?, private val handl
         val phase = progress.getString("phase") ?: ""
         handler.post {
             when {
-                saved != null -> { job = null; notify("Saved “$saved”"); listed?.let { refresh(it, force = true) } }
+                saved != null -> { job = null; notify("已保存“$saved”"); listed?.let { refresh(it, force = true) } }
                 failed != null -> { job = null; fail(failed) }
                 phase.isNotEmpty() -> job = StateJob(loading = phase != "saving", done = progress.getLong("done"), total = progress.getLong("total"))
             }
@@ -89,16 +89,16 @@ class SaveStatesController(private val engine: () -> IEngine?, private val handl
     fun delete(recordId: String, state: SaveStateSummary) {
         val worker = engine() ?: return
         Thread({
-            val result = try { worker.deleteState(recordId, state.id) } catch (e: RemoteException) { e.message ?: "Worker unavailable" }
-            handler.post { if (result.isEmpty()) notify("Save state deleted") else fail("Couldn't delete the save state: $result"); refresh(recordId, force = true) }
+            val result = try { worker.deleteState(recordId, state.id) } catch (e: RemoteException) { e.message ?: "引擎服务不可用" }
+            handler.post { if (result.isEmpty()) notify("快照已删除") else fail("无法删除该快照：$result"); refresh(recordId, force = true) }
         }, "save-state-delete").start()
     }
 
     fun rename(recordId: String, state: SaveStateSummary, name: String) {
         val worker = engine() ?: return
         Thread({
-            val result = try { worker.renameState(recordId, state.id, name.trim()) } catch (e: RemoteException) { e.message ?: "Worker unavailable" }
-            handler.post { if (result.isNotEmpty()) fail("Couldn't rename the save state: $result"); refresh(recordId, force = true) }
+            val result = try { worker.renameState(recordId, state.id, name.trim()) } catch (e: RemoteException) { e.message ?: "引擎服务不可用" }
+            handler.post { if (result.isNotEmpty()) fail("无法重命名该快照：$result"); refresh(recordId, force = true) }
         }, "save-state-rename").start()
     }
 }

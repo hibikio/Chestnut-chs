@@ -59,7 +59,7 @@ internal fun DevicesSheet(host: GuestHost, onDismiss: () -> Unit) {
         SheetSystemBars()
         Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
             // No title: the sheet is plainly the device list, and a row dragged to the top has the room.
-            if (host.active) Text("Stop ${host.selected?.name ?: "the running device"} to switch to or add another.",
+            if (host.active) Text("停止 ${host.selected?.name ?: "运行中的设备"} 后才能切换或添加其他设备。",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
             // A long press on a row lifts it to drag it to another place in the list (kept in the library).
@@ -127,16 +127,16 @@ internal fun DevicesSheet(host: GuestHost, onDismiss: () -> Unit) {
                             }
                             Spacer(Modifier.width(16.dp))
                             Column {
-                                Text("Add device", style = MaterialTheme.typography.titleSmall)
-                                Text("Prepared from an IPSW", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("添加设备", style = MaterialTheme.typography.titleSmall)
+                                Text("从 IPSW 准备", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                         Box {
                             IconButton(onClick = { addMenu = true }, modifier = Modifier.testTag("add_device_more")) {
-                                Icon(Icons.Filled.MoreVert, "More ways to add a device")
+                                Icon(Icons.Filled.MoreVert, "更多添加设备的方式")
                             }
                             DropdownMenu(addMenu, { addMenu = false }) {
-                                DropdownMenuItem(text = { Text("Import device") }, leadingIcon = { Icon(LtIcons.Download, null) }, enabled = canImport,
+                                DropdownMenuItem(text = { Text("导入设备") }, leadingIcon = { Icon(LtIcons.Download, null) }, enabled = canImport,
                                     onClick = { addMenu = false; onDismiss(); host.importDevice() }, modifier = Modifier.testTag("import_device"))
                             }
                         }
@@ -148,11 +148,11 @@ internal fun DevicesSheet(host: GuestHost, onDismiss: () -> Unit) {
     renaming?.let { device -> RenameDialog(device, { renaming = null }) { host.renameDevice(device.id, it); renaming = null } }
     deleting?.let { device ->
         AlertDialog(onDismissRequest = { deleting = null }, modifier = DialogTags, icon = { Icon(Icons.Filled.Delete, null) },
-            title = { Text("Delete ${device.name}?", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) },
-            text = { Text("Its apps, settings and data are removed from this phone. This can't be undone.") },
+            title = { Text("删除 ${device.name}？", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) },
+            text = { Text("它的应用、设置和数据将从此手机上移除，且无法撤销。") },
             confirmButton = { Button(onClick = { host.deleteDevice(device.id); deleting = null },
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error), modifier = Modifier.testTag("confirm_delete")) { Text("Delete") } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } })
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error), modifier = Modifier.testTag("confirm_delete")) { Text("删除") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("取消") } })
     }
 }
 
@@ -227,27 +227,27 @@ private fun DeviceRow(device: DeviceSummary, lifted: Boolean, handle: Modifier, 
             // It didn't shut down cleanly: the home screen offers Recover and start.
             if (needsRecovery) Box(Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp).size(20.dp).background(rowColor, CircleShape),
                 contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Warning, "Needs recovery", Modifier.size(15.dp), tint = MaterialTheme.colorScheme.error)
+                Icon(Icons.Filled.Warning, "需要修复", Modifier.size(15.dp), tint = MaterialTheme.colorScheme.error)
             }
         }
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(device.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // An import running for it (with the Tools page closed too) says so in place of the subtitle.
-            Text(importing?.let { (done, total) -> "Importing ${minOf(done + 1, total)} of $total…" } ?: device.subtitle, style = MaterialTheme.typography.bodySmall,
+            Text(importing?.let { (done, total) -> "正在导入 ${minOf(done + 1, total)} / $total…" } ?: device.subtitle, style = MaterialTheme.typography.bodySmall,
                 color = if (importing != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         }
-        if (device.selected) Icon(Icons.Filled.Check, "Selected", tint = MaterialTheme.colorScheme.primary)
+        if (device.selected) Icon(Icons.Filled.Check, "已选中", tint = MaterialTheme.colorScheme.primary)
         Box {
-            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Options for ${device.name}") }
+            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "${device.name} 的选项") }
             DropdownMenu(menu, { menu = false }) {
-                DropdownMenuItem(text = { Text("Info") }, leadingIcon = { Icon(LtIcons.Info, null) }, onClick = { menu = false; onDetails() },
+                DropdownMenuItem(text = { Text("信息") }, leadingIcon = { Icon(LtIcons.Info, null) }, onClick = { menu = false; onDetails() },
                     modifier = Modifier.testTag("device_details_item"))
-                DropdownMenuItem(text = { Text("Rename") }, leadingIcon = { Icon(Icons.Filled.Edit, null) }, onClick = { menu = false; onRename() })
-                DropdownMenuItem(text = { Text("Export") }, leadingIcon = { Icon(LtIcons.Upload, null) }, enabled = exportable,
+                DropdownMenuItem(text = { Text("重命名") }, leadingIcon = { Icon(Icons.Filled.Edit, null) }, onClick = { menu = false; onRename() })
+                DropdownMenuItem(text = { Text("导出") }, leadingIcon = { Icon(LtIcons.Upload, null) }, enabled = exportable,
                     onClick = { menu = false; onExport() }, modifier = Modifier.testTag("device_export_item"))
-                DropdownMenuItem(text = { Text("Delete") }, leadingIcon = { Icon(Icons.Filled.Delete, null) }, enabled = editable,
+                DropdownMenuItem(text = { Text("删除") }, leadingIcon = { Icon(Icons.Filled.Delete, null) }, enabled = editable,
                     onClick = { menu = false; onDelete() })
             }
         }
@@ -262,12 +262,12 @@ internal fun RenameDialog(device: DeviceSummary, onDismiss: () -> Unit, onRename
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     val save = { if (name.text.isNotBlank()) onRename(name.text.trim()) }
-    AlertDialog(onDismissRequest = onDismiss, modifier = DialogTags, title = { Text("Rename device", style = MaterialTheme.typography.titleMedium) },
-        text = { OutlinedTextField(name, { if (fitsDeviceName(it.text)) name = it }, singleLine = true, label = { Text("Name") },
+    AlertDialog(onDismissRequest = onDismiss, modifier = DialogTags, title = { Text("重命名设备", style = MaterialTheme.typography.titleMedium) },
+        text = { OutlinedTextField(name, { if (fitsDeviceName(it.text)) name = it }, singleLine = true, label = { Text("名称") },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { save() }),
             modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("rename_field")) },
-        confirmButton = { TextButton(onClick = save, enabled = name.text.isNotBlank(), modifier = Modifier.testTag("rename_save")) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+        confirmButton = { TextButton(onClick = save, enabled = name.text.isNotBlank(), modifier = Modifier.testTag("rename_save")) { Text("保存") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } })
 }
 
 /** The sheet's own window follows the system theme; match the app's instead, without the nav-bar scrim. */

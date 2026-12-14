@@ -128,9 +128,9 @@ internal fun DeviceBody(skin: DeviceSkin, scale: Float, screenSize: Pair<Dp, Dp>
     val down = skin.volumeDown ?: (skin.height * 0.21f to side)
     val volumeX = if (skin.volumeRight) margin + skin.width - 0.7f else margin - 1.3f
     val buttons = listOf(
-        Triple(GuestButton.POWER, "Sleep/Wake", floatArrayOf(margin + power.first, margin - 1.4f, power.second, 2f)),
-        Triple(GuestButton.VOLUME_UP, "Volume up", floatArrayOf(volumeX, margin + up.first, 2f, up.second)),
-        Triple(GuestButton.VOLUME_DOWN, "Volume down", floatArrayOf(volumeX, margin + down.first, 2f, down.second)))
+        Triple(GuestButton.POWER, "睡眠/唤醒", floatArrayOf(margin + power.first, margin - 1.4f, power.second, 2f)),
+        Triple(GuestButton.VOLUME_UP, "音量 +", floatArrayOf(volumeX, margin + up.first, 2f, up.second)),
+        Triple(GuestButton.VOLUME_DOWN, "音量 −", floatArrayOf(volumeX, margin + down.first, 2f, down.second)))
     Box(modifier.requiredSize(mm(skin.width + 2 * margin), mm(skin.height + 2 * margin))) {
         for ((_, _, r) in buttons)
             Box(Modifier.offset(mm(r[0]), mm(r[1])).size(mm(r[2]), mm(r[3])).background(Brush.linearGradient(skin.rim), RoundedCornerShape(mm(0.8f))))

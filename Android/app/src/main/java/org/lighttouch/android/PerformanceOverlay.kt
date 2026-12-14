@@ -44,7 +44,7 @@ internal fun PerformanceOverlay(snapshot: PerfSnapshot, level: OverlayLevel, gra
             withStyle(SpanStyle(color = color, fontWeight = FontWeight.Bold)) { append(label.padEnd(5)) }
             append(value)
         }, style = text, maxLines = 1)
-        val fps = if (snapshot.fps > 0) f0(snapshot.fps) else if (snapshot.idle) "idle" else "–"
+        val fps = if (snapshot.fps > 0) f0(snapshot.fps) else if (snapshot.idle) "空闲" else "–"
         when (level) {
             OverlayLevel.FPS -> Text(buildAnnotatedString {
                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(fps) }
@@ -56,34 +56,34 @@ internal fun PerformanceOverlay(snapshot: PerfSnapshot, level: OverlayLevel, gra
             }
             else -> {
                 row("FPS", LtColors.OverlayFps, "${fps.padStart(3)}  ${f1(snapshot.frameMs)} ms")
-                row("1%", LtColors.OverlayFps, if (snapshot.lowFps > 0) "${f0(snapshot.lowFps).padStart(3)}  max ${f1(snapshot.maxFrameMs)} ms" else "  –")
+                row("1%", LtColors.OverlayFps, if (snapshot.lowFps > 0) "${f0(snapshot.lowFps).padStart(3)}  最大 ${f1(snapshot.maxFrameMs)} ms" else "  –")
                 FrameGraph(snapshot.intervals, graph, Modifier.padding(vertical = 2.dp).size((168 * scale).dp, (34 * scale).dp))
                 row("CPU", LtColors.OverlayCpu, buildString {
-                    append("guest ${snapshot.vcpuPercent?.let { f0(it) + "%" } ?: "–"}")
+                    append("客户机 ${snapshot.vcpuPercent?.let { f0(it) + "%" } ?: "–"}")
                     if (snapshot.vcpuCore != null) append(" · cpu${snapshot.vcpuCore}")
                     snapshot.vcpuMHz?.let { append(" ${f1(it / 1000f)}GHz") }
                 })
-                row("", LtColors.OverlayCpu, "engine ${snapshot.workerPercent?.let { f0(it) + "%" } ?: "–"}")
+                row("", LtColors.OverlayCpu, "引擎 ${snapshot.workerPercent?.let { f0(it) + "%" } ?: "–"}")
                 if (snapshot.detailedAvailable) {
-                    row("GPU", LtColors.OverlayGpu, "GL ${f1(snapshot.glMsPerFrame ?: 0f)} ms/frame")
-                    row("LOCK", LtColors.OverlayGpu, "BQL ${f1(snapshot.bqlMsPerFrame ?: 0f)} ms/frame")
-                    row("RUN", LtColors.OverlayCpu, "vCPU ${f0(snapshot.runPercent ?: 0f)}% of wall")
+                    row("GPU", LtColors.OverlayGpu, "GL ${f1(snapshot.glMsPerFrame ?: 0f)} ms/帧")
+                    row("LOCK", LtColors.OverlayGpu, "BQL ${f1(snapshot.bqlMsPerFrame ?: 0f)} ms/帧")
+                    row("RUN", LtColors.OverlayCpu, "vCPU ${f0(snapshot.runPercent ?: 0f)}% 实际时间")
                 } else row("GPU", LtColors.OverlayGpu, when {
-                    !detailedTiming -> "detailed timing off"
-                    snapshot.detailedError != null -> "timing unavailable"
-                    else -> "waiting for frames…"
+                    !detailedTiming -> "详细帧耗时未开启"
+                    snapshot.detailedError != null -> "计时不可用"
+                    else -> "等待帧…"
                 })
                 row("PRES", LtColors.OverlayLabel, buildString {
                     append(snapshot.presentMs?.let { f1(it) + " ms" } ?: "–")
-                    snapshot.latencyMs?.let { append(" · lat ${f1(it)} ms") }
+                    snapshot.latencyMs?.let { append(" · 延迟 ${f1(it)} ms") }
                 })
                 snapshot.pssMiB?.let { row("MEM", LtColors.OverlayMem, "${f0(it)} MiB") }
                 // The guest's NAND traffic as its flash controller issues it, and the host time spent serving it.
                 snapshot.storage?.let { io ->
-                    row("DISK", LtColors.OverlayDisk, "read  ${bytesPerSecond(io.readBytes)} · ${count(io.readOps)} IO/s")
-                    row("", LtColors.OverlayDisk, "write ${bytesPerSecond(io.writeBytes)} · ${count(io.writeOps)} IO/s")
+                    row("DISK", LtColors.OverlayDisk, "读取  ${bytesPerSecond(io.readBytes)} · ${count(io.readOps)} IO/s")
+                    row("", LtColors.OverlayDisk, "写入 ${bytesPerSecond(io.writeBytes)} · ${count(io.writeOps)} IO/s")
                     row("", LtColors.OverlayDisk,
-                        "host  ${f0(io.busyPercent.toFloat())}% · ${f0(io.usPerOp.toFloat())} µs/IO · ${count(io.eraseOps)} erase/s")
+                        "宿主机  ${f0(io.busyPercent.toFloat())}% · ${f0(io.usPerOp.toFloat())} µs/IO · ${count(io.eraseOps)} 擦除/s")
                 }
             }
         }

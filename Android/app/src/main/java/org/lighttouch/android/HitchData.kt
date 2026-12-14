@@ -21,7 +21,7 @@ internal data class HitchFrame(val sequence: Long, val publishedNs: Long, val pr
 internal data class FrameBreakdown(val endNs: Long, val intervalMs: Float, val runMs: Float, val outsideMs: Float,
                                    val bqlMs: Float, val vcpuCpuMs: Float, val glMs: Float, val glPresentMs: Float, val mainCpuMs: Float)
 
-internal enum class EventKind(val label: String) { GL("GL call"), WAIT("Lock wait"), HOLD("Lock hold"), CALLBACK("Main loop") }
+internal enum class EventKind(val label: String) { GL("GL 调用"), WAIT("锁等待"), HOLD("锁占用"), CALLBACK("主循环") }
 internal data class SlowEvent(val startNs: Long, val endNs: Long, val kind: EventKind, val label: String) {
     val ms get() = (endNs - startNs) / 1e6f
 }
@@ -141,7 +141,7 @@ internal fun saveHitchReport(context: Context, data: HitchData, from: Long, to: 
         put(MediaStore.Downloads.RELATIVE_PATH, "Download/Chestnut"); put(MediaStore.Downloads.IS_PENDING, 1)
     }
     val resolver = context.contentResolver
-    val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: error("Cannot create the report in Downloads")
+    val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: error("无法创建报告文件")
     try {
         resolver.openOutputStream(uri)?.use { raw -> ZipOutputStream(raw).use { zip ->
             fun entry(path: String, write: (java.io.OutputStream) -> Unit) { zip.putNextEntry(ZipEntry(path)); write(zip); zip.closeEntry() }
@@ -189,7 +189,7 @@ internal fun saveHitchReport(context: Context, data: HitchData, from: Long, to: 
             entry("report.json") { out -> out.write(JSONObject().put("from", from).put("to", to).put("frames", stats.frames)
                 .put("averageFps", stats.avgFps.toDouble()).put("lowFps", stats.lowFps.toDouble()).put("worstMs", stats.worstMs.toDouble())
                 .put("hitches", stats.hitches).put("detailed", data.detailed).toString(2).toByteArray()) }
-        } } ?: error("Cannot write the report")
+        } } ?: error("无法写入报告")
         values.clear(); values.put(MediaStore.Downloads.IS_PENDING, 0)
         resolver.update(uri, values, null, null)
     } catch (e: Exception) { resolver.delete(uri, null, null); throw e }

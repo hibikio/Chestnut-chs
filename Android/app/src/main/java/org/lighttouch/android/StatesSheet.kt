@@ -31,7 +31,7 @@ import java.util.Date
 @Composable
 internal fun StatesDockButton(host: GuestHost, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
-    DockButton(LtIcons.Save, "States", { open = true }, modifier, enabled = host.selected != null && !host.busy, tag = "states_button")
+    DockButton(LtIcons.Save, "快照", { open = true }, modifier, enabled = host.selected != null && !host.busy, tag = "states_button")
     if (open) StatesSheet(host) { open = false }
 }
 
@@ -43,7 +43,7 @@ internal fun StatesScreenButton(host: GuestHost) {
         .padding(horizontal = 16.dp, vertical = 8.dp).testTag("states_screen_button"), verticalAlignment = Alignment.CenterVertically) {
         Icon(LtIcons.Save, null, Modifier.size(18.dp), tint = Color.White)
         Spacer(Modifier.width(8.dp))
-        Text("States", style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.9f))
+        Text("快照", style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.9f))
     }
     if (open) StatesSheet(host) { open = false }
 }
@@ -64,18 +64,18 @@ internal fun StatesSheet(host: GuestHost, onDismiss: () -> Unit) {
             // The title and the device on the left, Save state on the right.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Save states", style = MaterialTheme.typography.titleLarge)
+                    Text("快照", style = MaterialTheme.typography.titleLarge)
                     Text(device?.subtitle ?: "", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 // A stopped device can't be saved: its sheet only loads, renames and deletes.
                 if (running) {
                     Spacer(Modifier.width(12.dp))
                     Button(onClick = host::saveState, enabled = states.job == null, modifier = Modifier.testTag("save_state")) {
-                        Icon(Icons.Filled.Add, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); Text("Save state")
+                        Icon(Icons.Filled.Add, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); Text("保存快照")
                     }
                 }
             }
-            if (!running) Text("Start the device to save its state.", style = MaterialTheme.typography.bodySmall,
+            if (!running) Text("启动设备后才能保存快照。", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
             states.job?.let { job ->
                 Spacer(Modifier.height(12.dp))
@@ -86,7 +86,7 @@ internal fun StatesSheet(host: GuestHost, onDismiss: () -> Unit) {
                 else LinearProgressIndicator(Modifier.fillMaxWidth())
             }
             Spacer(Modifier.height(20.dp))
-            if (states.states.isEmpty()) Text("No saved states yet. Save one while the device runs; loading it later takes the device back to that moment.",
+            if (states.states.isEmpty()) Text("还没有保存的快照。设备运行时可以保存一个，之后载入即可让设备回到那一刻。",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
             LazyColumn(Modifier.heightIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(states.states, key = { it.id }) { state ->
@@ -100,29 +100,29 @@ internal fun StatesSheet(host: GuestHost, onDismiss: () -> Unit) {
     loading?.let { state ->
         AlertDialog(onDismissRequest = { loading = null }, modifier = DialogTags,
             icon = { Icon(LtIcons.Save, null) },
-            title = { Text("Load “${state.name}”?", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) },
-            text = { Text("${device?.name ?: "The device"} goes back to that moment: what it has done since is replaced, as if it never happened. Save a state first to keep it.",
+            title = { Text("载入“${state.name}”？", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) },
+            text = { Text("${device?.name ?: "此设备"} 将回到那一刻：此后做过的更改都会被替换，就像从未发生。想保留的话请先保存快照。",
                 style = MaterialTheme.typography.bodyMedium) },
-            confirmButton = { Button(onClick = { loading = null; host.loadState(state); onDismiss() }, modifier = Modifier.testTag("confirm_load_state")) { Text("Load") } },
-            dismissButton = { TextButton(onClick = { loading = null }) { Text("Cancel") } })
+            confirmButton = { Button(onClick = { loading = null; host.loadState(state); onDismiss() }, modifier = Modifier.testTag("confirm_load_state")) { Text("载入") } },
+            dismissButton = { TextButton(onClick = { loading = null }) { Text("取消") } })
     }
     deleting?.let { state ->
         AlertDialog(onDismissRequest = { deleting = null }, modifier = DialogTags,
             icon = { Icon(Icons.Filled.Delete, null) },
-            title = { Text("Delete “${state.name}”?", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) },
-            text = { Text("The save state is removed from this phone. The device itself isn't changed.", style = MaterialTheme.typography.bodyMedium) },
+            title = { Text("删除“${state.name}”？", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) },
+            text = { Text("该快照将从此手机上删除，设备本身不会改变。", style = MaterialTheme.typography.bodyMedium) },
             confirmButton = { Button(onClick = { deleting = null; host.deleteState(state) },
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("Delete") } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } })
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("删除") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("取消") } })
     }
     renaming?.let { state ->
         var name by remember(state.id) { mutableStateOf(state.name) }
         val fits = name.isNotBlank() && name.trim().toByteArray().size < 128
         AlertDialog(onDismissRequest = { renaming = null }, modifier = DialogTags,
-            title = { Text("Rename save state", style = MaterialTheme.typography.titleMedium) },
+            title = { Text("重命名快照", style = MaterialTheme.typography.titleMedium) },
             text = { OutlinedTextField(name, { name = it }, singleLine = true) },
-            confirmButton = { Button(onClick = { renaming = null; host.renameState(state, name) }, enabled = fits) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { renaming = null }) { Text("Cancel") } })
+            confirmButton = { Button(onClick = { renaming = null; host.renameState(state, name) }, enabled = fits) { Text("保存") } },
+            dismissButton = { TextButton(onClick = { renaming = null }) { Text("取消") } })
     }
 }
 
@@ -148,17 +148,17 @@ private fun StateRow(states: SaveStatesController, state: SaveStateSummary, canL
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         IconButton(onClick = onDelete, Modifier.size(36.dp).testTag("delete_state")) {
-            Icon(Icons.Filled.Delete, "Delete", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error)
+            Icon(Icons.Filled.Delete, "删除", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error)
         }
         IconButton(onClick = onRename, Modifier.size(36.dp).testTag("rename_state")) {
-            Icon(Icons.Filled.Edit, "Rename", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Filled.Edit, "重命名", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(2.dp))
         val primary = MaterialTheme.colorScheme.primary
         FilledTonalButton(onClick = onLoad, enabled = canLoad, contentPadding = PaddingValues(start = 10.dp, end = 14.dp),
             colors = ButtonDefaults.filledTonalButtonColors(containerColor = primary.copy(alpha = 0.14f), contentColor = primary),
             modifier = Modifier.testTag("load_state")) {
-            Icon(LtIcons.Play, null, Modifier.size(18.dp)); Spacer(Modifier.width(2.dp)); Text("Load")
+            Icon(LtIcons.Play, null, Modifier.size(18.dp)); Spacer(Modifier.width(2.dp)); Text("载入")
         }
     }
 }
@@ -170,7 +170,7 @@ private fun saved(ms: Long): String {
     val now = java.util.Calendar.getInstance()
     val year = then.get(java.util.Calendar.YEAR)
     return when {
-        year == now.get(java.util.Calendar.YEAR) && then.get(java.util.Calendar.DAY_OF_YEAR) == now.get(java.util.Calendar.DAY_OF_YEAR) -> "Today $time"
+        year == now.get(java.util.Calendar.YEAR) && then.get(java.util.Calendar.DAY_OF_YEAR) == now.get(java.util.Calendar.DAY_OF_YEAR) -> "今天 $time"
         year == now.get(java.util.Calendar.YEAR) -> {
             val pattern = android.text.format.DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), "MMMd")
             "${java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).format(Date(ms))} $time"
@@ -203,7 +203,7 @@ internal fun RestoringOverlay(host: GuestHost, modifier: Modifier = Modifier) {
         val fraction = furthest
         Column(Modifier.align(Alignment.Center).clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha = 0.65f))
             .padding(horizontal = 20.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Restoring…" + (fraction?.let { " ${(it * 100).toInt()}%" } ?: ""), color = Color.White,
+            Text("正在恢复…" + (fraction?.let { " ${(it * 100).toInt()}%" } ?: ""), color = Color.White,
                 style = MaterialTheme.typography.labelLarge, modifier = Modifier.testTag("restoring_progress"))
             Spacer(Modifier.height(10.dp))
             val bar = Modifier.width(180.dp).height(6.dp).clip(RoundedCornerShape(3.dp))

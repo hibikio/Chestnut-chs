@@ -39,23 +39,23 @@ internal object WorkerExitDiagnosis {
             val description = json.optString("description")
             // ApplicationExitInfo's values; spelled out so nothing here needs API 30 at run time.
             val name = when (reason) {
-                1 -> "exited by itself"
-                2 -> "killed by a signal"
-                3 -> "low memory"
-                4 -> "crash"
-                5 -> "native crash"
-                6 -> "not responding"
-                7 -> "initialization failure"
-                8 -> "permission change"
-                9 -> "excessive resource usage"
-                10 -> "stopped at the user's request"
-                11 -> "force stopped by the user"
-                12 -> "a process it depends on died"
-                13 -> "other"
-                else -> "reason $reason"
+                1 -> "自行退出"
+                2 -> "被信号终止"
+                3 -> "内存不足"
+                4 -> "崩溃"
+                5 -> "原生崩溃"
+                6 -> "无响应"
+                7 -> "初始化失败"
+                8 -> "权限变更"
+                9 -> "资源使用过多"
+                10 -> "应要求停止"
+                11 -> "被用户强制停止"
+                12 -> "其依赖的进程已终止"
+                13 -> "其他"
+                else -> "原因 $reason"
             }
             val status = json.optInt("status", 0)
-            ("Android says: $name" + (if (status != 0) " (status $status)" else "") +
+            ("Android 报告：$name" + (if (status != 0) "（状态 $status）" else "") +
                 (if (description.isNotEmpty()) " $description" else "")) to tombstone
         }.getOrNull() ?: (null to null)
     }

@@ -63,7 +63,7 @@ internal class InstalledList(private val apps: GuestApps, private val muxSocket:
                 if (generation != refreshGeneration) return@post
                 loading = false
                 outcome.onSuccess { if (muxSocket() == socket) set(it) }
-                    .onFailure { if (muxSocket() == socket) error = "Couldn't read the apps on this device: ${it.message}" }
+                    .onFailure { if (muxSocket() == socket) error = "无法读取此设备上的 App：${it.message}" }
             }
         }
     }
@@ -89,7 +89,7 @@ internal class InstalledList(private val apps: GuestApps, private val muxSocket:
                 post {
                     if (generation != lookupGeneration) return@post
                     outcome.onSuccess { found -> lookups = lookups + (id to (found?.let { Lookup.Found(it) } ?: Lookup.Missing)) }
-                        .onFailure { lookupError = it.message ?: "Couldn't reach Legacy Store" }
+                        .onFailure { lookupError = it.message ?: "无法连接经典商店" }
                 }
                 if (outcome.isFailure || generation != lookupGeneration) break
             }
@@ -120,16 +120,16 @@ internal fun ColumnScope.InstalledTab(model: StoreModel, running: Boolean) {
     LaunchedEffect(running, model.targetConfirmed) { if (running) installed.refresh() }
     val list = installed.list
     when {
-        !running -> InstalledMessage("Start the device to see its apps", "The apps on a device are read from it while it runs.")
-        !model.servicesAvailable -> InstalledMessage("Not available in this build", "Reading a device's apps is not included in this build.")
-        installed.error != null && list == null -> InstalledMessage("Couldn't read this device's apps", installed.error ?: "", retry = { installed.refresh(true) })
+        !running -> InstalledMessage("启动设备以查看其应用", "设备运行时才能读取其中的应用。")
+        !model.servicesAvailable -> InstalledMessage("不可用", "此版本不包含读取设备应用的功能。")
+        installed.error != null && list == null -> InstalledMessage("无法读取此设备上的应用", installed.error ?: "", retry = { installed.refresh(true) })
         list == null -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
-        list.isEmpty() -> InstalledMessage("No apps added yet", "Apps you install from the Legacy Store or from an IPA file show up here.")
+        list.isEmpty() -> InstalledMessage("还没有添加应用", "从经典商店或 IPA 文件安装的应用会显示在这里。")
         else -> {
             installed.lookupError?.let { message ->
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Couldn't check for newer versions. $message", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = { installed.lookUp() }) { Text("Retry") }
+                    Text("无法检查新版本。$message", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = { installed.lookUp() }) { Text("重试") }
                 }
             }
             LazyColumn(Modifier.weight(1f).testTag("store_installed"), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
@@ -146,7 +146,7 @@ private fun ColumnScope.InstalledMessage(title: String, body: String, retry: (()
         Spacer(Modifier.height(12.dp))
         Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        retry?.let { TextButton(onClick = it) { Text("Try again") } }
+        retry?.let { TextButton(onClick = it) { Text("重试") } }
     }
 }
 
@@ -162,12 +162,12 @@ private fun InstalledRow(app: InstalledApp, model: StoreModel) {
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(app.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-            Text(app.version?.let { "Version $it" } ?: app.bundleId, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text(app.version?.let { "版本 $it" } ?: app.bundleId, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             when {
-                queued != null -> Text(if (queued.state == QueueState.PENDING) "In the queue" else queued.phase, style = MaterialTheme.typography.labelMedium,
+                queued != null -> Text(if (queued.state == QueueState.PENDING) "排队中" else queued.phase, style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary, maxLines = 1)
-                update != null -> Text("Version $update is available", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                update != null -> Text("版本 $update 可用", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, maxLines = 1)
             }
         }
     }
@@ -186,27 +186,27 @@ internal fun ColumnScope.InstalledPlainPage(model: StoreModel, app: InstalledApp
             Spacer(Modifier.width(16.dp))
             Column {
                 Text(app.title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(app.version?.let { "Version $it" } ?: "", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(app.version?.let { "版本 $it" } ?: "", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Spacer(Modifier.height(8.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(16.dp)) {
-            Text("Identifier", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("标识符", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(app.bundleId, style = MaterialTheme.typography.bodyMedium)
             if (app.shortVersion != null && app.build != null && app.build != app.shortVersion) {
                 Spacer(Modifier.height(12.dp))
-                Text("Build", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("构建版本", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(app.build, style = MaterialTheme.typography.bodyMedium)
             }
         }
         Spacer(Modifier.height(12.dp))
         Text(when {
-            lookup == null && installed.lookupError == null -> "Looking for this app in the Legacy Store…"
-            lookup == null -> "Couldn't check the Legacy Store: ${installed.lookupError}"
-            else -> "The Legacy Store doesn't have this app, so there is no page for it and no newer version to offer."
+            lookup == null && installed.lookupError == null -> "正在经典商店中查找此应用…"
+            lookup == null -> "无法查询经典商店：${installed.lookupError}"
+            else -> "经典商店没有这个应用，因此没有它的页面，也没有可提供的新版本。"
         }, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodySmall,
             color = if (lookup == null && installed.lookupError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-        if (lookup == null && installed.lookupError != null) TextButton(onClick = { installed.lookUp() }) { Text("Try again") }
+        if (lookup == null && installed.lookupError != null) TextButton(onClick = { installed.lookUp() }) { Text("重试") }
         Spacer(Modifier.weight(1f))
         RemoveApp(model, app.bundleId, app.title, model.queuedBundle(app.bundleId)?.active != true)
         Spacer(Modifier.height(12.dp))

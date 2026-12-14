@@ -31,7 +31,7 @@ class MediaQueueTest {
         q.add(listOf(MediaSource("content://a", "Song.mp3"), MediaSource("content://b", "notes.txt"), MediaSource("content://c", "IMG_1.JPG"), MediaSource("content://d", "clip.webm")))
         val s = q.snapshot()
         assertEquals(1, s.skipped)
-        assertEquals(listOf("Added to Music", "Added to Photos", "Added to Videos"), s.items.map { it.status })
+        assertEquals(listOf("已添加到音乐", "已添加到照片", "已添加到视频"), s.items.map { it.status })
         assertEquals(listOf(false, true, false), steps.commits.map { it.first })
     }
 
@@ -39,7 +39,7 @@ class MediaQueueTest {
         val steps = Fake(staged = true, failPrepare = true, commitResult = Committed.ALREADY)
         val q = queue(steps)
         q.add(listOf(MediaSource("content://a", "Song.mp3")))
-        assertEquals("Already in Music", q.snapshot().items.single().status)
+        assertEquals("音乐中已有", q.snapshot().items.single().status)
         assertEquals(0, steps.prepared)
     }
 
@@ -53,7 +53,7 @@ class MediaQueueTest {
         assertTrue(video.finalFailure)
         steps.failPrepare = false
         q.retry(song.id)
-        assertEquals("Added to Music", q.snapshot().items.first { it.source.uri == "content://a" }.status)
+        assertEquals("已添加到音乐", q.snapshot().items.first { it.source.uri == "content://a" }.status)
     }
 
     @Test fun itemsOverlapUpToTheLimitButOneContentGoesOnce() {
@@ -102,7 +102,7 @@ class MediaQueueTest {
     @Test fun refusalsFollowTheCatalog() {
         val ios10 = CatalogFirmware("n42ap-14G61", "n42ap", "iPhone5,2", "10.3.4", "14G61", "", "", "", 0, emptyList(), media = emptyList())
         val ios3 = ios10.copy(version = "3.1.3", media = listOf("Music", "Photos", "Videos"))
-        assertEquals("Adding music isn't supported on iOS 10.3.4 yet.", MediaImporter.mediaRefusal(ios10, "Music"))
+        assertEquals("iOS 10.3.4 还不支持添加音乐。", MediaImporter.mediaRefusal(ios10, "Music"))
         assertNull(MediaImporter.mediaRefusal(ios3, "Videos"))
     }
 }

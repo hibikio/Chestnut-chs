@@ -34,9 +34,9 @@ data class CarrierSettings(
     val mcc get() = mccMnc.take(3)
     val mnc get() = mccMnc.drop(3)
     val summary get() = when {
-        !simPresent -> "No SIM"
-        !registered -> "No Service"
-        else -> "$carrier · $bars bar${if (bars == 1) "" else "s"}"
+        !simPresent -> "无 SIM 卡"
+        !registered -> "无服务"
+        else -> "$carrier · $bars 格"
     }
 
     fun toBundle() = Bundle().apply {
@@ -60,8 +60,8 @@ data class ModemStatus(
     val canAnswer get() = callState == "dialing" || callState == "alerting"
     val inCall get() = callState.isNotEmpty() && callState != "idle"
     val callLabel get() = when (callState) {
-        "dialing" -> "Calling out"; "alerting" -> "Calling out (ringing)"; "incoming" -> "Ringing"
-        "active" -> "Connected"; "held" -> "On hold"; else -> "No call"
+        "dialing" -> "正在拨号"; "alerting" -> "正在拨号（对方振铃）"; "incoming" -> "来电振铃"
+        "active" -> "已接通"; "held" -> "保持中"; else -> "无通话"
     }
     /** The last text the device sent, as (number, text); "|" (none yet) has no number. */
     val lastSent get() = lastMoSms.indexOf('|').takeIf { it > 0 }?.let { lastMoSms.take(it) to lastMoSms.drop(it + 1) }
@@ -78,7 +78,7 @@ data class ModemStatus(
 
 /** The modem's refusal in words for people: the engine's own sentences name AT-level conditions. */
 internal fun refusalText(error: String) = if (error.startsWith("the modem is not in a state"))
-    "The device isn't on the network yet: iOS may still be starting, or Registered or SIM card is off" else error
+    "设备尚未接入网络：iOS 可能仍在启动，或者「已注册」或 SIM 卡处于关闭状态" else error
 
 /** The modem's rules (Portable Carrier.hpp), for hints while typing; the core checks again when saving or sending. */
 internal object CarrierRules {
@@ -113,8 +113,8 @@ class CarrierController(private val engine: () -> IEngine?, private val handler:
     private fun background(name: String, work: (IEngine) -> String) {
         val worker = engine() ?: return
         Thread({
-            val result = try { work(worker) } catch (e: RemoteException) { e.message ?: "Worker unavailable" }
-            handler.post { if (result.isNotEmpty()) { message = result; onError("Carrier: $result") } }
+            val result = try { work(worker) } catch (e: RemoteException) { e.message ?: "工作进程不可用" }
+            handler.post { if (result.isNotEmpty()) { message = result; onError("运营商：$result") } }
         }, name).start()
     }
 
@@ -138,8 +138,8 @@ class CarrierController(private val engine: () -> IEngine?, private val handler:
         settings = next; message = ""
         val worker = engine() ?: return
         Thread({
-            val result = try { worker.setCarrier(id, next.toBundle()) } catch (e: RemoteException) { e.message ?: "Worker unavailable" }
-            handler.post { if (result.isNotEmpty() && deviceId == id) { message = result; onError("Carrier: $result"); if (settings == next) settings = previous } }
+            val result = try { worker.setCarrier(id, next.toBundle()) } catch (e: RemoteException) { e.message ?: "工作进程不可用" }
+            handler.post { if (result.isNotEmpty() && deviceId == id) { message = result; onError("运营商：$result"); if (settings == next) settings = previous } }
         }, "carrier-save").start()
     }
 
@@ -167,7 +167,7 @@ class CarrierController(private val engine: () -> IEngine?, private val handler:
             val old = status
             if (next != null && old != null && next.moSmsCount > old.moSmsCount) next.lastSent?.let { sent.add(it); if (sent.size > 20) sent.removeAt(0) }
             if (next != null && !next.pending && next.error != null && (old?.error != next.error || old.pending)) {
-                message = refusalText(next.error); onError("Carrier: $message")
+                message = refusalText(next.error); onError("运营商：$message")
             }
             status = next
         }
@@ -186,19 +186,19 @@ private fun CarrierDialogs(carrier: CarrierController, dialog: CarrierDialog?, o
             val valid = CarrierRules.numberOk(number.trim())
             AlertDialog(onDismissRequest = onDismiss, modifier = DialogTags,
                 icon = { Icon(LtIcons.Call, null) },
-                title = { Text("Call the device", style = MaterialTheme.typography.titleMedium) },
+                title = { Text("呼叫设备", style = MaterialTheme.typography.titleMedium) },
                 text = {
                     Column {
-                        Text("It rings from this number; answer it on the device.", style = MaterialTheme.typography.bodyMedium)
+                        Text("设备会从这个号码收到来电；请在设备上接听。", style = MaterialTheme.typography.bodyMedium)
                         Spacer(Modifier.height(12.dp))
-                        OutlinedTextField(number, { number = it }, label = { Text("Caller") }, singleLine = true,
+                        OutlinedTextField(number, { number = it }, label = { Text("来电号码") }, singleLine = true,
                             isError = number.isNotBlank() && !valid,
-                            supportingText = { if (number.isNotBlank() && !valid) Text("1 to 20 digits, optionally after a +") },
+                            supportingText = { if (number.isNotBlank() && !valid) Text("1 到 20 位数字，可在前面加 +") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.testTag("carrier_caller"))
                     }
                 },
-                confirmButton = { Button(onClick = { onDismiss(); carrier.ring(number) }, enabled = valid, modifier = Modifier.testTag("carrier_call")) { Text("Call") } },
-                dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+                confirmButton = { Button(onClick = { onDismiss(); carrier.ring(number) }, enabled = valid, modifier = Modifier.testTag("carrier_call")) { Text("呼叫") } },
+                dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } })
         }
         CarrierDialog.TEXT -> {
             var number by rememberSaveable { mutableStateOf(saved.lastSender) }
@@ -207,22 +207,22 @@ private fun CarrierDialogs(carrier: CarrierController, dialog: CarrierDialog?, o
             val (used, limit) = CarrierRules.smsLength(body)
             AlertDialog(onDismissRequest = onDismiss, modifier = DialogTags,
                 icon = { Icon(LtIcons.Sms, null) },
-                title = { Text("Send a text to the device", style = MaterialTheme.typography.titleMedium) },
+                title = { Text("向设备发送短信", style = MaterialTheme.typography.titleMedium) },
                 text = {
                     Column {
-                        OutlinedTextField(number, { number = it }, label = { Text("From") }, singleLine = true,
+                        OutlinedTextField(number, { number = it }, label = { Text("发送号码") }, singleLine = true,
                             isError = number.isNotBlank() && !numberOk,
-                            supportingText = { if (number.isNotBlank() && !numberOk) Text("1 to 20 digits, optionally after a +") },
+                            supportingText = { if (number.isNotBlank() && !numberOk) Text("1 到 20 位数字，可在前面加 +") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.testTag("carrier_sender"))
-                        OutlinedTextField(body, { body = it }, label = { Text("Message") }, minLines = 3, maxLines = 6,
+                        OutlinedTextField(body, { body = it }, label = { Text("短信内容") }, minLines = 3, maxLines = 6,
                             isError = used > limit,
-                            supportingText = { Text(if (limit == 0) "Emoji can't be sent in a text this old" else "$used / $limit") },
+                            supportingText = { Text(if (limit == 0) "这种老式短信无法发送表情符号" else "$used / $limit") },
                             modifier = Modifier.fillMaxWidth().testTag("carrier_message"))
                     }
                 },
                 confirmButton = { Button(onClick = { onDismiss(); carrier.text(number, body) }, enabled = numberOk && body.isNotEmpty() && used <= limit,
-                    modifier = Modifier.testTag("carrier_send")) { Text("Send") } },
-                dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+                    modifier = Modifier.testTag("carrier_send")) { Text("发送") } },
+                dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } })
         }
         null -> {}
     }
@@ -234,18 +234,18 @@ private fun CarrierMenuItems(host: GuestHost, close: () -> Unit, ask: (CarrierDi
     val carrier = host.carrier
     val status = carrier.status
     val onNetwork = carrier.settings?.let { it.registered && it.simPresent } ?: false
-    Text(status?.callLabel ?: "No call", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Text(status?.callLabel ?: "无通话", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag("carrier_call_state"))
-    if (status?.canAnswer == true) DropdownMenuItem(text = { Text("Answer") }, leadingIcon = { Icon(LtIcons.Call, null) },
+    if (status?.canAnswer == true) DropdownMenuItem(text = { Text("接听") }, leadingIcon = { Icon(LtIcons.Call, null) },
         onClick = { close(); carrier.answer() }, modifier = Modifier.testTag("carrier_answer"))
-    if (status?.inCall == true) DropdownMenuItem(text = { Text("Hang up", color = LtColors.Danger) }, leadingIcon = { Icon(LtIcons.CallEnd, null, tint = LtColors.Danger) },
+    if (status?.inCall == true) DropdownMenuItem(text = { Text("挂断", color = LtColors.Danger) }, leadingIcon = { Icon(LtIcons.CallEnd, null, tint = LtColors.Danger) },
         onClick = { close(); carrier.hangUp() }, modifier = Modifier.testTag("carrier_hang_up"))
-    DropdownMenuItem(text = { Text("Call…") }, leadingIcon = { Icon(LtIcons.Call, null) }, enabled = onNetwork && status?.inCall != true,
+    DropdownMenuItem(text = { Text("呼叫…") }, leadingIcon = { Icon(LtIcons.Call, null) }, enabled = onNetwork && status?.inCall != true,
         onClick = { close(); ask(CarrierDialog.CALL) }, modifier = Modifier.testTag("carrier_menu_call"))
-    DropdownMenuItem(text = { Text("Send text…") }, leadingIcon = { Icon(LtIcons.Sms, null) }, enabled = onNetwork,
+    DropdownMenuItem(text = { Text("发送短信…") }, leadingIcon = { Icon(LtIcons.Sms, null) }, enabled = onNetwork,
         onClick = { close(); ask(CarrierDialog.TEXT) }, modifier = Modifier.testTag("carrier_menu_text"))
     HorizontalDivider()
-    DropdownMenuItem(text = { Text("Carrier settings…") }, leadingIcon = { Icon(LtIcons.Signal, null) },
+    DropdownMenuItem(text = { Text("运营商设置…") }, leadingIcon = { Icon(LtIcons.Signal, null) },
         onClick = { close(); host.navigate(Screen.CARRIER) }, modifier = Modifier.testTag("carrier_menu_settings"))
 }
 
@@ -259,7 +259,7 @@ internal fun CarrierDockButton(host: GuestHost, modifier: Modifier = Modifier) {
     var dialog by remember { mutableStateOf<CarrierDialog?>(null) }
     val inCall = host.carrier.status?.inCall == true
     Box(modifier) {
-        DockButton(LtIcons.Signal, "Carrier", { menu = true }, Modifier.fillMaxWidth(), enabled = host.shownStatus in listOf("running", "paused"),
+        DockButton(LtIcons.Signal, "运营商", { menu = true }, Modifier.fillMaxWidth(), enabled = host.shownStatus in listOf("running", "paused"),
             tint = if (inCall) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, tag = "carrier_button")
         DropdownMenu(menu, { menu = false }) { CarrierMenuItems(host, { menu = false }) { dialog = it } }
     }
@@ -289,28 +289,28 @@ internal fun CarrierScreen(host: GuestHost, onBack: () -> Unit) {
     Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("carrier_back")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                IconButton(onClick = onBack, modifier = Modifier.testTag("carrier_back")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") }
                 Column {
-                    Text("Carrier", style = MaterialTheme.typography.titleLarge)
+                    Text("运营商", style = MaterialTheme.typography.titleLarge)
                     device?.let { Text(it.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }
             if (saved == null || device?.cellular != true) {
-                Text(if (device?.cellular == false) "This device has no cellular modem." else "Loading…", Modifier.padding(24.dp))
+                Text(if (device?.cellular == false) "此设备没有蜂窝基带。" else "正在载入…", Modifier.padding(24.dp))
                 return@Column
             }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).testTag("carrier_settings")) {
                 NetworkGroup(saved, carrier::save)
-                Text("Saved with this device and used every time it starts. Changes reach a running device at once; iOS can take a few seconds to update its status bar.",
+                Text("随此设备保存，每次启动都会使用。更改会立即送达正在运行的设备；iOS 可能需要几秒钟才更新状态栏。",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
-                SettingsGroup("Session dock") {
-                    SwitchRow(LtIcons.Signal, "Show Carrier button", "On every iPhone: a dock button for calling the device, sending it texts and these settings",
+                SettingsGroup("会话停靠栏") {
+                    SwitchRow(LtIcons.Signal, "显示运营商按钮", "在每个 iPhone 上：用停靠栏按钮呼叫设备、发送短信以及打开这些设置",
                         host.settings.carrierButton, "carrier_dock_toggle") { host.settings.carrierButton = it }
                 }
                 // The calls and texts themselves are the dock button's (one control per action): this shows how they stand.
-                SettingsGroup("This session") {
-                    if (host.shownStatus !in listOf("running", "paused")) Text("Start the device to see its calls and texts here.",
+                SettingsGroup("本次会话") {
+                    if (host.shownStatus !in listOf("running", "paused")) Text("启动设备后，这里会显示它的通话和短信。",
                         style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp))
                     else {
                         val status = carrier.status
@@ -318,20 +318,20 @@ internal fun CarrierScreen(host: GuestHost, onBack: () -> Unit) {
                             Icon(LtIcons.Call, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.width(16.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(status?.let { if (it.canAnswer && it.lastDialed.isNotEmpty()) "${it.callLabel}: ${it.lastDialed}" else it.callLabel } ?: "No call",
+                                Text(status?.let { if (it.canAnswer && it.lastDialed.isNotEmpty()) "${it.callLabel}: ${it.lastDialed}" else it.callLabel } ?: "无通话",
                                     style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("carrier_page_call_state"))
-                                Text(if (host.settings.carrierButton) "The dock's Carrier button calls the device, sends it texts, answers and hangs up"
-                                    else "Turn on Show Carrier button to call and text the device from the dock",
+                                Text(if (host.settings.carrierButton) "停靠栏的运营商按钮可呼叫设备、发送短信、接听和挂断"
+                                    else "开启「显示运营商按钮」即可从停靠栏呼叫设备、发送短信",
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                         Column(Modifier.padding(start = 54.dp, end = 16.dp, bottom = 12.dp)) {
-                            if (carrier.sent.isEmpty()) Text("Texts the device sends appear here.", style = MaterialTheme.typography.bodySmall,
+                            if (carrier.sent.isEmpty()) Text("设备发出的短信会显示在这里。", style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             else {
-                                Text("Texts the device sent", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("设备发出的短信", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 for ((number, text) in carrier.sent.takeLast(5).reversed()) {
-                                    Text("To $number", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                                    Text("发给 $number", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
                                     Text(text, style = MaterialTheme.typography.bodyMedium)
                                 }
                             }
@@ -351,10 +351,10 @@ private fun NetworkGroup(saved: CarrierSettings, save: (CarrierSettings) -> Unit
     var name by remember(saved.carrier) { mutableStateOf(saved.carrier) }
     var mcc by remember(saved.mccMnc) { mutableStateOf(saved.mcc) }
     var mnc by remember(saved.mccMnc) { mutableStateOf(saved.mnc) }
-    SettingsGroup("Network") {
+    SettingsGroup("网络") {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            OutlinedTextField(name, { name = it }, label = { Text("Carrier name") }, singleLine = true,
-                isError = !CarrierRules.carrierOk(name), supportingText = { Text("Shown in the status bar. 1 to 32 characters, no quotes") },
+            OutlinedTextField(name, { name = it }, label = { Text("运营商名称") }, singleLine = true,
+                isError = !CarrierRules.carrierOk(name), supportingText = { Text("显示在状态栏中。1 到 32 个字符，不能包含引号") },
                 modifier = Modifier.fillMaxWidth().testTag("carrier_name"))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(mcc, { mcc = it.filter(Char::isDigit).take(3) }, label = { Text("MCC") }, singleLine = true,
@@ -366,24 +366,23 @@ private fun NetworkGroup(saved: CarrierSettings, save: (CarrierSettings) -> Unit
                 val edited = name != saved.carrier || mcc + mnc != saved.mccMnc
                 val valid = CarrierRules.carrierOk(name) && CarrierRules.plmnOk(mcc, mnc)
                 if (edited) Button({ save(saved.copy(carrier = name, mccMnc = mcc + mnc)) }, enabled = valid,
-                    modifier = Modifier.testTag("carrier_apply")) { Text("Apply") }
+                    modifier = Modifier.testTag("carrier_apply")) { Text("应用") }
             }
-            Text("001 01 is the test network", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Text("001 01 是测试网络", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp, start = 4.dp))
         }
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(LtIcons.Signal, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(16.dp))
-                Text("Signal", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Text("${saved.bars} bar${if (saved.bars == 1) "" else "s"}", style = MaterialTheme.typography.bodyMedium,
+                Text("信号", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text("${saved.bars} 格", style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Slider(saved.bars.toFloat(), { if (it.toInt() != saved.bars) save(saved.copy(bars = it.toInt())) }, valueRange = 0f..5f, steps = 4,
                 modifier = Modifier.padding(start = 38.dp).testTag("carrier_bars"))
         }
-        SwitchRow(LtIcons.Antenna, "Registered", "On the network. Off, iOS shows No Service", saved.registered, "carrier_registered") { save(saved.copy(registered = it)) }
-        SwitchRow(LtIcons.SimCard, "SIM card", "Off, iOS shows No SIM", saved.simPresent, "carrier_sim") { save(saved.copy(simPresent = it)) }
+        SwitchRow(LtIcons.Antenna, "已注册", "已接入网络。关闭后，iOS 显示“无服务”", saved.registered, "carrier_registered") { save(saved.copy(registered = it)) }
+        SwitchRow(LtIcons.SimCard, "SIM 卡", "关闭后，iOS 显示“无 SIM 卡”", saved.simPresent, "carrier_sim") { save(saved.copy(simPresent = it)) }
     }
 }
-

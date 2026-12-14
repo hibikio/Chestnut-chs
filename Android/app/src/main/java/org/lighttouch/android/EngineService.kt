@@ -300,7 +300,7 @@ class EngineService : Service() {
                 networkSession.begin(network)
                 guestNetworkStarted.set(false)
                 mediaCommit.newSession()
-                networkSetup = if (network.enabled) "Waiting for guest tools…" else "Off"
+                networkSetup = if (network.enabled) "正在等待客户机工具…" else "Off"
                 val roots = listOf("/apex/com.android.conscrypt/cacerts", "/system/etc/security/cacerts").firstOrNull { File(it).isDirectory } ?: "/system/etc/security/cacerts"
                 error = Native.networkPrepare(filesDir.absolutePath, recordId, network.nativeMode, network.archiveDate, network.localNetwork, roots)
                 if (error.isEmpty()) error = when {
@@ -517,16 +517,16 @@ class EngineService : Service() {
         try {
             networkSession.refresh { config ->
                 val result = Native.networkUpdate(config.nativeMode, config.archiveDate, config.localNetwork)
-                (result.getOrNull(0)?.toIntOrNull() ?: 2) to result.getOrElse(1) { "Network worker unavailable" }
+                (result.getOrNull(0)?.toIntOrNull() ?: 2) to result.getOrElse(1) { "网络工作进程不可用" }
             }
             // Turned on live for the first time this session: set the guest up as a networked start does.
             if (networkSession.snapshot().active.enabled) startGuestNetwork()
-        } catch (failure: Exception) { networkSetup = failure.message ?: "Network settings unavailable" }
+        } catch (failure: Exception) { networkSetup = failure.message ?: "网络设置不可用" }
     }
 
     private fun startGuestNetwork() {
         if (!guestNetworkStarted.compareAndSet(false, true)) return
-        networkSetup = "Waiting for guest tools…"
+        networkSetup = "正在等待客户机工具…"
         networkThread.execute { configureGuestNetwork() }
     }
 
@@ -545,7 +545,7 @@ class EngineService : Service() {
             // The iPhone 5 (iOS 10) runs no armv6 code and its agent executes nothing
             // from /tmp: the core runs the armv7 copies its preparation baked in.
             val uploads = deviceBoard != "n42ap"
-            if (uploads) networkSetup = "Preparing guest network tools…"
+            if (uploads) networkSetup = "正在准备客户机网络工具…"
             for ((name, kind) in if (uploads) listOf("ittrust" to 9, "itproxy" to 10) else emptyList()) {
                 assets.open("guest-tools/$name").use { stream ->
                     val binary = stream.readBytes()
@@ -560,18 +560,18 @@ class EngineService : Service() {
                 }
             }
             fun verdict(output: String) = output.trimEnd().lines().lastOrNull()?.trim()?.ifEmpty { null } ?: "no output"
-            networkSetup = "Installing guest certificate…"
+            networkSetup = "正在安装客户机证书…"
             operation(6, android.util.Base64.encodeToString(Native.networkCertificate(), android.util.Base64.NO_WRAP))
             val trusted = operation(7)
-            check(trusted.contains("Guest trust add: 0")) { "The guest did not accept its HTTPS certificate (${verdict(trusted)}). Update guest tools and restart." }
-            networkSetup = "Configuring the guest connection…"
+            check(trusted.contains("Guest trust add: 0")) { "客户机没有接受 HTTPS 证书（${verdict(trusted)}）。请更新客户机工具并重新启动。" }
+            networkSetup = "正在配置客户机连接…"
             val routed = operation(8)
-            check(routed.contains("Proxy enabled")) { "The guest did not accept the proxy (${verdict(routed)}). Update guest tools and restart." }
+            check(routed.contains("Proxy enabled")) { "客户机没有接受代理设置（${verdict(routed)}）。请更新客户机工具并重新启动。" }
             networkSetup = "Ready"
             // The outcome goes to the app log too (it used to reach only the Network screen).
             AppLog.i("Network on $deviceName: ready (${networkSession.snapshot().active.summary}): ${verdict(trusted)}; ${verdict(routed)} (${if (uploads) "uploaded helpers" else "the system's helpers"})")
         } catch (error: Exception) {
-            networkSetup = error.message ?: "Network setup failed. Update guest tools and restart."
+            networkSetup = error.message ?: "网络设置失败。请更新客户机工具并重新启动。"
             networkSetupError = true
             AppLog.w("Network on $deviceName: setup failed: $networkSetup")
         }

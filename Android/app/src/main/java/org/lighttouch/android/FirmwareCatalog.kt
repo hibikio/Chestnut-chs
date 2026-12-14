@@ -32,10 +32,10 @@ internal data class CatalogFirmware(
     /** The prepare screen's line under the support label; the desktop's Firmware::support_detail says the same. */
     val supportDetail get() = when {
         // The iPhone 5 runs everything it was tried with, at a fraction of the other boards' speed.
-        support == Support.EXPERIMENTAL && board == "n42ap" -> "Works on Chestnut, but runs much slower than the other devices for now."
+        support == Support.EXPERIMENTAL && board == "n42ap" -> "可在 Chestnut 上运行，但目前比其他设备慢很多。"
         // The iPod touch 1G and original iPhone start, but only their basics have been tried.
         support == Support.EXPERIMENTAL && (board == "n45ap" || board == "m68ap") ->
-            "Starts on Chestnut, but fewer of its features have been checked than on the other devices."
+            "可在 Chestnut 上启动，但检查过的功能比其他设备少。"
         else -> support.detail
     }
     /**
@@ -43,18 +43,18 @@ internal data class CatalogFirmware(
      * be turned on. firmwarekit refuses the same firmwares; the desktop's Firmware::jailbreak_unavailable says the same.
      */
     val jailbreakUnavailable: String? get() = when {
-        (version.substringBefore('.').toIntOrNull() ?: 0) < 2 -> "Needs iPhone OS 2.0 or later"
+        (version.substringBefore('.').toIntOrNull() ?: 0) < 2 -> "需要 iPhone OS 2.0 或更新版本"
         // Substrate's launchd hook (cynject from /etc/launchd.conf) hangs every boot after the first: docs/TODO.md.
-        board == "n72ap" -> "Not on iPod touch 2G yet: it wouldn't start up again after its first restart"
+        board == "n72ap" -> "iPod touch 2G 暂不支持：它第一次重启后无法再次启动"
         else -> null
     }
 }
 
 /** How far a firmware has been tried: Chestnut's own compatibility runs first, then the catalog's label. */
 internal enum class Support(val label: String, val detail: String) {
-    TESTED("Tested", "Checked on Chestnut."),
-    EXPERIMENTAL("Experimental", "Starts in Light Touch for Mac's checks; not yet checked on Chestnut."),
-    UNTESTED("Untested", "Nobody has tried these yet. They may not start."),
+    TESTED("已测试", "已在 Chestnut 上验证。"),
+    EXPERIMENTAL("可尝试", "在 Light Touch for Mac 的检查中能启动；尚未在 Chestnut 上验证。"),
+    UNTESTED("未测试", "还没有人试过，可能无法启动。"),
     ;
     val tested get() = this == TESTED
 }
@@ -176,11 +176,11 @@ internal object IpswDownload {
     /** Starts downloading [firmware]; [onDone] runs on the download thread with the verified file, or null and an error. */
     fun start(context: Context, firmware: CatalogFirmware, onDone: (File?, String) -> Unit) {
         if (running) return
-        running = true; cancelled = false; firmwareId = firmware.id; progress = -1f; status = "Looking up ${firmware.fileName}"
+        running = true; cancelled = false; firmwareId = firmware.id; progress = -1f; status = "正在查找 ${firmware.fileName}"
         val app = context.applicationContext
-        DownloadService.hold(app, "Downloading iOS ${firmware.label}")
+        DownloadService.hold(app, "正在下载 iOS ${firmware.label}")
         Thread({
-            val result = try { download(app, firmware) to "" } catch (e: Exception) { null to (e.message ?: "Download failed") }
+            val result = try { download(app, firmware) to "" } catch (e: Exception) { null to (e.message ?: "下载失败") }
             DownloadService.release(app)
             running = false
             status = if (result.first != null) "" else result.second
@@ -208,23 +208,23 @@ internal object IpswDownload {
         // The Internet Archive's iOS Firmware Exhibit Collection keeps every IPSW under its Apple file name.
         val archive = "https://archive.org/download/iOS_Firmware_Exhibit_Collection/" + firmware.fileName.replace(",", "%2C")
         val links = (listOfNotNull(ipswMe(firmware)) + firmware.urls + archive).distinctBy { it.replace("%2C", ",") }
-        require(links.isNotEmpty()) { "No download is known for iOS ${firmware.label}; choose an IPSW you have instead" }
+        require(links.isNotEmpty()) { "没有 iOS ${firmware.label} 的下载地址；请改选本地已有的 IPSW" }
         var failure = ""
         for (link in links) {
-            check(!cancelled) { "Download cancelled" }
+            check(!cancelled) { "下载已取消" }
             try {
                 fetch(link, partial, firmware.bytes)
-                status = "Checking the download"
+                status = "正在校验下载"
                 val digest = sha1(partial)
-                if (firmware.sha1.isNotEmpty() && digest != firmware.sha1) { partial.delete(); failure = "The download from ${URL(link).host} did not match"; continue }
-                check(partial.renameTo(target)) { "Could not save the IPSW" }
+                if (firmware.sha1.isNotEmpty() && digest != firmware.sha1) { partial.delete(); failure = "从 ${URL(link).host} 下载的文件校验不匹配"; continue }
+                check(partial.renameTo(target)) { "无法保存 IPSW" }
                 return target
             } catch (e: Exception) {
-                if (cancelled) throw IllegalStateException("Download cancelled")
+                if (cancelled) throw IllegalStateException("下载已取消")
                 failure = "${URL(link).host}: ${e.message}"
             }
         }
-        error("Could not download iOS ${firmware.label} ($failure)")
+        error("无法下载 iOS ${firmware.label}（$failure）")
     }
 
     private fun fetch(link: String, partial: File, expected: Long) {
@@ -239,13 +239,13 @@ internal object IpswDownload {
             check(code == 200 || code == 206) { "HTTP $code" }
             if (code == 200) have = 0  // The server ignored the range; start over.
             val total = if (expected > 0) expected else have + connection.contentLengthLong
-            status = "Downloading from ${URL(link).host}"
+            status = "正在从 ${URL(link).host} 下载"
             RandomAccessFile(partial, "rw").use { out ->
                 out.setLength(have); out.seek(have)
                 connection.inputStream.use { input ->
                     val buffer = ByteArray(1 shl 16)
                     while (true) {
-                        check(!cancelled) { "Download cancelled" }
+                        check(!cancelled) { "下载已取消" }
                         val n = input.read(buffer); if (n < 0) break
                         out.write(buffer, 0, n); have += n
                         if (total > 0) progress = (have.toFloat() / total).coerceIn(0f, 1f)

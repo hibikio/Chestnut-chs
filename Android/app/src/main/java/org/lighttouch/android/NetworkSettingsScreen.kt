@@ -37,7 +37,7 @@ internal fun NetworkSettingsScreen(host: GuestHost, onBack: () -> Unit) {
     var saveError by remember { mutableStateOf<String?>(null) }
     val update: (NetworkConfiguration) -> Unit = { next ->
         try { settings.network = next; host.applySettings(); saveError = null }
-        catch (_: Exception) { saveError = "Couldn’t save network settings. Check available storage and try again." }
+        catch (_: Exception) { saveError = "无法保存网络设置。请检查可用存储空间后重试。" }
     }
     if (showDate) {
         val today = LocalDate.now()
@@ -51,48 +51,48 @@ internal fun NetworkSettingsScreen(host: GuestHost, onBack: () -> Unit) {
                 picker.selectedDateMillis?.let { selected ->
                     update(config.copy(archiveDate = Instant.ofEpochMilli(selected).atZone(ZoneOffset.UTC).toLocalDate().format(DateTimeFormatter.BASIC_ISO_DATE)))
                 }; showDate = false
-            }, modifier = Modifier.testTag("network_date_confirm")) { Text("Use date") } },
-            dismissButton = { TextButton(onClick = { showDate = false }) { Text("Cancel") } }) {
-            DatePicker(state = picker, title = { Text("Archive date", Modifier.padding(start = 24.dp, top = 16.dp)) })
+            }, modifier = Modifier.testTag("network_date_confirm")) { Text("使用此日期") } },
+            dismissButton = { TextButton(onClick = { showDate = false }) { Text("取消") } }) {
+            DatePicker(state = picker, title = { Text("存档日期", Modifier.padding(start = 24.dp, top = 16.dp)) })
         }
     }
     if (showHttps) AlertDialog(onDismissRequest = { showHttps = false },
-        title = { Text("HTTPS compatibility") },
+        title = { Text("HTTPS 兼容") },
         text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Old versions of iOS can’t connect to many HTTPS websites today. Chestnut gives the emulated device its own proxy certificate, then connects to websites using modern TLS and your Android phone’s trusted certificates.")
-            Text("The certificate is trusted only inside the emulated device. Android’s certificate settings stay as they are. Apps that pin certificates may still refuse the connection.")
-            Text("Setup runs once the guest tools are available, at startup or when you turn networking on. If setup fails, update guest tools and restart the device.")
-        } }, confirmButton = { TextButton(onClick = { showHttps = false }) { Text("Got it") } })
+            Text("旧版 iOS 如今无法连接许多 HTTPS 网站。Chestnut 会为模拟设备提供自己的代理证书，然后用现代 TLS 和你 Android 手机上受信任的证书去连接网站。")
+            Text("该证书只在模拟设备内受信任。Android 的证书设置保持不变。固定证书的应用仍可能拒绝连接。")
+            Text("客户机工具就绪后就会配置，在启动时或你开启网络时进行。如果配置失败，请更新客户机工具并重新启动设备。")
+        } }, confirmButton = { TextButton(onClick = { showHttps = false }) { Text("知道了") } })
     Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("network_back")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back to settings") }
-                Text("Network", style = MaterialTheme.typography.titleLarge)
+                IconButton(onClick = onBack, modifier = Modifier.testTag("network_back")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回设置") }
+                Text("网络", style = MaterialTheme.typography.titleLarge)
             }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).testTag("network_settings")) {
-                SettingsGroup("Connection") {
-                    SwitchRow(LtIcons.Network, "Enable networking", "Let the emulated device connect through your phone’s internet connection", config.enabled, "network_enabled") { update(config.copy(enabled = it)) }
+                SettingsGroup("连接") {
+                    SwitchRow(LtIcons.Network, "启用网络", "让模拟设备通过这台手机的网络连接上网", config.enabled, "network_enabled") { update(config.copy(enabled = it)) }
                 }
-                Text("Changes apply right away, even while the device is running: reload the page to use them. The first time networking is on in a session, the device takes a few seconds to set up.",
+                Text("更改会立即生效，即使设备正在运行：重新载入页面即可使用。每次会话中第一次开启网络时，设备需要几秒钟完成配置。",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp).testTag("network_live_note"))
                 saveError?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp)) }
-                SettingsGroup("Browse with") {
-                    RouteRow(NetworkRoute.DIRECT, "Connect to websites as they are today", config.route) { update(config.copy(route = it)) }
-                    RouteRow(NetworkRoute.ARCHIVE, "Visit pages preserved by the Internet Archive", config.route) { update(config.copy(route = it)) }
+                SettingsGroup("浏览方式") {
+                    RouteRow(NetworkRoute.DIRECT, "按网站当前的样貌连接", config.route) { update(config.copy(route = it)) }
+                    RouteRow(NetworkRoute.ARCHIVE, "访问互联网档案馆保存的页面", config.route) { update(config.copy(route = it)) }
                     if (config.route == NetworkRoute.ARCHIVE) {
                         HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                        ActionRow(LtIcons.History, "Archive date", config.date.format(DateTimeFormatter.ofPattern("d MMMM yyyy")), tag = "network_archive_date") { showDate = true }
-                        Text("Uses the closest available capture. Some pages, images and online services weren’t archived. Forms and sign-ins need Direct internet.",
+                        ActionRow(LtIcons.History, "存档日期", config.date.format(DateTimeFormatter.ofPattern("d MMMM yyyy")), tag = "network_archive_date") { showDate = true }
+                        Text("使用最接近的可用存档快照。部分页面、图片和在线服务未被存档。表单和登录需要使用「直连」方式。",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(start = 54.dp, end = 16.dp, bottom = 16.dp))
                     }
                 }
-                SettingsGroup("Compatibility") {
-                    ActionRow(LtIcons.Info, "HTTPS compatibility", "Connect old iOS to modern HTTPS websites", tag = "network_https_info") { showHttps = true }
-                    if (config.route == NetworkRoute.DIRECT) SwitchRow(LtIcons.Network, "Allow local network", "Reach other devices on your Wi-Fi network. Off by default", config.localNetwork, "network_local") { update(config.copy(localNetwork = it)) }
+                SettingsGroup("兼容性") {
+                    ActionRow(LtIcons.Info, "HTTPS 兼容", "让旧版 iOS 连接现代的 HTTPS 网站", tag = "network_https_info") { showHttps = true }
+                    if (config.route == NetworkRoute.DIRECT) SwitchRow(LtIcons.Network, "允许访问局域网", "访问你所在 Wi-Fi 网络中的其他设备。默认关闭", config.localNetwork, "network_local") { update(config.copy(localNetwork = it)) }
                 }
-                if (host.active) SettingsGroup("Current session") {
+                if (host.active) SettingsGroup("当前会话") {
                     NetworkSessionInfo(host.networkSessionStatus, host.networkChangeNotice)
                 }
                 Spacer(Modifier.height(24.dp))
@@ -106,36 +106,36 @@ internal fun NetworkSessionInfo(status: NetworkSessionStatus, changeNotice: Stri
     Column(Modifier.fillMaxWidth().padding(16.dp).testTag("network_status"), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
             Icon(LtIcons.Info, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Connection information for this session", style = MaterialTheme.typography.bodySmall,
+            Text("本次会话的连接信息", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (!status.available) {
-            Text("Waiting for network status…", style = MaterialTheme.typography.bodyMedium)
+            Text("正在等待网络状态…", style = MaterialTheme.typography.bodyMedium)
         } else {
-            SessionInfoLine("Connection", when (status.mode) {
+            SessionInfoLine("连接", when (status.mode) {
                 1 -> NetworkRoute.DIRECT.label
                 2 -> NetworkRoute.ARCHIVE.label
-                else -> "Networking is off"
+                else -> "网络已关闭"
             }, "network_session_connection")
             if (status.mode == 2) {
                 val date = runCatching { LocalDate.parse(status.archiveDate, DateTimeFormatter.BASIC_ISO_DATE)
                     .format(DateTimeFormatter.ofPattern("d MMMM yyyy")) }.getOrDefault(status.archiveDate)
-                SessionInfoLine("Archive date", date, "network_session_date")
+                SessionInfoLine("存档日期", date, "network_session_date")
             }
             if (status.mode != 0) {
-                SessionInfoLine(if (status.setupError) "Guest setup needs attention" else "Guest setup", if (status.setup == "Ready") "Ready — certificate and proxy settings installed" else status.setup,
+                SessionInfoLine(if (status.setupError) "客户机配置需要处理" else "客户机配置", if (status.setup == "Ready") "就绪 — 证书与代理设置已安装" else status.setup,
                     "network_session_setup", status.setupError)
-                SessionInfoLine("Web activity", status.activity, "network_session_activity")
-                if (status.connections > 0) SessionInfoLine("Session totals",
-                    "Connections received: ${status.connections}\nFinished: ${status.completed} · Errors: ${status.failed}", "network_session_totals")
-                if (status.lastResult.isNotEmpty()) SessionInfoLine(if (status.lastResultError) "Last result (error)" else "Last result", status.lastResult, "network_session_result", status.lastResultError)
+                SessionInfoLine("网络活动", status.activity, "network_session_activity")
+                if (status.connections > 0) SessionInfoLine("会话总计",
+                    "收到的连接：${status.connections}\n已完成：${status.completed} · 错误：${status.failed}", "network_session_totals")
+                if (status.lastResult.isNotEmpty()) SessionInfoLine(if (status.lastResultError) "最近结果（错误）" else "最近结果", status.lastResult, "network_session_result", status.lastResultError)
                 if (status.setup == "Ready" && status.connections == 0L) {
-                    Text("Setup is complete. Open a page in Safari to check the connection. Being ready doesn’t confirm that a website can load.",
+                    Text("配置已完成。在 Safari 中打开一个页面以检查连接。显示就绪并不代表某个网站一定能加载。",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
-        if (changeNotice.isNotEmpty()) SessionInfoLine("Settings update", changeNotice, "network_change_notice")
+        if (changeNotice.isNotEmpty()) SessionInfoLine("设置更新", changeNotice, "network_change_notice")
     }
 }
 

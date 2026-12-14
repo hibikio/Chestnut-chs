@@ -59,22 +59,22 @@ class GuestCrashReportTest {
         assertTrue("the faulting frame must survive", report.body.contains("0x3a1b5f00"))
         assertTrue("the caller frame must survive", report.body.contains("0x0012f4c8"))
         assertFalse("another thread's frames are not the crash", report.body.contains("0x3a2a9e30"))
-        assertTrue(report.body.contains("Faulted in: libobjc.A.dylib"))
-        assertTrue(report.body.contains("Called from: Asphalt8"))
+        assertTrue(report.body.contains("出错于：libobjc.A.dylib"))
+        assertTrue(report.body.contains("调用自：Asphalt8"))
         assertTrue(report.verdict.contains("Asphalt8"))
     }
 
     @Test fun aMissingSymbolIsAVersionMismatch() {
         val report = GuestCrashReport.summarize("game.plist", dyld)
         assertTrue(report.verdict.contains("_OBJC_CLASS_\$_UIAlertController"))
-        assertTrue(report.verdict.contains("newer iOS"))
+        assertTrue(report.verdict.contains("未包含它"))
         assertTrue(report.body.contains("Symbol not found"))
     }
 
     @Test fun aReportWithoutFramesStillGivesTheHeader() {
         val report = GuestCrashReport.summarize("bare.plist", "Process:  thing [1]\nOS Version:  iOS 6.1.6 (10B500)\n")
         assertTrue(report.body.contains("thing [1]"))
-        assertTrue(report.verdict.contains("doesn't say where"))
+        assertTrue(report.verdict.contains("没有说明"))
     }
 
     @Test fun aDroppedGlCallExplainsACrashInTheAppsOwnCode() {
@@ -99,7 +99,7 @@ class GuestCrashReportTest {
             val tail = GuestCrashDiagnosis.tail(Logs.files(logs, "engine"), 5)
             assertEquals(listOf("line 196", "line 197", "line 198", "line 199", "line 200"), tail)
             val text = GuestCrashDiagnosis.report(logs, "Asphalt8.plist", asphalt, "dyld: missing _foo")
-            assertTrue(text.contains("iOS system log"))
+            assertTrue(text.contains("iOS 系统日志"))
             assertTrue(text.contains("line 200"))
             assertTrue(text.contains("Thread 0 Crashed:"))
         } finally { logs.deleteRecursively() }

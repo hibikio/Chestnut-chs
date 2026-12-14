@@ -6,7 +6,7 @@ enum class QueueState { PENDING, DOWNLOADING, READY, INSTALLING, DONE, FAILED }
 
 /** One app in the install queue, as the screen and the notification show it. */
 data class QueueItem(val id: Long, val key: String, val name: String, val state: QueueState = QueueState.PENDING,
-                     val phase: String = "Waiting", val progress: Float? = null, val error: String? = null,
+                     val phase: String = "等待中", val progress: Float? = null, val error: String? = null,
                      val committed: Boolean = false, val overall: Float = 0f) {
     /** Still has work to do: it keeps the guest running and the service alive. */
     val active get() = state != QueueState.DONE && state != QueueState.FAILED
@@ -95,8 +95,8 @@ class InstallQueue<P>(private val work: QueueWork<P>,
             when (entry.item.state) {
                 QueueState.PENDING -> entries.remove(entry)
                 QueueState.READY -> { discard = entry.file; entry.file = null; entries.remove(entry) }
-                QueueState.DOWNLOADING -> { entry.cancelled = true; entry.item = entry.item.copy(phase = "Cancelling") }
-                QueueState.INSTALLING -> if (!entry.item.committed) { entry.cancelled = true; entry.item = entry.item.copy(phase = "Cancelling") }
+                QueueState.DOWNLOADING -> { entry.cancelled = true; entry.item = entry.item.copy(phase = "正在取消") }
+                QueueState.INSTALLING -> if (!entry.item.committed) { entry.cancelled = true; entry.item = entry.item.copy(phase = "正在取消") }
                 else -> {}
             }
         }
@@ -111,7 +111,7 @@ class InstallQueue<P>(private val work: QueueWork<P>,
             // Back of the line, like any newly added app.
             val entry = entries.removeAt(index)
             entry.cancelled = false
-            entry.item = entry.item.copy(state = QueueState.PENDING, phase = "Waiting", progress = null, error = null, committed = false, overall = 0f)
+            entry.item = entry.item.copy(state = QueueState.PENDING, phase = "等待中", progress = null, error = null, committed = false, overall = 0f)
             entries += entry
             true
         }
@@ -168,12 +168,12 @@ class InstallQueue<P>(private val work: QueueWork<P>,
         synchronized(lock) {
             if (!installing) entries.firstOrNull { it.item.state == QueueState.READY }?.let { entry ->
                 installing = true; install = entry
-                entry.item = entry.item.copy(state = QueueState.INSTALLING, phase = "Installing", progress = null)
+                entry.item = entry.item.copy(state = QueueState.INSTALLING, phase = "安装中", progress = null)
             }
             // One fetched file waits at most; the install before it may still be running.
             if (!fetching && entries.none { it.item.state == QueueState.READY }) entries.firstOrNull { it.item.state == QueueState.PENDING }?.let { entry ->
                 fetching = true; fetch = entry
-                entry.item = entry.item.copy(state = QueueState.DOWNLOADING, phase = "Downloading", progress = 0f)
+                entry.item = entry.item.copy(state = QueueState.DOWNLOADING, phase = "下载中", progress = 0f)
             }
         }
         if (fetch != null || install != null) onChange()
@@ -185,13 +185,13 @@ class InstallQueue<P>(private val work: QueueWork<P>,
         var file: File? = null
         var failure: String? = null
         try { file = work.fetch(entry.payload, reporter(entry)) { entry.cancelled } }
-        catch (e: Exception) { failure = e.message ?: "Download failed" }
+        catch (e: Exception) { failure = e.message ?: "下载失败" }
         var discard: File? = null
         synchronized(lock) {
             fetching = false
             when {
                 entry.cancelled -> { discard = file; entries.remove(entry) }
-                file != null -> { entry.file = file; entry.item = entry.item.copy(state = QueueState.READY, phase = "Waiting to install", progress = null,
+                file != null -> { entry.file = file; entry.item = entry.item.copy(state = QueueState.READY, phase = "等待安装", progress = null,
                     overall = maxOf(entry.item.overall, QueueStages.COPY)) }
                 else -> entry.item = entry.item.copy(state = QueueState.FAILED, phase = "", progress = null, error = failure)
             }
@@ -204,12 +204,12 @@ class InstallQueue<P>(private val work: QueueWork<P>,
         val file = synchronized(lock) { entry.file.also { entry.file = null } }
         var failure: String? = null
         try { work.install(entry.payload, requireNotNull(file), reporter(entry)) { entry.cancelled && !entry.item.committed } }
-        catch (e: Exception) { failure = e.message ?: "Install failed" }
+        catch (e: Exception) { failure = e.message ?: "安装失败" }
         file?.let(work::discard)
         synchronized(lock) {
             installing = false
             if (entry.cancelled && !entry.item.committed) entries.remove(entry)
-            else entry.item = if (failure == null) entry.item.copy(state = QueueState.DONE, phase = "Installed. Find it on the Home screen.", progress = 1f, overall = 1f)
+            else entry.item = if (failure == null) entry.item.copy(state = QueueState.DONE, phase = "已安装。可在主屏幕找到它。", progress = 1f, overall = 1f)
             else entry.item.copy(state = QueueState.FAILED, phase = "", progress = null, error = failure)
         }
         changed()

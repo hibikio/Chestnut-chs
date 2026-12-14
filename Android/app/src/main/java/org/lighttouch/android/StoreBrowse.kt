@@ -31,7 +31,7 @@ import java.time.format.FormatStyle
 
 /** The sections the store can be browsed by. The website's Featured, Charts, Categories and Collections, after the device's own list. */
 internal enum class StoreTab(val title: String) {
-    DEVICE("For this device"), INSTALLED("Installed"), FEATURED("Featured"), CHARTS("Charts"), CATEGORIES("Categories"), COLLECTIONS("Collections")
+    DEVICE("此设备"), INSTALLED("已安装"), FEATURED("精选"), CHARTS("排行榜"), CATEGORIES("分类"), COLLECTIONS("合集")
 }
 
 /** A list of apps that loads in pages (or all at once), for one section of the store. */
@@ -124,7 +124,7 @@ internal class StoreBrowser(private val target: () -> StoreTarget?) {
                     listing.rows = listing.rows + it.rows; listing.next = it.next; listing.total = it.total; listing.loaded = true
                     if (reset) listing.listState.requestScrollToItem(0)
                 }
-                    .onFailure { listing.error = it.message ?: "Couldn't load" }
+                    .onFailure { listing.error = it.message ?: "无法加载" }
             }
         }
     }
@@ -147,7 +147,7 @@ internal class StoreBrowser(private val target: () -> StoreTarget?) {
             post {
                 if (generation != chartGeneration) return@post
                 chartLoading = false
-                outcome.onSuccess { chart = it; chartList.requestScrollToItem(0) }.onFailure { chart = null; chartError = it.message ?: "Couldn't load the chart" }
+                outcome.onSuccess { chart = it; chartList.requestScrollToItem(0) }.onFailure { chart = null; chartError = it.message ?: "无法加载排行榜" }
             }
         }
     }
@@ -168,7 +168,7 @@ internal class StoreBrowser(private val target: () -> StoreTarget?) {
         genresError = null
         background("store-genres") {
             val outcome = runCatching { LegacyStore.genres() }
-            post { outcome.onSuccess { genres = it }.onFailure { genresError = it.message ?: "Couldn't load the categories" } }
+            post { outcome.onSuccess { genres = it }.onFailure { genresError = it.message ?: "无法加载分类" } }
         }
     }
 
@@ -180,7 +180,7 @@ internal class StoreBrowser(private val target: () -> StoreTarget?) {
         collectionsError = null
         background("store-collections") {
             val outcome = runCatching { LegacyStore.collections() }
-            post { outcome.onSuccess { collections = it }.onFailure { collectionsError = it.message ?: "Couldn't load the collections" } }
+            post { outcome.onSuccess { collections = it }.onFailure { collectionsError = it.message ?: "无法加载合集" } }
         }
     }
     fun openCollection(item: StoreCollection) { collection = item; load(collectionApps, true) { LegacyStore.collection(item.slug) } }
@@ -196,7 +196,7 @@ internal fun BrowseTabs(browser: StoreBrowser) {
 
 /** An app list that pages in as it is scrolled to the end. */
 @Composable
-internal fun ColumnScope.AppListing(listing: Listing, browser: StoreBrowser, model: StoreModel, onRetry: () -> Unit, empty: String = "No apps found.") {
+internal fun ColumnScope.AppListing(listing: Listing, browser: StoreBrowser, model: StoreModel, onRetry: () -> Unit, empty: String = "未找到应用。") {
     val state = listing.listState
     val atEnd by remember { derivedStateOf { state.layoutInfo.visibleItemsInfo.lastOrNull()?.let { it.index >= state.layoutInfo.totalItemsCount - 5 } == true } }
     LaunchedEffect(atEnd, listing.rows.size, listing.next) { if (atEnd && listing.next != null) browser.more(listing) }
@@ -213,14 +213,14 @@ internal fun ColumnScope.AppListing(listing: Listing, browser: StoreBrowser, mod
 private fun ErrorLine(message: String, onRetry: () -> Unit) {
     Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(message, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-        TextButton(onClick = onRetry) { Text("Retry") }
+        TextButton(onClick = onRetry) { Text("重试") }
     }
 }
 
 @Composable
 internal fun ColumnScope.FeaturedTab(model: StoreModel) {
     val browser = model.browser
-    Text("Hand-picked by the archive. Whether a version runs on this device is checked when you open an app.", Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+    Text("由存档方精选。版本是否适用于此设备会在打开应用时检查。", Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     AppListing(browser.featured, browser, model, browser::loadFeatured)
 }
@@ -235,9 +235,9 @@ internal fun ColumnScope.ChartsTab(model: StoreModel) {
         for ((device, title) in listOf("iphone" to "iPhone", "ipad" to "iPad")) FilterChip(browser.chartDevice == device, { browser.pickChartDevice(device) }, label = { Text(title) })
         var menu by remember { mutableStateOf(false) }
         Box {
-            AssistChip({ menu = true }, label = { Text(browser.chartGenre?.name ?: "All apps") }, trailingIcon = { Icon(Icons.Filled.ArrowDropDown, null) })
+            AssistChip({ menu = true }, label = { Text(browser.chartGenre?.name ?: "全部应用") }, trailingIcon = { Icon(Icons.Filled.ArrowDropDown, null) })
             DropdownMenu(menu, { menu = false }, Modifier.heightIn(max = 360.dp)) {
-                DropdownMenuItem(text = { Text("All apps") }, onClick = { menu = false; browser.pickChartGenre(null) })
+                DropdownMenuItem(text = { Text("全部应用") }, onClick = { menu = false; browser.pickChartGenre(null) })
                 for (genre in browser.genres.orEmpty()) DropdownMenuItem(text = { Text(genre.name) }, onClick = { menu = false; browser.pickChartGenre(genre) })
             }
         }
@@ -251,7 +251,7 @@ internal fun ColumnScope.ChartsTab(model: StoreModel) {
             if (row.app != null) ResultRow(row.app, model, rank = row.position) else GhostRow(row)
         }
         if (chart != null && chart.rows.any { it.app == null }) item {
-            Text("Titles in grey haven't been preserved in the archive yet.", Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("灰色的标题尚未被存档保留。", Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -262,7 +262,7 @@ private fun SnapshotBar(chart: StoreChart, browser: StoreBrowser) {
     val index = chart.dates.indexOf(chart.date)
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { browser.shiftChart(-1) }, enabled = index > 0 && !browser.chartLoading) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Earlier snapshot") }
+        IconButton(onClick = { browser.shiftChart(-1) }, enabled = index > 0 && !browser.chartLoading) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "更早的快照") }
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             TextButton(onClick = { menu = true }) {
                 Text(snapshotDate(chart.date)); Icon(Icons.Filled.ArrowDropDown, null)
@@ -271,7 +271,7 @@ private fun SnapshotBar(chart: StoreChart, browser: StoreBrowser) {
                 for (year in chart.dates.map { it.take(4) }.distinct()) DropdownMenuItem(text = { Text(year) }, onClick = { menu = false; browser.pickChartYear(year) })
             }
         }
-        IconButton(onClick = { browser.shiftChart(1) }, enabled = index in 0 until chart.dates.size - 1 && !browser.chartLoading) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Later snapshot") }
+        IconButton(onClick = { browser.shiftChart(1) }, enabled = index in 0 until chart.dates.size - 1 && !browser.chartLoading) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "更晚的快照") }
     }
 }
 
@@ -285,7 +285,7 @@ private fun GhostRow(row: ChartRow) {
         Spacer(Modifier.width(8.dp))
         Column {
             Text(row.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-            Text("Not in the archive", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("不在存档中", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -308,7 +308,7 @@ internal fun ColumnScope.CategoriesTab(model: StoreModel) {
             }
         }
     } else {
-        SectionHeader(category.name, browser.categoryApps.total.takeIf { it > 0 }?.let { "$it apps" })
+        SectionHeader(category.name, browser.categoryApps.total.takeIf { it > 0 }?.let { "$it 个应用" })
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for ((sort, title) in CATEGORY_SORTS) FilterChip(browser.categorySort == sort, { browser.pickCategorySort(sort) }, label = { Text(title) })
         }

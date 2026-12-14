@@ -146,14 +146,14 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
         if (uri == null) { logsBusy = false; file?.delete(); return@registerForActivityResult }
         if (file == null || !file.isFile) {
             runCatching { android.provider.DocumentsContract.deleteDocument(contentResolver, uri) }
-            logsBusy = false; error = "Couldn't save the logs: Chestnut was closed while the save dialog was open. Try Export logs again."
+            logsBusy = false; error = "无法保存日志：保存对话框打开期间 Chestnut 关闭了。请重新导出日志。"
             return@registerForActivityResult
         }
         Thread({
             try {
-                (contentResolver.openOutputStream(uri) ?: error("the file couldn't be opened")).use { out -> file.inputStream().use { it.copyTo(out) } }
-                handler.post { logsBusy = false; notice = "Logs saved" }
-            } catch (e: Exception) { handler.post { logsBusy = false; error = "Couldn't save the logs: ${e.message}" } }
+                (contentResolver.openOutputStream(uri) ?: error("无法打开文件")).use { out -> file.inputStream().use { it.copyTo(out) } }
+                handler.post { logsBusy = false; notice = "日志已保存" }
+            } catch (e: Exception) { handler.post { logsBusy = false; error = "无法保存日志：${e.message}" } }
             finally { file.delete() }
         }, "save-logs").start()
     }
@@ -168,7 +168,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
                 handler.post { pendingLogs = zip; saveLogs.launch(zip.name) }
             } catch (e: Exception) {
                 AppLog.e("Log export failed", e)
-                handler.post { logsBusy = false; error = "Couldn't collect the logs: ${e.message}" }
+                handler.post { logsBusy = false; error = "无法收集日志：${e.message}" }
             }
         }, "export-logs").start()
     }
@@ -242,7 +242,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
         }
         override fun onServiceDisconnected(name: ComponentName) { firmware = null; if (!firmwareRestarting && !firmwareExpectedExit) prep.preparation = workerExitedRun() }
     }
-    private fun workerExitedRun() = Bundle().apply { putString("state", "failed"); putString("error", "The preparation worker stopped unexpectedly. Try again.") }
+    private fun workerExitedRun() = Bundle().apply { putString("state", "failed"); putString("error", "准备工作进程意外停止。请重试。") }
     private val stockIpsw = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) importStockIpsw(uri) }
     private val prepRom = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) importPrepRom(uri) }
     private var active = false
@@ -254,7 +254,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
         profileBusy = true
         Thread({
             val result = try { worker.profile(recording) }
-                catch (e: Exception) { Bundle().apply { putString("profileError", e.message ?: "Profile capture failed") } }
+                catch (e: Exception) { Bundle().apply { putString("profileError", e.message ?: "性能分析采集失败") } }
             handler.post {
                 if (engine?.asBinder() == worker.asBinder()) {
                     profileRecording = result.getBoolean("profileRecording")
@@ -279,7 +279,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
             installer.storageSync = { hold -> runCatching { held?.holdStorageSync(hold) } }
             importer.commit = { photo, id ->
                 val reply = try { held?.mediaImport(photo, id) } catch (_: RemoteException) { null }
-                    ?: throw ImportFailure("The device stopped before iOS confirmed it; retry to check.")
+                    ?: throw ImportFailure("在 iOS 确认之前设备已停止；请重试以检查。")
                 reply.getString("error")?.let { throw ImportFailure(it) }
                 if (reply.getBoolean("already")) Committed.ALREADY else Committed.IMPORTED
             }
@@ -294,7 +294,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
                         sessionOwned = state.getBoolean("sessionStarted"); status = state.getString("state") ?: "stopped"
                         pendingGuestStart = false; engineRestarting = false
                         pendingGuestRequest?.let { startGuest(retainedRequest = it) }
-                            ?: run { error = "Guest start request was lost; select Start or Recover retained state again."; status = "failed" }
+                            ?: run { error = "客户机启动请求已丢失；请重新选择「启动」或「恢复保留的状态」。"; status = "failed" }
                     } } catch (failure: RemoteException) { handler.post { pendingGuestStart = false; workerExited() } }
                 }, "guest-reconnect").start()
             }
@@ -320,8 +320,8 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
                 var firmwareState: Bundle? = null
                 var engineFailure: String? = null
                 var firmwareFailure: String? = null
-                try { engineState = observedEngine?.status() } catch (e: RemoteException) { engineFailure = e.message ?: "Worker exited" }
-                try { firmwareState = observedFirmware?.status() } catch (e: RemoteException) { firmwareFailure = e.message ?: "Firmware worker exited" }
+                try { engineState = observedEngine?.status() } catch (e: RemoteException) { engineFailure = e.message ?: "工作进程已退出" }
+                try { firmwareState = observedFirmware?.status() } catch (e: RemoteException) { firmwareFailure = e.message ?: "固件工作进程已退出" }
                 carrier.poll(observedEngine, carrierLive)
                 saveStates.poll(observedEngine, engineState?.getString("state") ?: status)
                 handler.post {
@@ -375,7 +375,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
                             if (status == "running") startSensors() else stopSensors()
                         }
                         followRestore()
-                        engineFailure?.let { workerExited(); if (!engineExpectedExit) error = "Guest worker unavailable: $it. Writable state retained; Start creates a fresh worker." }
+                        engineFailure?.let { workerExited(); if (!engineExpectedExit) error = "客户机工作进程不可用：$it。可写状态已保留；「启动」会创建新的工作进程。" }
                     }
                     // After the catalog too: it names the device.
                     if (addRetainedWhenReady && engine != null && prep.catalog.isNotEmpty() && !preparedImportInFlight && prep.preparation?.getString("state") == "complete") {
@@ -383,7 +383,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
                     }
                     if (firmware?.asBinder() == observedFirmware?.asBinder() && !firmwareRestarting) {
                         firmwareState?.let { pollPreparation(it) }
-                        firmwareFailure?.let { error = "Firmware worker unavailable: $it" }
+                        firmwareFailure?.let { error = "固件工作进程不可用：$it" }
                     }
                     // Quicker while a state saves or loads, so its bar and percentage move (a small load takes ~1 s).
                     handler.postDelayed(this, if (saveStates.job != null || restoring != null) 120 else 500)
@@ -450,7 +450,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
         retainedPreparedOutput = imports.getString("pendingPrepared", "") ?: ""
         if (retainedPreparedOutput.isNotEmpty()) {
             prep.preparation = retainedPreparation(); preparedImported = retainedPreparedOutput
-            prep.importError = "The prepared device is kept; try adding it again."
+            prep.importError = "已准备的设备已保留；请重新添加。"
         } else resumePreparation()
         Thread({
             try {
@@ -610,7 +610,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
         beginRestore(state)
         // The running worker checks the state first, so a state that can't load never ends the device.
         Thread({
-            val problem = try { worker.checkState(state.id) } catch (e: RemoteException) { e.message ?: "Worker unavailable" }
+            val problem = try { worker.checkState(state.id) } catch (e: RemoteException) { e.message ?: "工作进程不可用" }
             handler.post {
                 if (problem.isNotEmpty()) { restoring = null; error = problem; return@post }
                 AppLog.i("Loading state ${state.id.take(8)} over the running ${device.id.take(8)}")
@@ -646,7 +646,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
         val worker = engine ?: return
         if (paused) displayView?.cancelOwnedGesture()
         pausedByBackground = false
-        try { worker.pause(paused) } catch (_: RemoteException) { error = "Guest worker unavailable" }
+        try { worker.pause(paused) } catch (_: RemoteException) { error = "客户机工作进程不可用" }
     }
     override fun button(id: Int, down: Boolean) { if (restoring == null) sendButton(id, down) }
     override fun screenshot() { if (restoring == null) capture() }
@@ -720,8 +720,8 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
                         }
                     }
                     written.forEach { put(it, parent) }
-                    handler.post { notice = "Saved $saved file${if (saved == 1) "" else "s"}" }
-                } catch (e: Exception) { handler.post { error = "Couldn't save: ${e.message}" } }
+                    handler.post { notice = "已保存 $saved 个文件" }
+                } catch (e: Exception) { handler.post { error = "无法保存：${e.message}" } }
                 finally { folder.deleteRecursively() }
             }, "tools-save").start()
         }
@@ -732,7 +732,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
         if (uri == null) return@registerForActivityResult
         Thread({
             runCatching { contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) } }
-                .onSuccess { handler.post { notice = "Log saved" } }.onFailure { e -> handler.post { error = "Couldn't save the log: ${e.message}" } }
+                .onSuccess { handler.post { notice = "日志已保存" } }.onFailure { e -> handler.post { error = "无法保存日志：${e.message}" } }
         }, "tools-log-save").start()
     }
     private val toolsActions = object : ToolsActions {
@@ -743,12 +743,12 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
         override fun saveLog(text: String, kernel: Boolean) { pendingLog = text; logSaver.launch(if (kernel) "kernel-log.txt" else "device-log.txt") }
         override fun openApp(bundleId: String) {
             if (tools.opening != null) return
-            val worker = engine ?: run { AppLog.w("Open $bundleId: no running device"); tools.openProblem = "Start the device first."; return }
+            val worker = engine ?: run { AppLog.w("Open $bundleId: no running device"); tools.openProblem = "请先启动设备。"; return }
             tools.opening = bundleId; tools.openProblem = null
             Thread({
                 // The worker logs the request and iOS's answer; only a lost worker is logged here.
                 val problem = try { worker.openApp(bundleId).ifEmpty { null } }
-                    catch (e: RemoteException) { AppLog.w("Open $bundleId: the device's worker went away (${e.message})"); "The device stopped." }
+                    catch (e: RemoteException) { AppLog.w("Open $bundleId: the device's worker went away (${e.message})"); "设备已停止。" }
                 handler.post { if (tools.opening == bundleId) tools.opening = null; tools.openProblem = problem }
             }, "open-app").start()
         }
@@ -771,7 +771,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
     override fun exportDevice(device: DeviceSummary) {
         if (transfer != null || busy) return
         // (MainActivity's own `active` is the activity's, not the session's.)
-        if (device.selected && status in listOf("running", "paused", "starting", "stopping")) { error = "Stop ${device.name} before exporting it"; return }
+        if (device.selected && status in listOf("running", "paused", "starting", "stopping")) { error = "导出前请先停止 ${device.name}"; return }
         transferPrefs.edit().putString("export", device.id).apply()
         exportDocument.launch(TransferState.fileName(device.name))
     }
@@ -807,18 +807,18 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
         return { running.set(false) }
     }
     private fun exportDeviceTo(device: DeviceSummary, uri: Uri) {
-        val worker = engine ?: run { error = "The device worker isn't running; try again"; runCatching { DocumentsContract.deleteDocument(contentResolver, uri) }; return }
-        val state = TransferState("Exporting ${device.name}", exporting = true)
+        val worker = engine ?: run { error = "设备工作进程未运行；请重试"; runCatching { DocumentsContract.deleteDocument(contentResolver, uri) }; return }
+        val state = TransferState("正在导出 ${device.name}", exporting = true)
         transfer = state
         DownloadService.hold(applicationContext, state.title)
         val started = SystemClock.elapsedRealtime()
         Thread({
             val stopWatching = watchTransfer(worker, state)
             val result = try {
-                (contentResolver.openFileDescriptor(uri, "w") ?: error("the file couldn't be opened")).let { out ->
+                (contentResolver.openFileDescriptor(uri, "w") ?: error("无法打开文件")).let { out ->
                     worker.exportDevice(device.id, out, "Chestnut ${BuildConfig.VERSION_NAME} (Android)").also { runCatching { out.close() } }
                 }
-            } catch (e: Exception) { e.message ?: "the device worker stopped" } finally { stopWatching() }
+            } catch (e: Exception) { e.message ?: "设备工作进程已停止" } finally { stopWatching() }
             val seconds = (SystemClock.elapsedRealtime() - started) / 1000.0
             val bytes = if (result.isEmpty()) DocumentFile.fromSingleUri(this, uri)?.length() ?: 0L else 0L
             if (result.isEmpty()) AppLog.i("Exported \"${device.name}\" (${device.board} ${device.build}): $bytes bytes in ${"%.1f".format(seconds)} s")
@@ -826,16 +826,16 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
             handler.post {
                 DownloadService.release(applicationContext); transfer = null
                 when {
-                    result.isEmpty() -> notice = "Exported ${device.name} (${TransferState.size(bytes)})"
-                    result == "cancelled" -> notice = "Export cancelled"
-                    else -> error = "Couldn't export ${device.name}: $result"
+                    result.isEmpty() -> notice = "已导出 ${device.name}（${TransferState.size(bytes)}）"
+                    result == "cancelled" -> notice = "导出已取消"
+                    else -> error = "无法导出 ${device.name}：$result"
                 }
             }
         }, "device-export").start()
     }
     private fun importDeviceFrom(uri: Uri) {
-        val worker = engine ?: run { error = "The device worker isn't running; try again"; return }
-        val state = TransferState("Importing ${displayName(uri).removeSuffix(".zip").removeSuffix(".lighttouch")}", exporting = false)
+        val worker = engine ?: run { error = "设备工作进程未运行；请重试"; return }
+        val state = TransferState("正在导入 ${displayName(uri).removeSuffix(".zip").removeSuffix(".lighttouch")}", exporting = false)
         transfer = state
         DownloadService.hold(applicationContext, state.title)
         val started = SystemClock.elapsedRealtime()
@@ -843,7 +843,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
             val stopWatching = watchTransfer(worker, state)
             var name = ""; var selected = false
             val result = try {
-                val outcome = (contentResolver.openFileDescriptor(uri, "r") ?: error("the file couldn't be opened")).let { input ->
+                val outcome = (contentResolver.openFileDescriptor(uri, "r") ?: error("无法打开文件")).let { input ->
                     worker.importDevice(input).also { runCatching { input.close() } }
                 }
                 name = outcome.getString("name") ?: ""
@@ -852,7 +852,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
                     // A new device becomes the selected one unless another is running.
                     if (failure.isEmpty()) selected = status !in listOf("running", "paused", "starting", "stopping") && worker.select(id).isEmpty()
                 }
-            } catch (e: Exception) { e.message ?: "the device worker stopped" } finally { stopWatching() }
+            } catch (e: Exception) { e.message ?: "设备工作进程已停止" } finally { stopWatching() }
             val seconds = (SystemClock.elapsedRealtime() - started) / 1000.0
             if (result.isEmpty()) AppLog.i("Imported \"$name\" in ${"%.1f".format(seconds)} s") else AppLog.w("Import ended: $result")
             handler.post {
@@ -860,11 +860,11 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
                 when {
                     result.isEmpty() -> {
                         if (overlay == Screen.SETUP) overlay = null
-                        notice = if (selected || status !in listOf("running", "paused", "starting", "stopping")) "$name is ready"
-                            else "Added $name; stop the running device to switch to it"
+                        notice = if (selected || status !in listOf("running", "paused", "starting", "stopping")) "$name 已就绪"
+                            else "已添加 $name；停止正在运行的设备即可切换"
                     }
-                    result == "cancelled" -> notice = "Import cancelled"
-                    else -> error = "Couldn't import the device: $result"
+                    result == "cancelled" -> notice = "导入已取消"
+                    else -> error = "无法导入设备：$result"
                 }
                 refreshDevices()
             }
@@ -890,15 +890,15 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
         busy = true
         val worker = engine
         Thread({
-            val result = try { worker?.select(id) ?: "Worker unavailable" } catch (e: RemoteException) { e.message ?: "Device selection failed" }
+            val result = try { worker?.select(id) ?: "工作进程不可用" } catch (e: RemoteException) { e.message ?: "选择设备失败" }
             handler.post { error = result; busy = false; refreshDevices() }
         }, "device-selection").start()
     }
     override fun renameDevice(id: String, name: String) {
         val worker = engine ?: return
         Thread({
-            val result = try { worker.rename(id, name) } catch (e: RemoteException) { e.message ?: "Rename failed" }
-            handler.post { if (result.isEmpty()) notice = "Renamed to $name" else error = result; refreshDevices() }
+            val result = try { worker.rename(id, name) } catch (e: RemoteException) { e.message ?: "重命名失败" }
+            handler.post { if (result.isEmpty()) notice = "已重命名为 $name" else error = result; refreshDevices() }
         }, "device-rename").start()
     }
     override fun moveDevice(id: String, index: Int) {
@@ -908,16 +908,16 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
         // Shown at once; the library's order follows (a refusal reloads the list as it is).
         records = records.moved(from, index)
         Thread({
-            val result = try { worker.moveRecord(id, index) } catch (e: RemoteException) { e.message ?: "Reorder failed" }
-            if (result.isNotEmpty()) handler.post { error = "Couldn't reorder your devices: $result"; refreshDevices() }
+            val result = try { worker.moveRecord(id, index) } catch (e: RemoteException) { e.message ?: "重新排序失败" }
+            if (result.isNotEmpty()) handler.post { error = "无法重新排序设备：$result"; refreshDevices() }
         }, "device-move").start()
     }
     override fun deleteDevice(id: String) {
         val worker = engine ?: return
         busy = true
         Thread({
-            val result = try { worker.remove(id) } catch (e: RemoteException) { e.message ?: "Delete failed" }
-            handler.post { busy = false; if (result.isEmpty()) notice = "Device deleted" else error = result; refreshDevices(afterDelete = true) }
+            val result = try { worker.remove(id) } catch (e: RemoteException) { e.message ?: "删除失败" }
+            handler.post { busy = false; if (result.isEmpty()) notice = "设备已删除" else error = result; refreshDevices(afterDelete = true) }
         }, "device-delete").start()
     }
 
@@ -938,7 +938,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
                 val snapshot = worker.hitchSnapshot().apply { app?.let { putAll(it) } }
                 val data = HitchData.load(snapshot)
                 handler.post { if (overlay == Screen.HITCH) hitchData = data }
-            } catch (e: Exception) { handler.post { hitchError = e.message ?: "Frame history unavailable" } }
+            } catch (e: Exception) { handler.post { hitchError = e.message ?: "帧历史不可用" } }
         }, "hitch-snapshot").start()
     }
     private fun closeHitch() {
@@ -951,23 +951,23 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
         Thread({
             try {
                 val uri = saveHitchReport(applicationContext, data, from, to)
-                handler.post { hitchSaving = false; hitchReport = uri; hitchNotice = "Saved to Download/Chestnut" }
-            } catch (e: Exception) { handler.post { hitchSaving = false; hitchNotice = "Could not save: ${e.message}" } }
+                handler.post { hitchSaving = false; hitchReport = uri; hitchNotice = "已保存到 Download/Chestnut" }
+            } catch (e: Exception) { handler.post { hitchSaving = false; hitchNotice = "无法保存：${e.message}" } }
         }, "hitch-report").start()
     }
     private fun shareReport(uri: Uri) {
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/zip").putExtra(Intent.EXTRA_STREAM, uri)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share hitch report"))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "分享卡顿报告"))
     }
 
     private fun displayName(uri: Uri) = DocumentFile.fromSingleUri(this, uri)?.name ?: uri.lastPathSegment ?: "file"
     /** What the engine's import is doing, as shown under the progress bar. */
     private fun importPhaseText(phase: String) = when (phase) {
-        "hashing" -> "Checking the file…"
-        "extracting" -> "Unpacking the iOS system…"
-        "packing" -> "Packing the iOS storage…"
-        "verifying" -> "Checking the iOS system…"
-        else -> "Setting up the iOS system…"
+        "hashing" -> "正在检查文件…"
+        "extracting" -> "正在解包 iOS 系统…"
+        "packing" -> "正在打包 iOS 存储…"
+        "verifying" -> "正在校验 iOS 系统…"
+        else -> "正在设置 iOS 系统…"
     }
     /** Shows the engine's import progress through [show] (on the main thread) until the returned stop function runs. */
     private fun watchImport(worker: IEngine, show: (String, Float) -> Unit): () -> Unit {
@@ -1001,7 +1001,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
     }
     // Prepare from an IPSW: the choices live in [prep]; one FirmwareService process runs one preparation.
     private fun retainedPreparation() = Bundle().apply {
-        putString("state", "complete"); putString("stage", "Prepared output retained")
+        putString("state", "complete"); putString("stage", "已保留准备好的输出")
         putString("destination", retainedPreparedOutput); putString("firmwareId", prep.firmwareId)
         putBoolean("consumed", false)
         putString("timings", PreparationNote.read(this@MainActivity)?.takeIf { it.optString("destination") == retainedPreparedOutput }?.optString("timings") ?: "")
@@ -1026,7 +1026,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
                 if (alive) { preparationOpen = true; bindFirmware() }
                 else {
                     Thread({ File(job).takeIf { it.isDirectory }?.deleteRecursively() }, "stale-preparation").start()
-                    failed("Android stopped the preparation before it finished. Try again.")
+                    failed("Android 在准备完成前停止了准备工作。请重试。")
                 }
             }
             "complete" -> if (job != preparedImported && File(job, "device.lock.json").isFile) {
@@ -1034,7 +1034,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
                 prep.preparation = retainedPreparation()
                 preparationOpen = true; bindFirmware()
             } else PreparationNote.clear(this)
-            "failed" -> failed(note.optString("error").ifEmpty { "Firmware preparation failed" })
+            "failed" -> failed(note.optString("error").ifEmpty { "固件准备失败" })
             else -> PreparationNote.clear(this)
         }
     }
@@ -1049,7 +1049,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
     /** Ends the preparation worker's process; while a binding remains Android would restart it. */
     private fun releaseFirmware() {
         firmwareExpectedExit = true
-        try { firmware?.finish() } catch (e: RemoteException) { error = e.message ?: "Firmware worker unavailable" }
+        try { firmware?.finish() } catch (e: RemoteException) { error = e.message ?: "固件工作进程不可用" }
         if (firmwareBound) { unbindService(firmwareConnection); firmwareBound = false }
         firmware = null
     }
@@ -1066,8 +1066,8 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
         if (prep.romFor == rom && prep.romPath.isNotEmpty() && File(prep.romPath).isFile) return
         prep.romPath = ""; prep.romFor = null; prep.romLabel = ""
         val candidates = records.filter { Bootrom.forBoard(it.getString("board") ?: "") == rom && it.getBoolean("bootromAvailable") }
-            .map { File(filesDir, "library/records/${it.getString("id")}/assets/bootrom.bin") to "reused" } +
-            listOf(File(filesDir, "bootrom.bin") to "reused")
+            .map { File(filesDir, "library/records/${it.getString("id")}/assets/bootrom.bin") to "已复用" } +
+            listOf(File(filesDir, "bootrom.bin") to "已复用")
         Thread({
             val found = candidates.firstOrNull { (file, _) -> file.isFile && file.length() <= (1L shl 20) && rom.matches(file.readBytes()) }
             if (found != null) handler.post {
@@ -1100,7 +1100,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
         val chosen = prep.firmware ?: return
         if (prep.ipswReady && prep.romReady) { beginPreparation(); return }
         prep.autoPrepare = true
-        DownloadService.hold(applicationContext, "Getting iOS ${chosen.label} ready")
+        DownloadService.hold(applicationContext, "正在准备 iOS ${chosen.label}")
         if (!prep.romReady) downloadBootrom()
         if (!prep.ipswReady) downloadIpsw()
         continueAutoPrepare()
@@ -1137,7 +1137,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
                 val state = worker.start(chosen.id, selectedIpsw, tools.absolutePath, selectedRom,
                     prep.jailbreak && chosen.jailbreakUnavailable == null, prep.ipswUnchecked)
                 handler.post { prep.preparation = state }
-            } catch (e: Exception) { handler.post { prep.preparation = Bundle().apply { putString("state", "failed"); putString("error", e.message ?: "Cannot start preparation"); putBoolean("consumed", true) } } }
+            } catch (e: Exception) { handler.post { prep.preparation = Bundle().apply { putString("state", "failed"); putString("error", e.message ?: "无法开始准备"); putBoolean("consumed", true) } } }
         }, "prepare-start").start()
     }
     private fun restartFirmwareForPreparation() {
@@ -1155,10 +1155,10 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
                 if (oldBinder.isBinderAlive) {
                     try { oldBinder.linkToDeath(recipient, 0) } catch (_: DeadObjectException) { died.countDown() }
                     try { old.finish() } catch (_: DeadObjectException) { died.countDown() }
-                    check(!oldBinder.isBinderAlive || died.await(5, TimeUnit.SECONDS)) { "Previous firmware worker has not exited. Retry after it stops." }
+                    check(!oldBinder.isBinderAlive || died.await(5, TimeUnit.SECONDS)) { "上一个固件工作进程尚未退出。请等它停止后重试。" }
                 }
                 handler.post { firmware = null; prep.preparation = null; bindFirmware() }
-            } catch (e: Exception) { handler.post { pendingFirmwareStart = false; firmwareRestarting = false; error = e.message ?: "Firmware worker restart failed" } }
+            } catch (e: Exception) { handler.post { pendingFirmwareStart = false; firmwareRestarting = false; error = e.message ?: "固件工作进程重启失败" } }
             finally { try { oldBinder.unlinkToDeath(recipient, 0) } catch (_: java.util.NoSuchElementException) { } }
         }, "firmware-worker-restart").start()
     }
@@ -1194,7 +1194,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
         Thread({
             var name = ""; var selected = false
             val result = try {
-                checkNotNull(worker) { "Device worker unavailable" }
+                checkNotNull(worker) { "设备工作进程不可用" }
                 name = defaultDeviceName(board, build, firmwareTargets, devices.map { it.name })
                 val stopWatching = watchImport(worker) { text, fraction -> prep.importPhase = text; prep.importProgress = fraction }
                 // This app's own firmwarekit output moves in as it is; a packed folder from elsewhere is copied.
@@ -1206,7 +1206,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
                         selected = created != null && status !in listOf("running", "paused", "starting", "stopping") && worker.select(created.getString("id")).isEmpty()
                     }
                 }
-            } catch (e: Exception) { e.message ?: "Device worker exited during import" }
+            } catch (e: Exception) { e.message ?: "导入过程中设备工作进程已退出" }
             if (result.isEmpty()) AppLog.i("Added \"$name\" ($board $build) in ${(SystemClock.elapsedRealtime() - started) / 1000} s")
             else AppLog.w("Adding the prepared $board $build failed: $result")
             if (result.isEmpty()) {
@@ -1224,9 +1224,9 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
                     refreshDevices(); releaseFirmware(); preparationOpen = false; prep.preparation = null; prep.step = PrepareStep.DEVICE
                     if (selected) {
                         setup.reset(); setup.created = name; setup.step = SetupStep.DONE; overlay = Screen.SETUP
-                        setup.timings = timings + "Adding the device\t${(SystemClock.elapsedRealtime() - started) / 100 / 10.0}\n"
+                        setup.timings = timings + "添加设备\t${(SystemClock.elapsedRealtime() - started) / 100 / 10.0}\n"
                     }
-                    else notice = "Added $name; stop the running device to switch to it"
+                    else notice = "已添加 $name；停止正在运行的设备即可切换"
                 }
             }
         }, "prepared-device-import").start()
@@ -1252,8 +1252,8 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
         val chosen = prep.firmware ?: return
         if (preparationActive() || busy) return
         discardPendingIpsw()
-        busy = true; prep.ipswError = ""; prep.ipswChecking = "Copying ${displayName(uri)}"
-        DownloadService.hold(applicationContext, "Copying iOS ${chosen.label}")
+        busy = true; prep.ipswError = ""; prep.ipswChecking = "正在复制 ${displayName(uri)}"
+        DownloadService.hold(applicationContext, "正在复制 iOS ${chosen.label}")
         Thread({
             val partial = File(IpswDownload.directory(this).apply { mkdirs() }, chosen.fileName + ".copy")
             try {
@@ -1263,39 +1263,39 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
                     // A zip starts with "PK\3\4": anything else isn't an IPSW, so it isn't copied.
                     val head = ByteArray(4); var got = 0
                     while (got < 4) { val n = input.read(head, got, 4 - got); if (n < 0) break; got += n }
-                    if (got == 0) throw IpswRefused("That file is empty.")
+                    if (got == 0) throw IpswRefused("该文件为空。")
                     if (got < 4 || head[0] != 0x50.toByte() || head[1] != 0x4b.toByte() || head[2] != 3.toByte() || head[3] != 4.toByte())
-                        throw IpswRefused("That file isn't an IPSW.")
+                        throw IpswRefused("该文件不是 IPSW。")
                     partial.outputStream().use { output ->
                         output.write(head); digest.update(head); var done = 4L
                         val buffer = ByteArray(1 shl 20)
                         while (true) {
                             val n = input.read(buffer); if (n < 0) break
                             output.write(buffer, 0, n); digest.update(buffer, 0, n); done += n
-                            if (total > 0) handler.post { prep.ipswChecking = "Copying and checking… ${done * 100 / total}%" }
+                            if (total > 0) handler.post { prep.ipswChecking = "正在复制并检查… ${done * 100 / total}%" }
                         }
                     }
-                } ?: throw IpswRefused("Chestnut can't read that file.")
+                } ?: throw IpswRefused("Chestnut 无法读取该文件。")
                 val sha1 = digest.digest().joinToString("") { "%02x".format(it) }
                 if (chosen.sha1.isNotEmpty() && sha1 == chosen.sha1) {
                     val target = File(partial.parentFile, chosen.fileName)
-                    check(partial.renameTo(target)) { "Could not save the IPSW" }
+                    check(partial.renameTo(target)) { "无法保存 IPSW" }
                     handler.post { rememberIpsw(target.absolutePath, chosen.id); prep.ipswChecking = ""; busy = false }
                 } else {
-                    handler.post { prep.ipswChecking = "Checking what it is…" }
+                    handler.post { prep.ipswChecking = "正在检查它是什么…" }
                     val check = identifyIpsw(partial, chosen, sha1)
                     handler.post { settleIpswCheck(check); prep.ipswChecking = ""; busy = false }
                 }
             } catch (e: Exception) {
                 partial.delete()
-                handler.post { prep.ipswError = e.message ?: "Could not use that IPSW"; prep.ipswChecking = ""; busy = false }
+                handler.post { prep.ipswError = e.message ?: "无法使用该 IPSW"; prep.ipswChecking = ""; busy = false }
             } finally { DownloadService.release(applicationContext) }
         }, "stock-ipsw-import").start()
     }
     private class IpswRefused(message: String) : Exception(message)
     /** firmwarekit identify's verdict on [file] against [chosen] (ipsw_check.rs); a refusal when it can't answer. */
     private fun identifyIpsw(file: File, chosen: CatalogFirmware, sha1: String): IpswCheck {
-        val refused = IpswCheck("not_ipsw", false, "That file is not the iOS ${chosen.label} IPSW for the ${shortProductName(chosen.productType)}",
+        val refused = IpswCheck("not_ipsw", false, "该文件不是 ${shortProductName(chosen.productType)} 的 iOS ${chosen.label} IPSW",
             "", "", file.absolutePath, sha1, chosen.id)
         return try {
             val tool = File(applicationInfo.nativeLibraryDir, "libfirmwarekit.so")
@@ -1315,7 +1315,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
             check.verdict == "match" -> {
                 val firmware = prep.catalog.firstOrNull { it.id == check.firmwareId } ?: return
                 val target = File(file.parentFile, firmware.fileName)
-                if (file.renameTo(target)) rememberIpsw(target.absolutePath, firmware.id) else { file.delete(); prep.ipswError = "Could not save the IPSW" }
+                if (file.renameTo(target)) rememberIpsw(target.absolutePath, firmware.id) else { file.delete(); prep.ipswError = "无法保存 IPSW" }
             }
             check.bypass || check.switchTo.isNotEmpty() -> prep.ipswCheck = check
             else -> { file.delete(); prep.ipswError = check.message }
@@ -1328,7 +1328,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
         val target = File(File(check.path).parentFile, firmware.fileName.removeSuffix(".ipsw") + "-unchecked.ipsw")
         prep.ipswCheck = null
         if (File(check.path).renameTo(target)) rememberIpsw(target.absolutePath, firmware.id, unchecked = true)
-        else { File(check.path).delete(); prep.ipswError = "Could not save the IPSW" }
+        else { File(check.path).delete(); prep.ipswError = "无法保存 IPSW" }
     }
     /** The file is another version the catalog lists: choose that one, then check the file against it. */
     private fun switchToIpswFirmware() {
@@ -1337,7 +1337,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
         prep.ipswCheck = null
         prep.productType = other.productType; prep.firmwareId = other.id
         if (other.sha1.isNotEmpty() && other.sha1 == check.sha1) { settleIpswCheck(check.copy(verdict = "match", firmwareId = other.id)); return }
-        busy = true; prep.ipswChecking = "Checking what it is…"
+        busy = true; prep.ipswChecking = "正在检查它是什么…"
         Thread({
             val again = identifyIpsw(File(check.path), other, check.sha1)
             handler.post { settleIpswCheck(again); prep.ipswChecking = ""; busy = false }
@@ -1355,8 +1355,8 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
             try {
                 val target = File(filesDir, "prepare-bootrom-${rom.name.lowercase()}.bin")
                 rom.fetch(target)
-                handler.post { prep.romPath = target.absolutePath; prep.romFor = rom; prep.romLabel = "${rom.label} · downloaded"; prep.romChecking = false; continueAutoPrepare() }
-            } catch (e: Exception) { handler.post { prep.romError = "Could not download the boot file: ${e.message}"; prep.romChecking = false; continueAutoPrepare() } }
+                handler.post { prep.romPath = target.absolutePath; prep.romFor = rom; prep.romLabel = "${rom.label} · 已下载"; prep.romChecking = false; continueAutoPrepare() }
+            } catch (e: Exception) { handler.post { prep.romError = "无法下载引导文件：${e.message}"; prep.romChecking = false; continueAutoPrepare() } }
         }, "bootrom-download").start()
     }
     private fun importPrepRom(uri: Uri) {
@@ -1364,13 +1364,13 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
         Thread({
             try {
                 val target = File(filesDir, "prepare-bootrom-${rom.name.lowercase()}.bin")
-                contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { input.copyTo(it) } } ?: error("Cannot read the boot file")
-                require(target.length() in 1..(1L shl 20)) { "That file is not a boot ROM" }
+                contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { input.copyTo(it) } } ?: error("无法读取引导文件")
+                require(target.length() in 1..(1L shl 20)) { "该文件不是引导 ROM" }
                 // The chip's mask ROM: every good dump is these bytes, and the device boots it.
-                require(rom.matches(target.readBytes())) { "That file is not the ${rom.label} boot ROM" }
+                require(rom.matches(target.readBytes())) { "该文件不是 ${rom.label} 引导 ROM" }
                 val name = displayName(uri)
-                handler.post { prep.romPath = target.absolutePath; prep.romFor = rom; prep.romLabel = "${rom.label} · your file" }
-            } catch (e: Exception) { handler.post { prep.romError = e.message ?: "Could not use that boot file" } }
+                handler.post { prep.romPath = target.absolutePath; prep.romFor = rom; prep.romLabel = "${rom.label} · 你的文件" }
+            } catch (e: Exception) { handler.post { prep.romError = e.message ?: "无法使用该引导文件" } }
         }, "prepare-bootrom").start()
     }
     /**
@@ -1404,7 +1404,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
                     records = loaded; recordsLoaded = true
                     if (afterDelete && loaded.isEmpty()) { setup.reset(); overlay = Screen.SETUP }
                 }
-            } catch (e: RemoteException) { handler.post { error = "Device library unavailable: ${e.message}" } }
+            } catch (e: RemoteException) { handler.post { error = "设备库不可用：${e.message}" } }
         }, "device-library").start()
     }
     private fun bindWorker() {
@@ -1426,14 +1426,14 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
         status = if (unexpected) "failed" else "stopped"
         rereadRecovery()
         detail = ""
-        if (unexpected) error = "The emulator stopped unexpectedly. The device's data is kept; press Start to run it again."
+        if (unexpected) error = "模拟器意外停止。设备数据已保留；按「启动」重新运行。"
         Thread({
             WorkerExitEvidence.capture(applicationContext, exitedPid)
             // Say why, in the banner itself: a native crash leaves no other trace the screen can show.
             val diagnosis = if (unexpected) WorkerExitDiagnosis.summarize(applicationContext, filesDir) else ""
             if (diagnosis.isNotEmpty()) handler.post {
                 workerEvidenceDelivery.deliver(evidenceGeneration) {
-                    error = "The emulator stopped unexpectedly: $diagnosis\nThe device's data is kept; press Start to run it again."
+                    error = "模拟器意外停止：$diagnosis\n设备数据已保留；按「启动」重新运行。"
                 }
             }
             val terminal = try {
@@ -1453,7 +1453,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
     private fun startGuest(coldRecovery: Boolean = false, retainedRequest: GuestStartRequest? = null) {
         if (engineRestarting) return
         val request = retainedRequest ?: GuestStartRequest(
-            selected?.id ?: run { error = "Select a device"; status = "stopped"; return }, coldRecovery)
+            selected?.id ?: run { error = "请选择设备"; status = "stopped"; return }, coldRecovery)
         // Preserve the exact record and explicit recovery choice across worker
         // disposal/rebinding; later device-list refreshes cannot change the request.
         pendingGuestRequest = request
@@ -1493,7 +1493,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
             catch (failure: Exception) { handler.post {
                 startAwaited = false
                 if (engine?.asBinder() == worker.asBinder()) {
-                    error = "Guest start failed: ${failure.message ?: "worker exited"}. Writable state and private diagnostics retained."
+                    error = "客户机启动失败：${failure.message ?: "工作进程已退出"}。可写状态和私有诊断信息已保留。"
                     status = "failed"
                 }
             } }
@@ -1505,7 +1505,7 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
         Thread({
             try { worker.stop() }
             catch (failure: RemoteException) { handler.post {
-                if (engine?.asBinder() == worker.asBinder()) error = "Stop admission failed; writable state retained: ${failure.message ?: "worker exited"}"
+                if (engine?.asBinder() == worker.asBinder()) error = "停止请求未被接受；可写状态已保留：${failure.message ?: "工作进程已退出"}"
             } }
         }, "guest-stop-request").start()
     }
@@ -1521,10 +1521,10 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
                 if (binder.isBinderAlive) {
                     try { binder.linkToDeath(recipient, 0) } catch (_: DeadObjectException) { died.countDown() }
                     try { if (discard) old.discard() else old.stop() } catch (_: DeadObjectException) { died.countDown() }
-                    check(!binder.isBinderAlive || died.await(45, TimeUnit.SECONDS)) { "Previous guest worker has not exited. Retry after it stops." }
+                    check(!binder.isBinderAlive || died.await(45, TimeUnit.SECONDS)) { "上一个客户机工作进程尚未退出。请等它停止后重试。" }
                 }
                 handler.post { engine = null; sessionOwned = false; engineRestarting = false; bindWorker() }
-            } catch (failure: Exception) { handler.post { engineRestarting = false; pendingGuestStart = false; error = failure.message ?: "Guest worker restart failed"; status = "failed" } }
+            } catch (failure: Exception) { handler.post { engineRestarting = false; pendingGuestStart = false; error = failure.message ?: "客户机工作进程重启失败"; status = "failed" } }
             finally { try { binder.unlinkToDeath(recipient, 0) } catch (_: java.util.NoSuchElementException) { } }
         }, "guest-worker-restart").start()
     }
@@ -1533,14 +1533,14 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
         val worker = engine ?: return
         buttonCalls.execute {
             try { worker.button(button, true); Thread.sleep(holdMs); worker.button(button, false) }
-            catch (_: RemoteException) { handler.post { error = "Guest worker unavailable; Start a fresh worker." } }
+            catch (_: RemoteException) { handler.post { error = "客户机工作进程不可用；请启动新的工作进程。" } }
         }
     }
     private fun capture() {
         val path = File(filesDir, "screenshots/guest-${System.currentTimeMillis()}.png").absolutePath
         Thread({
             try {
-                val result = engine?.screenshot(path) ?: "Worker unavailable"
+                val result = engine?.screenshot(path) ?: "工作进程不可用"
                 require(result.isEmpty()) { result }
                 val values = ContentValues().apply {
                     put(MediaStore.Images.Media.DISPLAY_NAME, File(path).name)
@@ -1548,14 +1548,14 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
                     put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Chestnut")
                     put(MediaStore.Images.Media.IS_PENDING, 1)
                 }
-                val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: error("Cannot create screenshot")
+                val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: error("无法创建截图")
                 try {
-                    contentResolver.openOutputStream(uri)?.use { output -> File(path).inputStream().use { it.copyTo(output) } } ?: error("Cannot write screenshot")
+                    contentResolver.openOutputStream(uri)?.use { output -> File(path).inputStream().use { it.copyTo(output) } } ?: error("无法写入截图")
                     values.clear(); values.put(MediaStore.Images.Media.IS_PENDING, 0)
                     contentResolver.update(uri, values, null, null)
                 } catch (e: Exception) { contentResolver.delete(uri, null, null); throw e }
-                handler.post { notice = "Screenshot saved to Pictures/Chestnut" }
-            } catch (e: Exception) { handler.post { error = e.message ?: "Screenshot failed" } }
+                handler.post { notice = "截图已保存到 Pictures/Chestnut" }
+            } catch (e: Exception) { handler.post { error = e.message ?: "截图失败" } }
         }, "screenshot").start()
     }
     private fun copyAsset(uri: Uri, targetName: String) {
@@ -1564,17 +1564,17 @@ class MainActivity : ComponentActivity(), SensorEventListener, GuestHost {
             try {
                 val target = File(filesDir, targetName)
                 val temporary = File(filesDir, "$targetName.partial")
-                contentResolver.openInputStream(uri)?.use { input -> temporary.outputStream().use { input.copyTo(it) } } ?: error("Cannot read file")
-                check(temporary.renameTo(target)) { "Could not publish imported file" }
+                contentResolver.openInputStream(uri)?.use { input -> temporary.outputStream().use { input.copyTo(it) } } ?: error("无法读取文件")
+                check(temporary.renameTo(target)) { "无法发布导入的文件" }
                 // Guest tools also replace the selected device's package; the guest
                 // installs the newer serial at its next boot.
                 val device = if (targetName == "guest.itpack") selected?.id else null
                 if (device != null) {
-                    val result = engine?.setGuestPackage(device, target.absolutePath) ?: error("Worker unavailable")
+                    val result = engine?.setGuestPackage(device, target.absolutePath) ?: error("工作进程不可用")
                     require(result.isEmpty()) { result }
                 }
-                handler.post { notice = if (device != null) "Guest tools updated; they install at the next start" else "Imported $targetName"; busy = false }
-            } catch (e: Exception) { handler.post { error = e.message ?: "Import failed"; busy = false } }
+                handler.post { notice = if (device != null) "客户机工具已更新；将在下次启动时安装" else "已导入 $targetName"; busy = false }
+            } catch (e: Exception) { handler.post { error = e.message ?: "导入失败"; busy = false } }
         }, "asset-import").start()
     }
     private var listening = false

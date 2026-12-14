@@ -156,12 +156,12 @@ internal class StoreModel(context: Context, private val muxSocket: () -> String?
                     installedList.set(list)
                     if (exact != target) { target = exact; targetConfirmed = true; installedList.forgetLookups(); installedList.lookUp(); search() } else { targetConfirmed = true; installedList.lookUp() }
                 }
-            } catch (e: Exception) { post { if (!installing) message = "Guest app services: ${e.message}" } }
+            } catch (e: Exception) { post { if (!installing) message = "App 服务：${e.message}" } }
         }
     }
 
     fun search() {
-        val t = target ?: run { message = "Select a device first."; return }
+        val t = target ?: run { message = "请先选择一台设备。"; return }
         val q = query; val generation = ++searchGeneration
         browser.tab = StoreTab.DEVICE
         searching = true; message = ""
@@ -170,8 +170,8 @@ internal class StoreModel(context: Context, private val muxSocket: () -> String?
             post {
                 if (generation != searchGeneration) return@post
                 searching = false
-                outcome.onSuccess { results = it; if (it.isEmpty()) message = "No apps found." }
-                    .onFailure { message = it.message ?: "Search failed" }
+                outcome.onSuccess { results = it; if (it.isEmpty()) message = "未找到 App。" }
+                    .onFailure { message = it.message ?: "搜索失败" }
             }
         }
     }
@@ -188,9 +188,9 @@ internal class StoreModel(context: Context, private val muxSocket: () -> String?
                 if (generation != checkGeneration) return@post
                 outcome.onSuccess { rows ->
                     copies = rows
-                    if (rows.isEmpty()) problem = "No version of this app runs on this device."
+                    if (rows.isEmpty()) problem = "没有此 App 的版本能在这台设备上运行。"
                     else choose(rows.firstOrNull { it.ipaId == LegacyStore.preferred(app.optInt("ipa_id")) }?.ipaId ?: rows[0].ipaId)
-                }.onFailure { copies = emptyList(); problem = "Couldn't load versions: ${it.message}" }
+                }.onFailure { copies = emptyList(); problem = "无法加载版本：${it.message}" }
             }
         }
     }
@@ -213,7 +213,7 @@ internal class StoreModel(context: Context, private val muxSocket: () -> String?
             post {
                 removing = null
                 if (muxSocket() != socket) return@post
-                if (failure != null) { removeError = "Couldn't remove it: ${failure.message}"; return@post }
+                if (failure != null) { removeError = "无法移除：${failure.message}"; return@post }
                 installed = installed - bundleId
                 installedList.list?.let { list -> installedList.set(list.filter { it.bundleId != bundleId }) }
                 installedList.refresh(force = true)
@@ -235,7 +235,7 @@ internal class StoreModel(context: Context, private val muxSocket: () -> String?
             val outcome = runCatching {
                 val found = LegacyStore.compatibleCopy(ipaId, t)
                 // Rows from the charts and categories may not name a bundle.
-                if (app.text("bundle_id")?.let { it != found.optString("bundle_id") } == true) throw StoreError("This copy belongs to a different app.")
+                if (app.text("bundle_id")?.let { it != found.optString("bundle_id") } == true) throw StoreError("此副本属于另一个 App。")
                 LegacyStore.checkCopy(LegacyStore.copyDetails(ipaId), found, t)
                 found
             }
@@ -254,14 +254,14 @@ internal class StoreModel(context: Context, private val muxSocket: () -> String?
 
     private fun enqueue(key: String, name: String, request: InstallRequest) {
         if (target?.managesApps == false) { message = StoreTarget.NO_INSTALLS; return }
-        val socket = muxSocket() ?: run { message = "Start the guest to install apps."; return }
+        val socket = muxSocket() ?: run { message = "启动设备后才能安装 App。"; return }
         installer.socket = socket
         if (!installing) askNotifications()
         installer.queue.enqueue(key, name, request)
     }
 
     fun install(app: JSONObject) = enqueue(queueKey(app), app.optString("name"), InstallRequest.Catalog(app))
-    fun installLocal(uri: Uri) = enqueue("local:$uri", "Local IPA", InstallRequest.Local(uri))
+    fun installLocal(uri: Uri) = enqueue("local:$uri", "本地 IPA", InstallRequest.Local(uri))
 
     /** While a launch is being recorded: the capture owns the relay, so a second one is refused. */
     var watching by mutableStateOf(false)
@@ -275,13 +275,13 @@ internal class StoreModel(context: Context, private val muxSocket: () -> String?
      * the system or our side came first.
      */
     fun showLastCrash() {
-        val socket = muxSocket() ?: run { crash = "Start the device to read its crash reports."; return }
-        crash = "Reading crash reports…"
+        val socket = muxSocket() ?: run { crash = "启动设备后才能读取其崩溃报告。"; return }
+        crash = "正在读取设备的崩溃报告…"
         background("store-crash") {
             val text = try {
                 val last = runCatching { apps.lastCrash(socket) }.getOrNull()
                 GuestCrashDiagnosis.report(Logs.dir(appContext), last?.first, last?.second, null)
-            } catch (e: Exception) { "Couldn't read crash reports: ${e.message}" }
+            } catch (e: Exception) { "无法读取崩溃报告：${e.message}" }
             post { crash = text }
         }
     }
@@ -292,9 +292,9 @@ internal class StoreModel(context: Context, private val muxSocket: () -> String?
      */
     fun watchLaunch() {
         if (watching) return
-        val socket = muxSocket() ?: run { crash = "Start the device to record its system log."; return }
+        val socket = muxSocket() ?: run { crash = "启动设备后才能录制其系统日志。"; return }
         watching = true
-        crash = "Recording the system log for 30 seconds. Open the app now and wait for it to quit."
+        crash = "正在录制系统日志，持续 30 秒。现在打开那个 App，并等它退出。"
         background("store-launch-log") {
             var log: String? = null
             var failure: String? = null
@@ -303,7 +303,7 @@ internal class StoreModel(context: Context, private val muxSocket: () -> String?
             val text = GuestCrashDiagnosis.report(Logs.dir(appContext), last?.first, last?.second, log)
             post {
                 watching = false
-                crash = if (failure != null && log == null) "Couldn't record the system log ($failure).\n\n$text" else text
+                crash = if (failure != null && log == null) "无法录制系统日志（$failure）。\n\n$text" else text
             }
         }
     }
@@ -350,13 +350,13 @@ internal fun StoreScreen(model: StoreModel, running: Boolean, onPickLocal: () ->
                 model.crash?.let { report ->
                     val clipboard = LocalClipboardManager.current
                     StoreCard(Modifier.testTag("store_crash_report")) {
-                        Text(if (model.watching) "Recording the launch…" else "Why it quit", style = MaterialTheme.typography.titleSmall)
+                        Text(if (model.watching) "正在记录启动过程…" else "退出原因", style = MaterialTheme.typography.titleSmall)
                         Spacer(Modifier.height(6.dp))
                         Text(report, style = MonoStyle, modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()))
                         Row {
-                            TextButton(onClick = { clipboard.setText(AnnotatedString(report)) }) { Text("Copy") }
+                            TextButton(onClick = { clipboard.setText(AnnotatedString(report)) }) { Text("复制") }
                             Spacer(Modifier.weight(1f))
-                            TextButton(onClick = { model.crash = null }) { Text("Close") }
+                            TextButton(onClick = { model.crash = null }) { Text("关闭") }
                         }
                     }
                 }
@@ -388,7 +388,7 @@ internal fun StoreScreen(model: StoreModel, running: Boolean, onPickLocal: () ->
 @Composable
 private fun ColumnScope.DeviceTab(model: StoreModel) {
     Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        FilterChip(model.showIncompatible, { model.showIncompatible = !model.showIncompatible }, label = { Text("Include apps that won't run") },
+        FilterChip(model.showIncompatible, { model.showIncompatible = !model.showIncompatible }, label = { Text("包含无法运行的应用") },
             leadingIcon = if (model.showIncompatible) {{ Icon(Icons.Filled.Check, null, Modifier.size(18.dp)) }} else null)
     }
     if (model.searching) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
@@ -406,28 +406,28 @@ private fun StoreTopBar(model: StoreModel, running: Boolean, onPickLocal: () -> 
     var menu by remember { mutableStateOf(false) }
     val searching = model.searchOpen && canSearch
     Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack, modifier = Modifier.testTag("store_close")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+        IconButton(onClick = onBack, modifier = Modifier.testTag("store_close")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") }
         if (searching) SearchField(model, Modifier.weight(1f))
         else {
             Column(Modifier.weight(1f)) {
-                Text("Legacy Store", style = MaterialTheme.typography.titleLarge)
-                Text(model.target?.let { "${shortProductName(it.productType)} · iOS ${it.ios}" } ?: "No device selected",
+                Text("经典商店", style = MaterialTheme.typography.titleLarge)
+                Text(model.target?.let { "${shortProductName(it.productType)} · iOS ${it.ios}" } ?: "未选择设备",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (canSearch) IconButton(onClick = { model.searchOpen = true }, modifier = Modifier.testTag("store_search")) { Icon(Icons.Filled.Search, "Search") }
+            if (canSearch) IconButton(onClick = { model.searchOpen = true }, modifier = Modifier.testTag("store_search")) { Icon(Icons.Filled.Search, "搜索") }
         }
         QueueButton(model)
         Box {
-            IconButton(onClick = { menu = true }, modifier = Modifier.testTag("store_menu")) { Icon(Icons.Filled.MoreVert, "More") }
+            IconButton(onClick = { menu = true }, modifier = Modifier.testTag("store_menu")) { Icon(Icons.Filled.MoreVert, "更多") }
             DropdownMenu(menu, { menu = false }) {
                 // The same install as the Tools page's Apps tab.
-                DropdownMenuItem(text = { Text("Install an IPA file…") }, leadingIcon = { Icon(LtIcons.File, null) },
+                DropdownMenuItem(text = { Text("安装 IPA 文件…") }, leadingIcon = { Icon(LtIcons.File, null) },
                     onClick = { menu = false; onPickLocal() }, enabled = running && model.servicesAvailable, modifier = Modifier.testTag("store_install_ipa"))
-                DropdownMenuItem(text = { Text(if (model.watching) "Recording the launch…" else "Why did the last app quit?") },
+                DropdownMenuItem(text = { Text(if (model.watching) "正在记录启动过程…" else "上一个应用为什么退出？") },
                     leadingIcon = { Icon(LtIcons.Info, null) },
                     onClick = { menu = false; model.showLastCrash() }, enabled = running && model.servicesAvailable && !model.watching,
                     modifier = Modifier.testTag("store_crash"))
-                DropdownMenuItem(text = { Text("Record the next app launch (30 s)") }, leadingIcon = { Icon(LtIcons.Info, null) },
+                DropdownMenuItem(text = { Text("记录下一次应用启动（30 秒）") }, leadingIcon = { Icon(LtIcons.Info, null) },
                     onClick = { menu = false; model.watchLaunch() }, enabled = running && model.servicesAvailable && !model.watching,
                     modifier = Modifier.testTag("store_watch_launch"))
             }
@@ -443,9 +443,9 @@ private fun SearchField(model: StoreModel, modifier: Modifier) {
     LaunchedEffect(Unit) { focus.requestFocus() }
     val search = { if (!model.searching && model.target != null) { keyboard?.hide(); model.search() } }
     TextField(model.query, { model.query = it }, modifier.padding(end = 4.dp).focusRequester(focus).testTag("store_query"),
-        singleLine = true, shape = RoundedCornerShape(28.dp), placeholder = { Text("Search apps and games") },
+        singleLine = true, shape = RoundedCornerShape(28.dp), placeholder = { Text("搜索应用和游戏") },
         trailingIcon = {
-            if (model.query.isNotEmpty()) IconButton(onClick = { model.query = "" }) { Icon(Icons.Filled.Close, "Clear") }
+            if (model.query.isNotEmpty()) IconButton(onClick = { model.query = "" }) { Icon(Icons.Filled.Close, "清除") }
         },
         colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent,
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -457,8 +457,8 @@ private fun ColumnScope.EmptyResults(filtered: Boolean) {
     Column(Modifier.weight(1f).fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Icon(LtIcons.Bag, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
-        Text(if (filtered) "Nothing here runs on this device" else "Find apps and games", style = MaterialTheme.typography.titleMedium)
-        Text(if (filtered) "Include apps that won't run to see every result." else "Search the archive of classic iOS apps. Versions that run on this device are picked for you.",
+        Text(if (filtered) "此设备无法运行任何结果" else "查找应用和游戏", style = MaterialTheme.typography.titleMedium)
+        Text(if (filtered) "开启「包含无法运行的应用」可查看全部结果。" else "在经典 iOS 应用存档中搜索。会自动挑选适合此设备的版本。",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
@@ -470,7 +470,7 @@ internal fun ResultRow(app: JSONObject, model: StoreModel, rank: Int? = null) {
         Row(Modifier.fillMaxWidth().alpha(0.5f).padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column {
                 Text(app.optString("name"), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-                Text("Not in the archive", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("不在存档中", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         return
@@ -487,14 +487,14 @@ internal fun ResultRow(app: JSONObject, model: StoreModel, rank: Int? = null) {
                 color = if (problem == null) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant)
             Text(listOfNotNull(app.text("developer"), app.text("version"), app.text("label"),
                 app.optLong("size").takeIf { it > 0 }?.let(::byteSize),
-                app.optInt("version_count").takeIf { it > 0 && app.text("version") == null }?.let { if (it == 1) "1 version" else "$it versions" }).joinToString(" · "),
+                app.optInt("version_count").takeIf { it > 0 && app.text("version") == null }?.let { if (it == 1) "1 个版本" else "$it 个版本" }).joinToString(" · "),
                 maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val inQueue = model.queued(app)?.takeIf { it.active }
             when {
                 problem != null -> Text(problem, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, maxLines = 2)
-                inQueue != null -> Text(if (inQueue.state == QueueState.PENDING) "In the queue" else inQueue.phase, style = MaterialTheme.typography.labelMedium,
+                inQueue != null -> Text(if (inQueue.state == QueueState.PENDING) "排队中" else inQueue.phase, style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary, maxLines = 1)
-                installedVersion != null -> Text("Installed $installedVersion", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                installedVersion != null -> Text("已安装 $installedVersion", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             }
         }
     }
@@ -513,16 +513,16 @@ private fun ColumnScope.StoreDetails(model: StoreModel, app: JSONObject, running
                 model.info?.let { info -> listOfNotNull(info.text("genre"), info.text("original_release_date")?.take(4)).takeIf { it.isNotEmpty() }?.let {
                     Text(it.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } }
-                installedVersion?.let { Text("Installed $it", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) }
+                installedVersion?.let { Text("已安装 $it", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) }
             }
         }
         if (model.shots.isNotEmpty()) Screenshots(model.shots)
-        Text("Versions that run on this device", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+        Text("适用于此设备的版本", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 8.dp))
         val rows = model.copies
         Column(Modifier.weight(1f, fill = false).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainer)) {
             if (rows == null) LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp))
-            else if (rows.isEmpty()) Text("None found.", Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else if (rows.isEmpty()) Text("未找到。", Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             // The copy selected first (the search row's, or its stand-in) can sit far down the list: show it.
             val versionList = rememberLazyListState()
             LaunchedEffect(rows) { rows?.indexOfFirst { it.ipaId == model.selected }?.takeIf { it > 0 }?.let { versionList.scrollToItem(it) } }
@@ -532,8 +532,8 @@ private fun ColumnScope.StoreDetails(model: StoreModel, app: JSONObject, running
                     Row(Modifier.fillMaxWidth().clickable { model.choose(copy.ipaId) }.padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(model.selected == copy.ipaId, { model.choose(copy.ipaId) })
                         Column {
-                            Text(copy.version + if (twin) " · copy ${copy.ipaId}" else "", style = MaterialTheme.typography.bodyLarge)
-                            Text(listOfNotNull(copy.size?.let(::byteSize), copy.minimumOS?.let { "iOS $it or later" }).joinToString(" · "),
+                            Text(copy.version + if (twin) " · 副本 ${copy.ipaId}" else "", style = MaterialTheme.typography.bodyLarge)
+                            Text(listOfNotNull(copy.size?.let(::byteSize), copy.minimumOS?.let { "需要 iOS $it 或更高版本" }).joinToString(" · "),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -549,16 +549,16 @@ private fun ColumnScope.StoreDetails(model: StoreModel, app: JSONObject, running
         val chosenVersion = rows?.firstOrNull { it.ipaId == model.selected }?.version
         if (installedVersion != null && chosenVersion != null) {
             val a = LegacyStore.version(chosenVersion.substringBefore(' ')); val b = LegacyStore.version(installedVersion)
-            if (a != null && b != null && LegacyStore.newer(b, a)) note("Version $installedVersion is installed. An older version may not read its data.", false)
+            if (a != null && b != null && LegacyStore.newer(b, a)) note("已安装版本 $installedVersion。较旧的版本可能无法读取其数据。", false)
         }
         if (model.target?.managesApps == false) note(StoreTarget.NO_INSTALLS, true)
-        else if (!running) note("Start the device to install.", false)
-        else if (!model.servicesAvailable) note("App installation is not included in this build.", true)
+        else if (!running) note("启动设备后才能安装。", false)
+        else if (!model.servicesAvailable) note("此版本不包含 App 安装功能（缺少 USB 桥接组件）。", true)
         Spacer(Modifier.height(8.dp))
         val inQueue = model.queued(app)?.takeIf { it.active }
         Button(onClick = { model.candidate?.let { model.install(it); model.close() } }, Modifier.align(Alignment.CenterHorizontally).height(52.dp).testTag("store_install"),
             contentPadding = PaddingValues(horizontal = 40.dp), enabled = running && model.servicesAvailable && model.target?.managesApps != false && model.candidate != null && inQueue == null) {
-            Text(if (inQueue != null) "In the queue" else if (installedVersion != null) "Reinstall" else "Install", style = MaterialTheme.typography.titleMedium)
+            Text(if (inQueue != null) "排队中" else if (installedVersion != null) "重新安装" else "安装", style = MaterialTheme.typography.titleMedium)
         }
         if (installedVersion != null) RemoveApp(model, app.optString("bundle_id"), app.optString("name"), running && inQueue == null)
         Spacer(Modifier.height(12.dp))
@@ -607,7 +607,7 @@ private fun QueueButton(model: StoreModel) {
     val failed = !busy && items.any { it.state == QueueState.FAILED }
     Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
         IconButton(onClick = { open = true }, modifier = Modifier.testTag("store_queue")) {
-            Icon(LtIcons.Download, if (busy) "Installs in progress" else "Installs", tint = if (failed) MaterialTheme.colorScheme.error else LocalContentColor.current)
+            Icon(LtIcons.Download, if (busy) "正在安装" else "安装项", tint = if (failed) MaterialTheme.colorScheme.error else LocalContentColor.current)
         }
         if (busy) CircularProgressIndicator(progress = { queueFraction(items).coerceIn(0.02f, 1f) }, modifier = Modifier.size(40.dp), strokeWidth = 3.dp)
         QueueMenu(model, open) { open = false }
@@ -621,8 +621,8 @@ private fun QueueMenu(model: StoreModel, open: Boolean, onDismiss: () -> Unit) {
     DropdownMenu(open, onDismiss, Modifier.widthIn(min = 300.dp, max = 340.dp), shape = MaterialTheme.shapes.large,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Row(Modifier.padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (items.any { it.active }) "Installing" else "Installs finished", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-            if (items.any { !it.active }) TextButton(onClick = { model.clearFinished() }) { Text("Clear finished") }
+            Text(if (items.any { it.active }) "正在安装" else "安装项", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            if (items.any { !it.active }) TextButton(onClick = { model.clearFinished() }) { Text("清除已完成") }
         }
         Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             for (item in items) QueueRow(item, model)
@@ -646,8 +646,8 @@ private fun QueueRow(item: QueueItem, model: StoreModel) {
                 Text(item.error ?: item.phase, style = MaterialTheme.typography.bodySmall, maxLines = 2,
                     color = if (item.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (item.cancellable) TextButton(onClick = { model.cancel(item.id) }) { Text("Cancel") }
-            if (item.state == QueueState.FAILED) TextButton(onClick = { model.retry(item.id) }) { Text("Retry") }
+            if (item.cancellable) TextButton(onClick = { model.cancel(item.id) }) { Text("取消") }
+            if (item.state == QueueState.FAILED) TextButton(onClick = { model.retry(item.id) }) { Text("重试") }
         }
         if (item.state == QueueState.DOWNLOADING || item.state == QueueState.INSTALLING) QueueProgress(item)
     }
@@ -661,12 +661,12 @@ internal fun ColumnScope.RemoveApp(model: StoreModel, bundleId: String, name: St
     model.removeError?.let { Text(it, Modifier.padding(horizontal = 4.dp, vertical = 2.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
     TextButton(onClick = { asking = true }, Modifier.align(Alignment.CenterHorizontally).testTag("store_remove"),
         enabled = enabled && model.servicesAvailable && model.removing == null, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-        Text(if (busy) "Removing…" else "Remove from device")
+        Text(if (busy) "正在移除…" else "从设备移除")
     }
     if (asking) AlertDialog(onDismissRequest = { asking = false }, modifier = DialogTags, icon = { Icon(Icons.Filled.Delete, null) },
-        title = { Text("Remove $name?", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) },
-        text = { Text("The app and its data are deleted from the device. You can install it again from the Legacy Store.") },
+        title = { Text("移除 $name？", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) },
+        text = { Text("该应用及其数据将从设备上删除。你可以从经典商店重新安装。") },
         confirmButton = { Button(onClick = { asking = false; model.remove(bundleId) },
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error), modifier = Modifier.testTag("confirm_remove")) { Text("Remove") } },
-        dismissButton = { TextButton(onClick = { asking = false }) { Text("Cancel") } })
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error), modifier = Modifier.testTag("confirm_remove")) { Text("移除") } },
+        dismissButton = { TextButton(onClick = { asking = false }) { Text("取消") } })
 }

@@ -95,10 +95,10 @@ private val versionOrder = Comparator<CatalogFirmware> { a, b ->
  */
 private data class PreparationCost(val time: String, val space: String, val note: String = "")
 private fun preparationCost(firmware: CatalogFirmware?) = when (firmware?.board) {
-    "n72ap" -> PreparationCost("about a minute", "1.5 GB")
-    "n42ap" -> PreparationCost("20 to 40 minutes", "10 GB",
-        "Keep the phone plugged in.")
-    else -> PreparationCost("a few minutes", "5 GB")
+    "n72ap" -> PreparationCost("大约一分钟", "1.5 GB")
+    "n42ap" -> PreparationCost("20 到 40 分钟", "10 GB",
+        "请保持手机连接电源。")
+    else -> PreparationCost("几分钟", "5 GB")
 }
 
 /**
@@ -131,7 +131,7 @@ internal fun PrepareScreen(state: PrepareState, busy: Boolean, preparing: Boolea
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (!preparing) IconButton(onClick = back, modifier = Modifier.testTag("prepare_back")) {
-                    if (showProgress || state.step == PrepareStep.DEVICE) Icon(Icons.Filled.Close, "Close") else Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
+                    if (showProgress || state.step == PrepareStep.DEVICE) Icon(Icons.Filled.Close, "关闭") else Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回")
                 } else Spacer(Modifier.size(48.dp))
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
@@ -187,28 +187,28 @@ private fun SupportBadge(support: Support) {
 
 @Composable
 private fun DeviceStep(state: PrepareState, onImport: () -> Unit) {
-    Heading("Choose a device", "Pick the device to emulate. You'll choose its iOS version next.")
+    Heading("选择设备", "选择要模拟的设备，下一步选择它的 iOS 版本。")
     // The device list's ⋮ has this too; here for whoever came to add a device they already have elsewhere.
     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Moving a device from another phone or computer?", Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodySmall,
+        Text("要从其他手机或电脑迁移设备？", Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TextButton(onClick = onImport, modifier = Modifier.testTag("prepare_import_device")) { Text("Import") }
+        TextButton(onClick = onImport, modifier = Modifier.testTag("prepare_import_device")) { Text("导入") }
     }
     val devices = state.catalog.groupBy { it.productType }.entries.sortedBy { deviceOrder.indexOf(it.key).let { i -> if (i < 0) 99 else i } }
     // One list; each device's badge says how far it has been tried (the iPhone OS 1 boards and the iPhone 5 say Experimental).
     for ((product, firmwares) in devices) {
         val versions = firmwares.filter { it.support.tested }.sortedWith(versionOrder).joinToString(", ") { "iOS ${it.label}" }
         val more = firmwares.count { !it.support.tested && it.prerelease.isEmpty() }
-        DeviceRow(state, product, if (versions.isEmpty()) range(firmwares) else "Tested: $versions" + if (more > 0) " · $more more to try" else "",
+        DeviceRow(state, product, if (versions.isEmpty()) range(firmwares) else "已测试：$versions" + if (more > 0) " · 还有 $more 个可尝试" else "",
             firmwares.minOf { it.support })
     }
-    if (state.catalog.isEmpty()) Text("Loading the firmware list…", style = MaterialTheme.typography.bodyMedium)
+    if (state.catalog.isEmpty()) Text("正在载入固件列表…", style = MaterialTheme.typography.bodyMedium)
 }
 
 /** "iOS 1.0 to 3.1.3", or "iOS 10.3.4" for a device with one release. */
 private fun range(firmwares: List<CatalogFirmware>): String {
     val sorted = firmwares.filter { it.prerelease.isEmpty() }.sortedWith(versionOrder).ifEmpty { firmwares.sortedWith(versionOrder) }
-    return if (sorted.size == 1) "iOS ${sorted.first().label}" else "iOS ${sorted.first().version} to ${sorted.last().version}"
+    return if (sorted.size == 1) "iOS ${sorted.first().label}" else "iOS ${sorted.first().version} 至 ${sorted.last().version}"
 }
 
 @Composable
@@ -223,7 +223,7 @@ private fun DeviceRow(state: PrepareState, product: String, detail: String, supp
 @Composable
 private fun VersionStep(state: PrepareState) {
     val name = shortProductName(state.productType)
-    Heading("Choose iOS for $name", "Tested versions are checked on Chestnut; the others are yours to try.")
+    Heading("为 $name 选择 iOS", "「已测试」的版本经过 Chestnut 验证；其余版本可以自行尝试。")
     val firmwares = state.catalog.filter { it.productType == state.productType }.sortedWith(versionOrder.reversed())
     val betas = firmwares.count { it.prerelease.isNotEmpty() }
     val shown = firmwares.filter { it.prerelease.isEmpty() || state.showBetas }
@@ -233,23 +233,23 @@ private fun VersionStep(state: PrepareState) {
         SectionLabel(support.label)
         Text(group.first().supportDetail, Modifier.padding(bottom = 6.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         for (firmware in group.sortedBy { it.id != recommendedFirmware }) {
-            val detail = (if (firmware.id == recommendedFirmware) "Recommended · " else "") + released(firmware)
+            val detail = (if (firmware.id == recommendedFirmware) "推荐 · " else "") + released(firmware)
             ChoiceRow(null, "iOS ${firmware.label}", detail, true, "prepare_version_${firmware.id}") {
                 state.firmwareId = firmware.id; state.step = PrepareStep.FILES
             }
         }
     }
     if (betas > 0) TextButton(onClick = { state.showBetas = !state.showBetas }, modifier = Modifier.padding(top = 8.dp).testTag("prepare_show_betas")) {
-        Text(if (state.showBetas) "Hide beta versions" else "Show $betas beta versions")
+        Text(if (state.showBetas) "隐藏测试版" else "显示 $betas 个测试版")
     }
 }
 
 private fun released(firmware: CatalogFirmware): String {
     val date = firmware.released.split('-').takeIf { it.size >= 2 }?.let { (year, month) ->
-        val months = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
-        months.getOrNull((month.toIntOrNull() ?: 0) - 1)?.let { "$it $year" }
+        val months = listOf("1 月", "2 月", "3 月", "4 月", "5 月", "6 月", "7 月", "8 月", "9 月", "10 月", "11 月", "12 月")
+        months.getOrNull((month.toIntOrNull() ?: 0) - 1)?.let { "$year 年 $it" }
     }
-    return listOfNotNull(date?.let { "Released $it" }, "build ${firmware.build}").joinToString(" · ")
+    return listOfNotNull(date?.let { "发布于 $it" }, "版本号 ${firmware.build}").joinToString(" · ")
 }
 
 @Composable
@@ -258,16 +258,16 @@ private fun ColumnScope.FilesStep(state: PrepareState, busy: Boolean, onChooseIp
                                   onCancelIpswCheck: () -> Unit) {
     val firmware = state.firmware ?: return
     val name = shortProductName(firmware.productType)
-    Heading("$name, iOS ${firmware.label}", "Downloads what it needs, then sets it up on this phone.")
+    Heading("$name，iOS ${firmware.label}", "下载所需内容，并在这台手机上完成准备。")
     // IPSW: Apple's servers when ipsw.me lists the build, else the Internet Archive.
     val downloading = IpswDownload.running && IpswDownload.firmwareId == firmware.id
     val ipswError = state.ipswError.ifEmpty { IpswDownload.status.takeIf { IpswDownload.firmwareId == firmware.id && !downloading } ?: "" }
     // A chosen file that isn't this version's own, waiting for an answer (another version's check doesn't show here).
     val pending = state.ipswCheck?.takeIf { it.firmwareId == firmware.id }
-    Card(icon = LtIcons.Layers, title = "iOS firmware", done = state.ipswReady,
-        detail = if (state.ipswReady && state.ipswUnchecked) "Not Apple's file for this version; it may not work"
-            else if (state.ipswReady) "${java.io.File(state.ipswPath).name} · verified"
-            else "${firmware.bytes / 1_000_000} MB · " + if (downloading) "downloading" else "downloaded for you",
+    Card(icon = LtIcons.Layers, title = "iOS 固件", done = state.ipswReady,
+        detail = if (state.ipswReady && state.ipswUnchecked) "不是该版本的 Apple 原版文件，可能无法使用"
+            else if (state.ipswReady) "${java.io.File(state.ipswPath).name} · 已验证"
+            else "${firmware.bytes / 1_000_000} MB · " + if (downloading) "正在下载" else "将为你下载",
         onChoose = onChooseIpsw, chooseEnabled = !busy && !state.autoPrepare && !downloading && state.ipswChecking.isEmpty(),
         chooseTag = "prepare_choose_ipsw") {
         when {
@@ -276,8 +276,8 @@ private fun ColumnScope.FilesStep(state: PrepareState, busy: Boolean, onChooseIp
                 Text(pending.message, Modifier.padding(top = 8.dp).testTag("prepare_ipsw_check"), style = MaterialTheme.typography.bodySmall, color = warning)
                 Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (pending.switchTo.isNotEmpty()) FilledTonalButton(onClick = onSwitchIpsw, enabled = !busy, modifier = Modifier.testTag("prepare_ipsw_switch")) { Text(pending.switchLabel) }
-                    else FilledTonalButton(onClick = onUseIpswAnyway, enabled = !busy, modifier = Modifier.testTag("prepare_ipsw_use_anyway")) { Text("Use anyway") }
-                    TextButton(onClick = onCancelIpswCheck, enabled = !busy, modifier = Modifier.testTag("prepare_ipsw_cancel")) { Text("Cancel") }
+                    else FilledTonalButton(onClick = onUseIpswAnyway, enabled = !busy, modifier = Modifier.testTag("prepare_ipsw_use_anyway")) { Text("仍然使用") }
+                    TextButton(onClick = onCancelIpswCheck, enabled = !busy, modifier = Modifier.testTag("prepare_ipsw_cancel")) { Text("取消") }
                 }
             }
             state.ipswReady -> {}
@@ -287,7 +287,7 @@ private fun ColumnScope.FilesStep(state: PrepareState, busy: Boolean, onChooseIp
                 Spacer(Modifier.height(8.dp))
                 if (IpswDownload.progress >= 0f) LinearProgressIndicator(progress = { IpswDownload.progress }, Modifier.fillMaxWidth())
                 else LinearProgressIndicator(Modifier.fillMaxWidth())
-                TextButton(onClick = { IpswDownload.cancel() }, modifier = Modifier.testTag("prepare_cancel_download")) { Text("Cancel download") }
+                TextButton(onClick = { IpswDownload.cancel() }, modifier = Modifier.testTag("prepare_cancel_download")) { Text("取消下载") }
             }
             state.ipswChecking.isNotEmpty() -> {
                 Spacer(Modifier.height(8.dp))
@@ -300,8 +300,8 @@ private fun ColumnScope.FilesStep(state: PrepareState, busy: Boolean, onChooseIp
     // The chip's boot ROM (from rom.sources, matched byte for byte; the same for every iOS version), on the devices
     // that start from one; the others start from what preparation makes and show no card.
     val rom = state.bootrom
-    if (rom != null) Card(icon = LtIcons.Chip, title = "Boot ROM", done = state.romReady,
-        detail = if (state.romReady) state.romLabel else "64 KB · downloaded for you",
+    if (rom != null) Card(icon = LtIcons.Chip, title = "启动引导文件", done = state.romReady,
+        detail = if (state.romReady) state.romLabel else "64 KB · 将为你下载",
         onChoose = onChooseRom, chooseEnabled = !busy && !state.autoPrepare && !state.romChecking, chooseTag = "prepare_choose_rom") {
         when {
             state.romReady -> {}
@@ -314,18 +314,18 @@ private fun ColumnScope.FilesStep(state: PrepareState, busy: Boolean, onChooseIp
     // and locked, saying why, where the firmware can't be jailbroken.
     val jailbreakUnavailable = firmware.jailbreakUnavailable
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainer)) {
-        SwitchRow(LtIcons.Bag, "Jailbreak", jailbreakUnavailable ?: "Adds Cydia and afc2",
+        SwitchRow(LtIcons.Bag, "越狱", jailbreakUnavailable ?: "加入 Cydia 和 afc2",
             state.jailbreak && jailbreakUnavailable == null, tag = "prepare_jailbreak",
             enabled = jailbreakUnavailable == null) { if (!busy) state.jailbreak = it }
     }
     val cost = preparationCost(firmware)
-    Text("Takes ${cost.time} and needs about ${cost.space} free. " + cost.note.ifEmpty { "You can leave Chestnut while it works." },
+    Text("需要 ${cost.time}，并需要约 ${cost.space} 可用空间。" + cost.note.ifEmpty { "准备期间你可以离开 Chestnut。" },
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(Modifier.height(20.dp))
     val fetching = state.autoPrepare || IpswDownload.running || state.romChecking
     Button(onClick = onPrepare, enabled = !busy && !fetching && state.ipswChecking.isEmpty() && pending == null,
         modifier = Modifier.align(Alignment.CenterHorizontally).height(52.dp).testTag("start_preparation"), contentPadding = PaddingValues(horizontal = 32.dp)) {
-        Text(if (state.autoPrepare) "Downloading, then preparing…" else "Prepare device", style = MaterialTheme.typography.titleMedium)
+        Text(if (state.autoPrepare) "正在下载，然后准备…" else "准备设备", style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -346,9 +346,9 @@ private fun Card(icon: ImageVector, title: String, done: Boolean, detail: String
                 Text(detail, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (done) Icon(Icons.Filled.CheckCircle, "Ready", Modifier.padding(start = 8.dp), tint = MaterialTheme.colorScheme.primary)
+            if (done) Icon(Icons.Filled.CheckCircle, "已就绪", Modifier.padding(start = 8.dp), tint = MaterialTheme.colorScheme.primary)
             IconButton(onClick = onChoose, enabled = chooseEnabled, modifier = Modifier.testTag(chooseTag)) {
-                Icon(LtIcons.Folder, if (done) "Use a different file" else "Use my own file",
+                Icon(LtIcons.Folder, if (done) "使用其他文件" else "使用我自己的文件",
                     tint = if (chooseEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
             }
         }
@@ -362,15 +362,15 @@ private fun Progress(state: PrepareState, preparing: Boolean, busy: Boolean, onP
     val run = state.preparation
     val phase = run?.getString("state") ?: "starting"
     val firmware = state.firmware
-    val title = firmware?.let { "${shortProductName(it.productType)}, iOS ${it.label}" } ?: "Your device"
+    val title = firmware?.let { "${shortProductName(it.productType)}，iOS ${it.label}" } ?: "你的设备"
     Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         when {
             preparing -> {
-                Text("Preparing $title", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+                Text("正在准备 $title", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
                 // firmwarekit's detail is "What the step is doing — 45 s": the step centred, its time on a line of its own.
                 val (stage, elapsed) = (run?.getString("stage") ?: "").split(" — ", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-                Text(if (phase == "cancelling") "Cancelling…" else stage.ifEmpty { "Starting" }, Modifier.testTag("preparation_status"),
+                Text(if (phase == "cancelling") "正在取消…" else stage.ifEmpty { "正在开始" }, Modifier.testTag("preparation_status"),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 if (elapsed.isNotEmpty() && phase != "cancelling")
                     Text(elapsed, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -379,43 +379,43 @@ private fun Progress(state: PrepareState, preparing: Boolean, busy: Boolean, onP
                 if (total > 0 && done > 0) LinearProgressIndicator(progress = { (done.toFloat() / total).coerceIn(0f, 1f) }, Modifier.fillMaxWidth())
                 else LinearProgressIndicator(Modifier.fillMaxWidth())
                 Spacer(Modifier.height(12.dp))
-                Text("This takes ${preparationCost(firmware).time}. You can leave Chestnut; preparation continues in the background.",
+                Text("这需要 ${preparationCost(firmware).time}。你可以离开 Chestnut，准备会在后台继续。",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(24.dp))
-                OutlinedButton(onClick = onCancel, enabled = phase != "cancelling", modifier = Modifier.testTag("cancel_preparation")) { Text("Cancel") }
+                OutlinedButton(onClick = onCancel, enabled = phase != "cancelling", modifier = Modifier.testTag("cancel_preparation")) { Text("取消") }
             }
             phase == "complete" && state.importError.isNotEmpty() -> {
-                Text("$title is prepared", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+                Text("$title 已准备完成", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
-                Text("It could not be added as a device: ${state.importError}", style = MaterialTheme.typography.bodyMedium,
+                Text("无法将其添加为设备：${state.importError}", style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(24.dp))
-                Button(onClick = onRetryImport, enabled = !busy) { Text("Try adding it again") }
-                TextButton(onClick = onSaveLogs, enabled = !savingLogs, modifier = Modifier.padding(top = 8.dp).testTag("save_logs")) { Text("Save logs") }
+                Button(onClick = onRetryImport, enabled = !busy) { Text("再次尝试添加") }
+                TextButton(onClick = onSaveLogs, enabled = !savingLogs, modifier = Modifier.padding(top = 8.dp).testTag("save_logs")) { Text("保存日志") }
             }
             phase == "complete" -> {
-                Text("Adding $title", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+                Text("正在添加 $title", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
                 val fraction = state.importProgress
-                Text(state.importPhase.ifEmpty { "Setting up the iOS system…" } + if (fraction >= 0) " ${(fraction * 100).toInt()}%" else "",
+                Text(state.importPhase.ifEmpty { "正在配置 iOS 系统…" } + if (fraction >= 0) " ${(fraction * 100).toInt()}%" else "",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(24.dp))
                 if (fraction >= 0) LinearProgressIndicator(progress = { fraction.coerceIn(0f, 1f) }, Modifier.fillMaxWidth())
                 else LinearProgressIndicator(Modifier.fillMaxWidth())
             }
             else -> {
-                Text(if (phase == "cancelled") "Preparation cancelled" else "Preparation failed", style = MaterialTheme.typography.titleLarge)
+                Text(if (phase == "cancelled") "准备已取消" else "准备失败", style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
                 run?.getString("error")?.takeIf { it.isNotEmpty() && phase != "cancelled" }?.let {
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
                 }
                 Spacer(Modifier.height(24.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { state.preparation = null }) { Text("Back") }
-                    Button(onClick = onPrepare, enabled = !busy && state.ipswReady && state.romReady) { Text("Try again") }
+                    OutlinedButton(onClick = { state.preparation = null }) { Text("返回") }
+                    Button(onClick = onPrepare, enabled = !busy && state.ipswReady && state.romReady) { Text("重试") }
                 }
                 // For a bug report: the preparation's log, its one-shot boots and the phone they ran on.
-                if (phase != "cancelled") TextButton(onClick = onSaveLogs, enabled = !savingLogs, modifier = Modifier.padding(top = 8.dp).testTag("save_logs")) { Text("Save logs") }
+                if (phase != "cancelled") TextButton(onClick = onSaveLogs, enabled = !savingLogs, modifier = Modifier.padding(top = 8.dp).testTag("save_logs")) { Text("保存日志") }
             }
         }
     }

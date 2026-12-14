@@ -115,15 +115,15 @@ private fun TopBar(host: GuestHost) {
             StatusDot(host.shownStatus)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f, fill = false)) {
-                Text(device?.name ?: "No device", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(device?.name ?: "无设备", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(listOfNotNull(device?.subtitle, statusLabel(host.shownStatus)).joinToString(" · "), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Icon(Icons.Filled.KeyboardArrowDown, "Devices", Modifier.padding(start = 4.dp).size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Filled.KeyboardArrowDown, "设备", Modifier.padding(start = 4.dp).size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         } }
-        IconButton(onClick = { host.openTools(null) }, enabled = device != null, modifier = Modifier.testTag("open_tools")) { Icon(LtIcons.Toolbox, "Tools") }
-        IconButton(onClick = { host.navigate(Screen.STORE) }, modifier = Modifier.testTag("open_store")) { Icon(LtIcons.Bag, "Legacy Store") }
-        IconButton(onClick = { host.navigate(Screen.SETTINGS) }, modifier = Modifier.testTag("open_settings")) { Icon(Icons.Filled.Settings, "Settings") }
+        IconButton(onClick = { host.openTools(null) }, enabled = device != null, modifier = Modifier.testTag("open_tools")) { Icon(LtIcons.Toolbox, "工具") }
+        IconButton(onClick = { host.navigate(Screen.STORE) }, modifier = Modifier.testTag("open_store")) { Icon(LtIcons.Bag, "经典商店") }
+        IconButton(onClick = { host.navigate(Screen.SETTINGS) }, modifier = Modifier.testTag("open_settings")) { Icon(Icons.Filled.Settings, "设置") }
     }
 }
 
@@ -165,23 +165,23 @@ internal fun GuestScreen(host: GuestHost, guestSurface: @Composable (Modifier) -
             else if (shown != null) Box(Modifier.fillMaxSize().background(if (shown == "asleep") Color.Black else Color.Black.copy(alpha = 0.7f)),
                 contentAlignment = Alignment.Center) {
                 when (shown) {
-                    "starting" -> Busy("Starting iOS…")
+                    "starting" -> Busy("正在启动 iOS…")
                     "saving-state", "loading-state" -> Busy(job?.let { j -> "${j.label}…" + (j.fraction?.let { " ${(it * 100).toInt()}%" } ?: "") } ?: "")
-                    "stopping" -> Busy("Shutting down…")
-                    "paused" -> ScreenAction(LtIcons.Play, "Paused · tap to resume", { host.setPaused(false) }, tag = "resume_overlay")
-                    "asleep" -> ScreenAction(LtIcons.Power, "Screen off · tap to wake", { host.pulse(GuestButton.HOME) }, tag = "guest_screen_asleep")
+                    "stopping" -> Busy("正在关机…")
+                    "paused" -> ScreenAction(LtIcons.Play, "已暂停，点击继续", { host.setPaused(false) }, tag = "resume_overlay")
+                    "asleep" -> ScreenAction(LtIcons.Power, "屏幕已关闭，点击唤醒", { host.pulse(GuestButton.HOME) }, tag = "guest_screen_asleep")
                     "failed" -> Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(16.dp)) {
                         Icon(Icons.Filled.Warning, null, tint = LtColors.Warning, modifier = Modifier.size(32.dp))
                         Spacer(Modifier.height(8.dp))
-                        Text("iOS stopped unexpectedly", color = Color.White, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+                        Text("iOS 意外停止", color = Color.White, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
                         Spacer(Modifier.height(12.dp))
-                        if (host.sessionOwned) TextButton(onClick = host::stop) { Text("Close session") }
-                        else ScreenAction(LtIcons.History, "Recover", host::recover, tag = "recover_guest")
+                        if (host.sessionOwned) TextButton(onClick = host::stop) { Text("关闭会话") }
+                        else ScreenAction(LtIcons.History, "恢复", host::recover, tag = "recover_guest")
                     }
-                    else -> if (host.selected == null) ScreenAction(LtIcons.Phone, "Add a device", host::addDevice, tag = "add_device")
+                    else -> if (host.selected == null) ScreenAction(LtIcons.Phone, "添加设备", host::addDevice, tag = "add_device")
                         else Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            if (host.selected?.dirty == true) ScreenAction(LtIcons.History, "Recover and start", { if (!host.busy) host.recover() }, tag = "recover_guest")
-                            else ScreenAction(LtIcons.Play, "Start", { if (!host.busy) host.start() }, tag = "start_guest")
+                            if (host.selected?.dirty == true) ScreenAction(LtIcons.History, "修复并启动", { if (!host.busy) host.recover() }, tag = "recover_guest")
+                            else ScreenAction(LtIcons.Play, "启动", { if (!host.busy) host.start() }, tag = "start_guest")
                             // A stopped device's save states: the dock's sheet, Load starting the device into one.
                             if (host.settings.statesButton) { Spacer(Modifier.height(18.dp)); StatesScreenButton(host) }
                         }
@@ -236,20 +236,20 @@ private fun Dock(host: GuestHost, onHeight: (Int) -> Unit, onHide: () -> Unit, o
         Row(Modifier.padding(start = 8.dp, end = 0.dp, top = 4.dp, bottom = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically) {
             val canControl = host.shownStatus in listOf("running", "paused")
-            DockButton(if (host.paused) LtIcons.Play else LtIcons.Pause, if (host.paused) "Resume" else "Pause",
+            DockButton(if (host.paused) LtIcons.Play else LtIcons.Pause, if (host.paused) "继续" else "暂停",
                 { host.setPaused(!host.paused) }, Modifier.weight(1f), enabled = canControl, tag = "pause_guest")
-            DockButton(LtIcons.Fullscreen, "Full screen", { host.navigate(Screen.FULLSCREEN) }, Modifier.weight(1f), tag = "fullscreen_button")
-            if (host.settings.screenshotButton) DockButton(LtIcons.Camera, "Screenshot", host::screenshot, Modifier.weight(1f), enabled = canControl, tag = "screenshot_button")
-            if (host.settings.hitchButton) DockButton(LtIcons.Timeline, "Inspect", host::openHitch, Modifier.weight(1f), enabled = canControl, tag = "hitch_button")
+            DockButton(LtIcons.Fullscreen, "全屏", { host.navigate(Screen.FULLSCREEN) }, Modifier.weight(1f), tag = "fullscreen_button")
+            if (host.settings.screenshotButton) DockButton(LtIcons.Camera, "截图", host::screenshot, Modifier.weight(1f), enabled = canControl, tag = "screenshot_button")
+            if (host.settings.hitchButton) DockButton(LtIcons.Timeline, "检查", host::openHitch, Modifier.weight(1f), enabled = canControl, tag = "hitch_button")
             if (host.carrierButton) CarrierDockButton(host, Modifier.weight(1f))
             if (host.settings.statesButton) StatesDockButton(host, Modifier.weight(1f))
             // While a shutdown is under way the same button forces it.
-            DockButton(LtIcons.Stop, if (host.shownStatus == "stopping") "Force stop" else "Stop", onStop, Modifier.weight(1f),
+            DockButton(LtIcons.Stop, if (host.shownStatus == "stopping") "强制停止" else "停止", onStop, Modifier.weight(1f),
                 enabled = host.sessionOwned, tint = LtColors.Danger, tag = "stop_guest")
             // Tuck the dock away (or drag it right).
             Box(Modifier.width(32.dp).height(56.dp).clip(RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp)).clickable(onClick = tuck)
                 .testTag("dock_hide"), contentAlignment = Alignment.Center) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Hide the controls", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "隐藏控制条", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -272,7 +272,7 @@ private fun DockTab(middle: Dp, onShow: () -> Unit) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(topStart = 22.dp, bottomStart = 22.dp), tonalElevation = 2.dp,
             shadowElevation = 2.dp, onClick = onShow) {
             Box(Modifier.size(width = 44.dp, height = 64.dp), contentAlignment = Alignment.Center) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Show the controls", tint = MaterialTheme.colorScheme.onSurface)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "显示控制条", tint = MaterialTheme.colorScheme.onSurface)
             }
         }
     }
@@ -284,23 +284,23 @@ internal fun StopDialog(host: GuestHost, onDismiss: () -> Unit) {
     if (host.shownStatus == "stopping" || host.storeInstalling) return ForceStopDialog(host, onDismiss)
     AlertDialog(onDismissRequest = onDismiss, modifier = DialogTags,
         icon = { Icon(LtIcons.Power, null) },
-        title = { Text("Stop ${host.selected?.name ?: "device"}?", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) },
+        title = { Text("停止 ${host.selected?.name ?: "设备"}？", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) },
         text = {
             Column {
-                Text(if (host.canSaveState) "Save & Stop keeps everything as it is, open apps included, and picks up right here next time."
-                    else "iOS shuts down like holding the power button: apps close and the device turns off. Your apps and data are kept.",
+                Text(if (host.canSaveState) "「保存并停止」会原样保留当前的一切，包括已打开的应用，下次启动时就能从这里继续。"
+                    else "iOS 会像按住电源键一样关机：应用关闭，设备断电。你的应用和数据都会保留。",
                     style = MaterialTheme.typography.bodyMedium)
             }
         },
         confirmButton = {
-            if (host.canSaveState) Button(onClick = { onDismiss(); host.saveAndStop() }, modifier = Modifier.testTag("save_and_stop")) { Text("Save & Stop") }
+            if (host.canSaveState) Button(onClick = { onDismiss(); host.saveAndStop() }, modifier = Modifier.testTag("save_and_stop")) { Text("保存并停止") }
             else Button(onClick = { onDismiss(); host.stop() }, modifier = Modifier.testTag("confirm_stop"),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("Shut down") }
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("关机") }
         },
         dismissButton = {
             Row {
-                if (host.canSaveState) TextButton(onClick = { onDismiss(); host.stop() }, modifier = Modifier.testTag("confirm_stop")) { Text("Shut down") }
-                TextButton(onClick = onDismiss) { Text("Cancel") }
+                if (host.canSaveState) TextButton(onClick = { onDismiss(); host.stop() }, modifier = Modifier.testTag("confirm_stop")) { Text("关机") }
+                TextButton(onClick = onDismiss) { Text("取消") }
             }
         })
 }
@@ -310,14 +310,14 @@ internal fun StopDialog(host: GuestHost, onDismiss: () -> Unit) {
 private fun ForceStopDialog(host: GuestHost, onDismiss: () -> Unit) {
     AlertDialog(onDismissRequest = onDismiss, modifier = DialogTags,
         icon = { Icon(LtIcons.Stop, null) },
-        title = { Text("Force stop ${host.selected?.name ?: "device"}?", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) },
+        title = { Text("强制停止 ${host.selected?.name ?: "设备"}？", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) },
         text = { Text(if (host.shownStatus != "stopping" && host.storeInstalling)
-                "iOS is installing an app or adding an imported item, so it can't shut down until that finishes. Force stop ends it now, like pulling the battery: what it was adding is lost, along with anything else iOS hadn't saved, and the next start checks the device's storage first."
-                else "iOS hasn't finished shutting down. Force stop ends it now, like pulling the battery: anything it hadn't saved is lost, and the next start checks the device's storage first.",
+                "iOS 正在安装应用或添加导入的项目，完成前无法关机。强制停止会立即结束，就像拔掉电池：正在添加的内容会丢失，其他未保存的内容也会丢失，下次启动会先检查设备存储。"
+                else "iOS 尚未完成关机。强制停止会立即结束，就像拔掉电池：未保存的内容会丢失，下次启动会先检查设备存储。",
             style = MaterialTheme.typography.bodyMedium) },
         confirmButton = { Button(onClick = { onDismiss(); host.forceStop() }, modifier = Modifier.testTag("confirm_force_stop"),
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("Force stop") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(if (host.shownStatus != "stopping" && host.storeInstalling) "Keep installing" else "Keep waiting") } })
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("强制停止") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(if (host.shownStatus != "stopping" && host.storeInstalling) "继续安装" else "继续等待") } })
 }
 
 internal fun Color.luminance() = 0.2126f * red + 0.7152f * green + 0.0722f * blue

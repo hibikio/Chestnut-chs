@@ -247,7 +247,7 @@ class GuestOrientationLifecycleTest {
                                         if (label.isNotEmpty() && nodeTexts.length() < 64) nodeTexts.put(JSONObject()
                                             .put("text", label.take(256)).put("resourceId", id.take(128))
                                             .put("visible", node.isVisibleToUser).put("enabled", node.isEnabled).put("clickable", node.isClickable))
-                                        if ((label in listOf("Pause", "Resume", "running", "paused") || id.endsWith("session_status")) && stateCandidates.length() < 8)
+                                        if ((label in listOf("暂停", "继续", "running", "paused") || id.endsWith("session_status")) && stateCandidates.length() < 8)
                                             stateCandidates.put(JSONObject().put("text", label.take(256)).put("resourceId", id.take(128))
                                                 .put("visible", node.isVisibleToUser).put("enabled", node.isEnabled).put("clickable", node.isClickable))
                                         if (node.text?.toString() == text && node.isVisibleToUser) {
@@ -384,14 +384,14 @@ class GuestOrientationLifecycleTest {
                         readyDisplay(Configuration.ORIENTATION_PORTRAIT); resume()
                         val baseline = snapshot("portrait-baseline")
                         holdPair()
-                        clickControl("Pause"); awaitState("paused")
+                        clickControl("暂停"); awaitState("paused")
                         scenario.onActivity {
                             val view = requireNotNull(findDisplay(it.window.decorView))
                             assertArrayEquals("Pause retained Android contacts", intArrayOf(), view.inputObservations().getIntArray("androidContactIds"))
                             assertTrue("Pause allowed continuation without a fresh DOWN", view.inputObservations().getBoolean("awaitingNewDown"))
                         }
                         snapshot("explicit-pause")
-                        clickControl("Resume"); awaitState("running"); readyDisplay(); Thread.sleep(300)
+                        clickControl("继续"); awaitState("running"); readyDisplay(); Thread.sleep(300)
                         reuseAndRelease("explicit-pause-return")
                         holdPair()
                         val oldDisplay = readyDisplay()

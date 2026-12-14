@@ -29,26 +29,26 @@ class OpenAppTest {
         assertNull(guest.open.open("com.apple.mobilenotes"))
         assertEquals(3, guest.cancelled.size)
         val stuck = Guest().apply { replies = ArrayDeque(List(40) { arrayOf("3", "6", "", "") }) }
-        assertTrue(stuck.open.open("com.apple.mobilenotes")!!.contains("still opening"))
+        assertTrue(stuck.open.open("com.apple.mobilenotes")!!.contains("另一个 App"))
     }
 
     @Test fun saysWhyWhenTheAgentStaysBusyOrAbsent() {
         val busy = Guest().apply { admit = { arrayOf("0", "guest operation already pending", "3") } }
-        assertTrue(busy.open.open("com.apple.mobilenotes")!!.contains("busy"))
+        assertTrue(busy.open.open("com.apple.mobilenotes")!!.contains("正忙"))
         assertEquals(5_000L, busy.clock)
         val absent = Guest().apply { admit = { arrayOf("0", "guest agent is absent or stale", "8") } }
-        assertTrue(absent.open.open("com.apple.mobilenotes")!!.contains("aren't running"))
+        assertTrue(absent.open.open("com.apple.mobilenotes")!!.contains("还没有运行"))
     }
 
     @Test fun reportsSpringBoardAndAgentRefusals() {
         val refused = Guest().apply { replies = ArrayDeque(listOf(arrayOf("3", "9", "", ""))) }
-        assertEquals("SpringBoard didn't open it (error 9).", refused.open.open("com.apple.mobilenotes"))
+        assertEquals("SpringBoard 没有打开它（错误 9）。", refused.open.open("com.apple.mobilenotes"))
         val explained = Guest().apply { replies = ArrayDeque(listOf(arrayOf("3", "9", "Application not found\n", ""))) }
-        assertEquals("iOS didn't open it: Application not found.", explained.open.open("com.apple.mobilenotes"))
-        assertTrue(OpenApp.problem(5, 0, "")!!.contains("in time"))
-        assertTrue(OpenApp.problem(3, -13, "")!!.contains("locked"))
-        assertTrue(OpenApp.problem(3, 3, "")!!.contains("locked"))
-        assertTrue(OpenApp.problem(3, 7, "")!!.contains("doesn't have"))
+        assertEquals("iOS 没有打开它：Application not found。", explained.open.open("com.apple.mobilenotes"))
+        assertTrue(OpenApp.problem(5, 0, "")!!.contains("及时"))
+        assertTrue(OpenApp.problem(3, -13, "")!!.contains("锁定"))
+        assertTrue(OpenApp.problem(3, 3, "")!!.contains("锁定"))
+        assertTrue(OpenApp.problem(3, 7, "")!!.contains("没有这个 App"))
         assertNull(OpenApp.problem(2, 0, ""))
     }
 }

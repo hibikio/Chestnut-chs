@@ -167,7 +167,7 @@ private enum class PreviewScreen(val label: String, val resolution: String, val 
 
 /** The preview's pictures, as its tabs: samples (art/preview/scaling, drawn by tools/scaling-samples/make.py), or 1 cm squares. */
 private enum class PreviewPicture(val label: String, val file: String?) {
-    PIXEL_ART("Pixel art", "pixel"), GAME("3D game", "game"), HOME("Home", "home"), SQUARES("1 cm", null)
+    PIXEL_ART("像素画", "pixel"), GAME("3D 游戏", "game"), HOME("主屏幕", "home"), SQUARES("1 厘米", null)
 }
 
 /** What the preview's footer says about the picture: the method, how large it's drawn and why, and the factor. */
@@ -183,19 +183,19 @@ internal fun ScreenScalingScreen(host: GuestHost, onBack: () -> Unit) {
     Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("scaling_back")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-                Text("Screen scaling", style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                IconButton(onClick = onBack, modifier = Modifier.testTag("scaling_back")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") }
+                Text("屏幕缩放", style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f))
                 FilledTonalButton(onClick = { previewing = !previewing }, modifier = Modifier.testTag("scaling_preview")) {
-                    Text(if (previewing) "Hide preview" else "Preview")
+                    Text(if (previewing) "隐藏预览" else "预览")
                 }
             }
             if (previewing) ScalingPreview(host, Modifier.padding(horizontal = 16.dp).fillMaxWidth().weight(1f))
             Column(Modifier.fillMaxWidth().then(if (previewing) Modifier.wrapContentHeight() else Modifier.weight(1f))
                 .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).testTag("scaling_methods")) {
                 if (!previewing) {
-                    SettingsGroup("Method") { Methods(host) }
-                    SettingsGroup("Real size") { RealSizeRows(host) { measuring = true } }
+                    SettingsGroup("缩放方式") { Methods(host) }
+                    SettingsGroup("实际尺寸") { RealSizeRows(host) { measuring = true } }
                 } else {
                     Spacer(Modifier.height(12.dp))
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
@@ -226,7 +226,7 @@ private fun Methods(host: GuestHost, compact: Boolean = false) {
         // multiples take this row instead.
         if (s.scaling != ScreenScaling.PIXEL_PERFECT) Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Text("Real size", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 4.dp, end = 12.dp))
+            Text("实际尺寸", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 4.dp, end = 12.dp))
             SingleChoiceSegmentedButtonRow(Modifier.weight(1f).testTag("real_size_row")) {
                 RealSize.entries.forEachIndexed { i, option ->
                     SegmentedButton(selected = s.realSize == option, onClick = { s.realSize = option },
@@ -250,7 +250,7 @@ private fun Methods(host: GuestHost, compact: Boolean = false) {
             }
         }
         if (method == ScreenScaling.PIXEL_PERFECT && selected) {
-            val sizes = listOf(0 to "Auto", 1 to "1×", 2 to "2×", 3 to "3×", 4 to "4×")
+            val sizes = listOf(0 to "自动", 1 to "1×", 2 to "2×", 3 to "3×", 4 to "4×")
             SingleChoiceSegmentedButtonRow(Modifier.padding(start = if (compact) 8.dp else 52.dp, end = if (compact) 8.dp else 12.dp, bottom = if (compact) 4.dp else 8.dp)
                 .then(if (compact) Modifier.fillMaxWidth() else Modifier).testTag("scaling_size")) {
                 sizes.forEachIndexed { i, (k, label) ->
@@ -273,8 +273,8 @@ private fun RealSizeRows(host: GuestHost, onMeasure: () -> Unit) {
             Icon(LtIcons.Tablet, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(16.dp))
             Column {
-                Text("Show at real size", style = MaterialTheme.typography.bodyLarge)
-                Text(if (integer) "Pixel perfect sets its own size" else "The real device's size, for toys and pieces used on the screen",
+                Text("按实际尺寸显示", style = MaterialTheme.typography.bodyLarge)
+                Text(if (integer) "像素完美会自行决定尺寸" else "按设备真实尺寸显示，适合贴在屏幕上的玩具与零件",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -293,14 +293,14 @@ private fun RealSizeRows(host: GuestHost, onMeasure: () -> Unit) {
         if (px != null && room.width > 0) {
             val skin = DeviceSkin.forBoard(device?.board)
             if (skin.screenWidth * px > room.width + 0.5f || skin.screenHeight * px > room.height + 0.5f)
-                Text("${device?.model ?: "This device"} is larger than this screen at its real size, so it's fitted instead.",
+                Text("${device?.model ?: "此设备"} 按实际尺寸大于本屏幕，因此改为缩放以适应屏幕。",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 38.dp, top = 8.dp))
         }
     }
     val measured = s.displayPxPerMm > 0f
-    ActionRow(LtIcons.Phone, "Measure this display",
-        "%.1f pixels per inch, %s".format(s.pxPerMm * 25.4f, if (measured) "measured" else "as the system reports"),
+    ActionRow(LtIcons.Phone, "测量此显示器",
+        "%.1f 像素/英寸，%s".format(s.pxPerMm * 25.4f, if (measured) "已测量" else "系统报告"),
         tag = "measure_display", onClick = onMeasure)
 }
 
@@ -363,9 +363,9 @@ private fun ScalingPreview(host: GuestHost, modifier: Modifier) {
             val spaceW = (maxWidth - inset * 2).value * density
             val spaceH = (panelHeight - inset * 2).value * density
             val (scale, shown) = if (squares) {
-                val cm = "Screen %.1f × %.1f cm".format(skin.screenWidth / 10, skin.screenHeight / 10)
+                val cm = "屏幕 %.1f × %.1f 厘米".format(skin.screenWidth / 10, skin.screenHeight / 10)
                 s.pxPerMm * skin.screenWidth / screen.pixels.width to
-                    Shown("Real size", "$cm · ${fullscreenFits(skin, window.screenWidthDp * density, window.screenHeightDp * density, s.pxPerMm)}",
+                    Shown("实际尺寸", "$cm · ${fullscreenFits(skin, window.screenWidthDp * density, window.screenHeightDp * density, s.pxPerMm)}",
                         "%.0f ppi".format(s.pxPerMm * 25.4f))
             } else sampleScale(method, screen, landscape, view, density, s.integerScale, realPx, s.pxPerMm, spaceW, spaceH)
             // Only a cropped screen is worth a note: the device around it is often cut off by design.
@@ -378,20 +378,20 @@ private fun ScalingPreview(host: GuestHost, modifier: Modifier) {
                     PreviewDevice(skin, screen.pixels, scale, degrees, landscape, Modifier.fillMaxSize().padding(inset)) { at ->
                         if (squares) Box(at) {
                             Squares(s.pxPerMm, Modifier.fillMaxSize())
-                            Text("Squares are 1 cm", color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall,
+                            Text("每格 1 厘米", color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.align(Alignment.Center).graphicsLayer { rotationZ = -degrees })
                         } else ScaledPicture(source, method, scale, 0f, at)
                     }
-                    if (cropped) Text("Cropped to fit here", color = Color.White, style = MaterialTheme.typography.labelMedium,
+                    if (cropped) Text("已裁剪以适合此处", color = Color.White, style = MaterialTheme.typography.labelMedium,
                         modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp).clip(RoundedCornerShape(50))
                             .background(Color.Black.copy(alpha = 0.67f)).padding(horizontal = 10.dp, vertical = 5.dp))
                     // Full screen (the device over the whole screen) and Rotate, over the panel's top-right corner.
                     Row(Modifier.align(Alignment.TopEnd).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (!squares) FilledTonalIconButton(onClick = { full = true }, modifier = Modifier.size(40.dp).testTag("preview_fullscreen")) {
-                            Icon(LtIcons.Fullscreen, "Preview full screen", Modifier.size(20.dp))
+                            Icon(LtIcons.Fullscreen, "全屏预览", Modifier.size(20.dp))
                         }
                         FilledTonalIconButton(onClick = { turned = (turned + 1) % 3 }, modifier = Modifier.size(40.dp).testTag("preview_rotate")) {
-                            Icon(LtIcons.Rotate, "Rotate", Modifier.size(20.dp))
+                            Icon(LtIcons.Rotate, "旋转", Modifier.size(20.dp))
                         }
                     }
                 }
@@ -504,17 +504,17 @@ private fun FullPreview(source: Bitmap, method: ScreenScaling, screen: PreviewSc
             // How it's scaled, and how to leave, on a dark pill: readable over the device or the backdrop.
             val times = if (abs(scale - scale.roundToInt()) < 0.01f) "${scale.roundToInt()}×" else "%.2f×".format(scale)
             val status = when {
-                method == ScreenScaling.PIXEL_PERFECT -> "Pixel perfect $times" + if (fixed > scale.roundToInt()) " · ${fixed}× doesn't fit" else ""
-                real != null -> "${method.label} · real size, $times" +
-                    if (shown.width * scale > w + 0.5f || shown.height * scale > h + 0.5f) " · cropped" else ""
-                else -> "${method.label} scaling $times"
+                method == ScreenScaling.PIXEL_PERFECT -> "像素完美 $times" + if (fixed > scale.roundToInt()) " · ${fixed}× 放不下" else ""
+                real != null -> "${method.label} · 实际尺寸 $times" +
+                    if (shown.width * scale > w + 0.5f || shown.height * scale > h + 0.5f) " · 已裁剪" else ""
+                else -> "${method.label}缩放 $times"
             }
-            val rendered = "%d × %d rendered".format((shown.width * scale).roundToInt(), (shown.height * scale).roundToInt())
+            val rendered = "%d × %d 已渲染".format((shown.width * scale).roundToInt(), (shown.height * scale).roundToInt())
             Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp, start = 16.dp, end = 16.dp).clip(RoundedCornerShape(18.dp))
                 .background(Color.Black.copy(alpha = 0.72f)).padding(horizontal = 16.dp, vertical = 8.dp).testTag("preview_full_status"),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(status, color = Color.White, style = MaterialTheme.typography.labelLarge)
-                Text("$rendered · tap to leave", color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall)
+                Text("$rendered · 点击退出", color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -533,9 +533,9 @@ private fun DevicePicker(screen: PreviewScreen, onPick: (PreviewScreen) -> Unit)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(screen.label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${screen.resolution} pixels", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                Text("${screen.resolution} 像素", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
-            Icon(Icons.Filled.KeyboardArrowDown, "Choose a device", tint = colors.onSurfaceVariant)
+            Icon(Icons.Filled.KeyboardArrowDown, "选择设备", tint = colors.onSurfaceVariant)
         }
         // As wide as the picker it opens from.
         DropdownMenu(open, onDismissRequest = { open = false }, modifier = Modifier.width(with(LocalDensity.current) { width.toDp() })) {
@@ -571,9 +571,9 @@ private fun fullscreenFits(skin: DeviceSkin, width: Float, height: Float, pxPerM
     val (mw, mh) = width / pxPerMm to height / pxPerMm
     val (sw, sh) = skin.screenWidth to skin.screenHeight
     return when {
-        sw <= mw && sh <= mh -> "full screen shows all of it"
-        sh <= mw && sw <= mh -> "full screen shows all of it turned to landscape"
-        else -> "this phone is smaller, so part of it is always cropped"
+        sw <= mw && sh <= mh -> "全屏时可完整显示"
+        sh <= mw && sw <= mh -> "全屏时转为横屏可完整显示"
+        else -> "此手机较小，总有一部分会被裁剪"
     }
 }
 
@@ -588,7 +588,7 @@ private fun sampleScale(method: ScreenScaling, screen: PreviewScreen, landscape:
     fun times(x: Float) = if (abs(x - x.roundToInt()) < 0.01f) "${x.roundToInt()}×" else "%.2f×".format(x)
     val skin = screen.skin
     val shown = if (landscape) IntSize(screen.pixels.height, screen.pixels.width) else screen.pixels
-    fun rendered(k: Float) = "%d × %d rendered".format((shown.width * k).roundToInt(), (shown.height * k).roundToInt())
+    fun rendered(k: Float) = "%d × %d 已渲染".format((shown.width * k).roundToInt(), (shown.height * k).roundToInt())
     val fit = deviceFit(skin, screen.pixels, landscape, w, h)
     if (method == ScreenScaling.PIXEL_PERFECT) {
         val k = view.whole.coerceAtLeast(1)
@@ -596,9 +596,9 @@ private fun sampleScale(method: ScreenScaling, screen: PreviewScreen, landscape:
         val alone = withDevice ?: (k downTo 1).firstOrNull { shown.width * it <= w + 0.5f && shown.height * it <= h + 0.5f }
         val here = alone ?: 1
         var detail = rendered(k.toFloat())
-        if (fixed > k) detail += " · ${fixed}× doesn't fit"
-        if (alone == null) detail += " · 1× here, cropped" else if (here < k) detail += " · ${here}× here"
-        return here.toFloat() to Shown("Pixel perfect", detail, times(k.toFloat()))
+        if (fixed > k) detail += " · ${fixed}× 放不下"
+        if (alone == null) detail += " · 此处 1×，已裁剪" else if (here < k) detail += " · 此处 ${here}×"
+        return here.toFloat() to Shown("像素完美", detail, times(k.toFloat()))
     }
     // Real size is always the real size, cropped where it's larger than the room; otherwise the device view's size.
     val real = realPx?.let { it * skin.screenWidth / screen.pixels.width }
@@ -608,16 +608,16 @@ private fun sampleScale(method: ScreenScaling, screen: PreviewScreen, landscape:
     if (real != null) {
         // Why the factor isn't 1x: the device's own pixel density against this phone's.
         val devicePpi = screen.pixels.width / (skin.screenWidth / 25.4f)
-        detail += " · real size (%.0f → %.0f ppi)".format(devicePpi, pxPerMm * 25.4f)
+        detail += " · 实际尺寸（%.0f → %.0f ppi）".format(devicePpi, pxPerMm * 25.4f)
     }
     val k = crispMultiple(wanted)
     when (method) {
-        ScreenScaling.SHARP -> if (abs(wanted - wanted.roundToInt()) >= 0.01f) detail += " · uneven pixels"
-        ScreenScaling.CRISP -> if (k == 1) detail += " · Smooth below 2×" else if (abs(wanted - k) >= 0.01f) detail += " · ${k}× then smoothed"
+        ScreenScaling.SHARP -> if (abs(wanted - wanted.roundToInt()) >= 0.01f) detail += " · 像素不均匀"
+        ScreenScaling.CRISP -> if (k == 1) detail += " · 低于 2× 时为平滑" else if (abs(wanted - k) >= 0.01f) detail += " · ${k}× 后平滑"
         else -> {}
     }
-    if (scale < wanted - 0.001f) detail += " · smaller here"
-    return scale to Shown("${method.label} scaling", detail, times(wanted))
+    if (scale < wanted - 0.001f) detail += " · 此处更小"
+    return scale to Shown("${method.label}缩放", detail, times(wanted))
 }
 
 /** [source] drawn at [scale] by [method], turned [degrees] (0 or a quarter), centred in the box on whole physical pixels. */
@@ -648,7 +648,7 @@ private fun Squares(pxPerMm: Float, modifier: Modifier) {
     }
 }
 
-private enum class Reference(val label: String) { CARD("Bank card"), RULER("Ruler") }
+private enum class Reference(val label: String) { CARD("银行卡"), RULER("直尺") }
 
 /**
  * Settings → Screen scaling → Measure this display: the phone's density against a bank card or ruler held to the
@@ -665,8 +665,8 @@ private fun MeasureDisplayScreen(host: GuestHost, onBack: () -> Unit) {
     Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("measure_back")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-                Text("Measure this display", style = MaterialTheme.typography.titleLarge)
+                IconButton(onClick = onBack, modifier = Modifier.testTag("measure_back")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") }
+                Text("测量此显示器", style = MaterialTheme.typography.titleLarge)
             }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -675,9 +675,8 @@ private fun MeasureDisplayScreen(host: GuestHost, onBack: () -> Unit) {
                             icon = {}, label = { Text(option.label) })
                     }
                 }
-                Text(if (reference == Reference.CARD) "Hold a bank or ID card upright against the screen, its corner in the outline's top-left corner. " +
-                    "Drag the handle until the outline's bottom edge meets the card's."
-                    else "Hold a ruler upright along the marks, its 0 on the top one. Drag the handle until the bottom mark meets the same number on the ruler.",
+                Text(if (reference == Reference.CARD) "将银行卡或身份证竖直贴住屏幕，让一角对准轮廓的左上角。拖动把手，直到轮廓的下边缘与卡片对齐。"
+                    else "让直尺贴着刻度线竖直放置，0 对准最上面的刻度线。拖动把手，直到最下面的刻度线对准直尺上相同的数字。",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
                 // The reference at the draft density; its far end follows a drag near it (elsewhere, the hand holding a
                 // card would move it).
@@ -709,17 +708,17 @@ private fun MeasureDisplayScreen(host: GuestHost, onBack: () -> Unit) {
                         .pointerInput(reference) { detectVerticalDragGestures { change, dy -> change.consume(); draft = clamp(draft + dy / length) } })
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Density", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text("像素密度", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     IconButton(onClick = { draft = clamp(draft - 1f / length) }) { Text("−", style = MaterialTheme.typography.titleLarge) }
-                    Text("%.1f pixels/inch".format(draft * 25.4f), style = MaterialTheme.typography.bodyLarge)
-                    IconButton(onClick = { draft = clamp(draft + 1f / length) }) { Icon(Icons.Filled.Add, "Larger") }
+                    Text("%.1f 像素/英寸".format(draft * 25.4f), style = MaterialTheme.typography.bodyLarge)
+                    IconButton(onClick = { draft = clamp(draft + 1f / length) }) { Icon(Icons.Filled.Add, "增大") }
                 }
-                Text("The system reports %.1f pixels per inch.".format(s.systemPxPerMm * 25.4f), style = MaterialTheme.typography.bodySmall,
+                Text("系统报告 %.1f 像素/英寸。".format(s.systemPxPerMm * 25.4f), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(Modifier.padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = { s.displayPxPerMm = draft; onBack() }, modifier = Modifier.testTag("measure_save")) { Text("Save") }
+                    Button(onClick = { s.displayPxPerMm = draft; onBack() }, modifier = Modifier.testTag("measure_save")) { Text("保存") }
                     Spacer(Modifier.width(8.dp))
-                    TextButton(onClick = { s.displayPxPerMm = 0f; draft = s.systemPxPerMm }) { Text("Use the system's value") }
+                    TextButton(onClick = { s.displayPxPerMm = 0f; draft = s.systemPxPerMm }) { Text("使用系统值") }
                 }
             }
         }

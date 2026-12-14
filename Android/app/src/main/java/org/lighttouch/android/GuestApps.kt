@@ -44,7 +44,7 @@ internal class GuestApps(private val context: Context) {
 
     /** The same for a command that needs no guest (media-prepare). */
     fun runRaw(args: List<String>, timeoutSeconds: Long, cancelled: () -> Boolean = { false }, event: (JSONObject) -> Unit = {}): JSONObject {
-        if (!available) throw Failure("Guest app services are not included in this build.")
+        if (!available) throw Failure("此版本未包含客户机应用服务。")
         val process = ProcessBuilder(listOf(helper.absolutePath) + args).redirectErrorStream(true)
             .apply { environment()["LD_LIBRARY_PATH"] = context.applicationInfo.nativeLibraryDir }.start()
         process.outputStream.close()
@@ -71,8 +71,8 @@ internal class GuestApps(private val context: Context) {
             }
             val code = process.waitFor()
             error?.let { throw Failure(it) }
-            if (code != 0 || result == null) throw Failure(if (code == 137 || code == 9) "The guest did not answer in time; the result is unconfirmed."
-                else "Guest app service exited ($code) without a result. ${lastLine}".trim())
+            if (code != 0 || result == null) throw Failure(if (code == 137 || code == 9) "客户机未及时响应，结果无法确认。"
+                else "客户机应用服务已退出（$code），没有返回结果。${lastLine}".trim())
             return result!!
         } finally { watchdog.interrupt(); process.destroy() }
     }
@@ -80,7 +80,7 @@ internal class GuestApps(private val context: Context) {
     fun target(socket: String): StoreTarget {
         var target: StoreTarget? = null
         run(socket, listOf("info"), 60) { e -> e.optJSONObject("target")?.let { target = StoreTarget.of(it.getString("product_type"), it.getString("ios")) } }
-        return target ?: throw Failure("The guest did not report its device type.")
+        return target ?: throw Failure("客户机没有报告它的设备类型。")
     }
 
     /** The apps the user added (not Apple's own), by name. */

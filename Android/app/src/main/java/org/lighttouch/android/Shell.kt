@@ -142,7 +142,7 @@ internal fun ErrorBanner(message: String, onDismiss: () -> Unit, modifier: Modif
                 Text(message, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer,
                     maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
                 IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Filled.Close, "Dismiss", Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
+                    Icon(Icons.Filled.Close, "忽略", Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
                 }
             }
         }
@@ -164,8 +164,8 @@ internal fun ScreenAction(icon: ImageVector, label: String, onClick: () -> Unit,
 }
 
 internal fun statusLabel(status: String) = when (status) {
-    "running" -> "Running"; "starting" -> "Starting"; "paused" -> "Paused"; "stopping" -> "Shutting down"
-    "failed" -> "Stopped unexpectedly"; else -> "Off"
+    "running" -> "运行中"; "starting" -> "正在启动"; "paused" -> "已暂停"; "stopping" -> "正在关机"
+    "failed" -> "意外停止"; else -> "已关机"
 }
 
 /** Dialogs get their own window, so they repeat the activity's opt-in to expose test tags as resource ids. */

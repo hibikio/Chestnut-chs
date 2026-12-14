@@ -62,7 +62,7 @@ internal object GuestTools {
         val bytes = context.assets.open(pack.asset).use { it.readBytes() }
         if (!target.isFile || !target.readBytes().contentEquals(bytes)) {
             val partial = File(target.path + ".partial"); partial.writeBytes(bytes)
-            check(partial.renameTo(target)) { "Could not stage the built-in guest tools" }
+            check(partial.renameTo(target)) { "无法暂存内置的客户机工具" }
         }
         return target
     }
@@ -92,10 +92,10 @@ internal object GuestTools {
      */
     fun firmwareTools(context: Context): File {
         val names = (context.assets.list("guest-tools") ?: emptyArray()).filter { !it.endsWith(".json") }
-        check(names.any { it == "it_seal" }) { "This build of Chestnut has no device preparation tools" }
+        check(names.any { it == "it_seal" }) { "此版本的 Chestnut 缺少设备准备工具（firmwarekit）" }
         val root = File(context.filesDir, "firmware-tools")
         root.deleteRecursively()
-        check(root.mkdirs()) { "Could not create the preparation tools folder" }
+        check(root.mkdirs()) { "无法创建准备工具文件夹" }
         for (name in names) {
             val target = File(root, name)
             context.assets.open("guest-tools/$name").use { input -> target.outputStream().use { input.copyTo(it) } }

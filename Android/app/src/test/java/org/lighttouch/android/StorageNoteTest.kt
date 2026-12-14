@@ -15,6 +15,6 @@ class StorageNoteTest {
         assertFalse(freedSpaceReturnsAtStop("n72ap", "8C148"))
         assertFalse(freedSpaceReturnsAtStop("n42ap", "14G61"))
         assertFalse(freedSpaceReturnsAtStop("n88ap", "7E18"))
-        assertTrue(storageNote("n42ap", "14G61").contains("not given back to your phone"))
+        assertTrue(storageNote("n42ap", "14G61").contains("不会归还给你的手机"))
     }
 }

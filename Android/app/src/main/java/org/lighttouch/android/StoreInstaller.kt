@@ -57,7 +57,7 @@ internal class StoreInstaller private constructor(private val context: Context) 
     init {
         queue.onBusy = {
             batchFirst = queue.snapshot().filter { it.active }.minOfOrNull { it.id } ?: 0L
-            DownloadService.hold(context, "Installing apps")
+            DownloadService.hold(context, "正在安装 App")
         }
         queue.onChange = {
             if (changePosted.compareAndSet(false, true)) main.post { changePosted.set(false); onChanged(queue.snapshot()) }
@@ -77,9 +77,9 @@ internal class StoreInstaller private constructor(private val context: Context) 
         val items = batch(); val done = items.count { it.state == QueueState.DONE }; val failed = items.count { it.state == QueueState.FAILED }
         return when {
             done == 0 && failed == 0 -> null
-            failed == 0 -> if (done == 1) "Installed ${items.first { it.state == QueueState.DONE }.name}" else "Installed $done apps"
-            done == 0 -> if (failed == 1) "Couldn't install ${items.first { it.state == QueueState.FAILED }.name}" else "Couldn't install $failed apps"
-            else -> "$done installed, $failed failed"
+            failed == 0 -> if (done == 1) "已安装 ${items.first { it.state == QueueState.DONE }.name}" else "已安装 $done 个 App"
+            done == 0 -> if (failed == 1) "无法安装 ${items.first { it.state == QueueState.FAILED }.name}" else "无法安装 $failed 个 App"
+            else -> "$done 个已安装，$failed 个失败"
         }
     }
 
@@ -91,8 +91,8 @@ internal class StoreInstaller private constructor(private val context: Context) 
         val current = items.firstOrNull { it.state == QueueState.INSTALLING } ?: items.firstOrNull { it.state == QueueState.DOWNLOADING } ?: return
         lastNotified = now
         val position = (items.count { !it.active } + 1).coerceAtMost(items.size)
-        DownloadService.update(context, (if (current.state == QueueState.INSTALLING) "Installing " else "Downloading ") + current.name +
-            if (items.size > 1) " · $position of ${items.size}" else "", current.overall)
+        DownloadService.update(context, (if (current.state == QueueState.INSTALLING) "正在安装 " else "正在下载 ") + current.name +
+            if (items.size > 1) " · 第 $position 个，共 ${items.size} 个" else "", current.overall)
     }
 
     /** Normal behaviour once nothing is installing and nobody is looking: the guest pauses, as it does when Chestnut is left. */
@@ -129,8 +129,8 @@ internal class StoreInstaller private constructor(private val context: Context) 
     }
 
     override fun fetch(payload: InstallRequest, report: QueueReport, cancelled: () -> Boolean): File {
-        val socket = liveSocket(cancelled) ?: throw StoreError("Start the guest to install apps.")
-        report.update("Preparing", 0f)
+        val socket = liveSocket(cancelled) ?: throw StoreError("启动设备后才能安装 App。")
+        report.update("正在准备", 0f)
         val target = exactTarget(socket)
         when (payload) {
             is InstallRequest.Catalog -> {
@@ -139,7 +139,7 @@ internal class StoreInstaller private constructor(private val context: Context) 
                     val now = SystemClock.elapsedRealtime()
                     if (now - reported >= 100 || count == total) {
                         reported = now
-                        report.update("Downloading " + byteSize(count) + (total?.let { " of " + byteSize(it) } ?: ""), total?.let { count.toFloat() / it })
+                        report.update("正在下载 " + byteSize(count) + (total?.let { " / " + byteSize(it) } ?: ""), total?.let { count.toFloat() / it })
                         total?.let { report.overall(QueueStages.download(count.toFloat() / it)) }
                     }
                 }, cancelled)
@@ -147,10 +147,10 @@ internal class StoreInstaller private constructor(private val context: Context) 
             is InstallRequest.Local -> {
                 val directory = File(context.cacheDir, "store/local-${System.nanoTime()}").apply { mkdirs() }
                 try {
-                    report.update("Copying", null)
+                    report.update("正在复制", null)
                     val copy = File(directory, "Source.ipa")
                     context.contentResolver.openInputStream(payload.uri)?.use { input -> copy.outputStream().use { input.copyTo(it) } }
-                        ?: throw StoreError("Cannot read the selected file.")
+                        ?: throw StoreError("无法读取所选文件。")
                     return copy
                 } catch (e: Exception) { directory.deleteRecursively(); throw e }
             }
@@ -158,30 +158,30 @@ internal class StoreInstaller private constructor(private val context: Context) 
     }
 
     override fun install(payload: InstallRequest, file: File, report: QueueReport, cancelled: () -> Boolean) {
-        val socket = liveSocket(cancelled) ?: throw StoreError("The guest stopped. Start it to install apps.")
+        val socket = liveSocket(cancelled) ?: throw StoreError("设备已停止。启动设备后才能安装 App。")
         val target = exactTarget(socket)
-        report.update("Checking app", null)
+        report.update("正在检查 App", null)
         val prepared = File(file.parentFile, "Install.ipa")
         val info = IpaPreflight.prepare(file, prepared, target)
         if (payload is InstallRequest.Local) report.rename(info.name)
-        if (cancelled()) throw StoreError("Cancelled")
+        if (cancelled()) throw StoreError("已取消")
         holdingStorageSync = true
         storageSync(true)
         try { apps.install(socket, prepared, info.bundleId, cancelled) { e ->
             when (e.optString("phase")) {
-                "upload" -> { report.update("Copying to device", e.optInt("percent") / 100f); report.overall(QueueStages.copy(e.optInt("percent") / 100f)) }
-                "mutation" -> { report.commit(); report.update("Installing", null) }
+                "upload" -> { report.update("正在复制到设备", e.optInt("percent") / 100f); report.overall(QueueStages.copy(e.optInt("percent") / 100f)) }
+                "mutation" -> { report.commit(); report.update("正在安装", null) }
                 // iOS's own steps are internal names; unpacking, most of a large app's time, shows
                 // how much has landed (the service follows the guest's free space).
                 "install" -> {
                     report.commit()
                     if (e.optLong("unpacked_total") > 0) {
                         val unpacked = e.optLong("unpacked").toFloat() / e.optLong("unpacked_total")
-                        report.update("Unpacking · " + byteSize(e.optLong("unpacked")) + " of " + byteSize(e.optLong("unpacked_total")), unpacked)
+                        report.update("正在解包 · " + byteSize(e.optLong("unpacked")) + " / " + byteSize(e.optLong("unpacked_total")), unpacked)
                         report.overall(QueueStages.unpack(unpacked))
                     } else {
                         val percent = if (e.has("percent") && !e.isNull("percent")) e.optInt("percent") else null
-                        report.update(if (e.optString("status") == "ExtractingPackage") "Unpacking" else "Installing", percent?.let { it / 100f })
+                        report.update(if (e.optString("status") == "ExtractingPackage") "正在解包" else "正在安装", percent?.let { it / 100f })
                         if (percent != null && e.optString("status") != "ExtractingPackage") report.overall(QueueStages.iosPercent(percent))
                     }
                 }

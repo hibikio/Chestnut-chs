@@ -36,7 +36,7 @@ class GuestDisplay(context: Context, private val onError: (String) -> Unit = {},
         putBoolean("awaitingNewDown", rejectedGesture)
     }
     init {
-        contentDescription = "Guest display"
+        contentDescription = "客户机显示器"
         holder.addCallback(this)
         isFocusable = true
     }
@@ -67,14 +67,14 @@ class GuestDisplay(context: Context, private val onError: (String) -> Unit = {},
                 releaseOwnedSurface()
                 dropLocalGesture()
                 token = worker.claimDisplay()
-                if (token <= 0) { onError("Guest display ownership was not admitted"); return }
+                if (token <= 0) { onError("客户机显示器的所有权未获准"); return }
                 leasedWorker = worker; lease.bind(worker.asBinder(), token, ticket)
             }
             if (!holder.surface.isValid) return // Authority survives Surface loss.
             val error = worker.attachDisplay(token, holder.surface)
             if (error.isNotEmpty()) { dropLocalGesture(); onError(error) }
         } catch (failure: RemoteException) {
-            dropLocalGesture(); lease.clear(); onError("Guest worker unavailable; display was detached")
+            dropLocalGesture(); lease.clear(); onError("客户机工作进程不可用；显示器已断开")
         }
     }
     private fun releaseOwnedSurface() {
@@ -139,7 +139,7 @@ class GuestDisplay(context: Context, private val onError: (String) -> Unit = {},
             // Preserve the source time; the dedicated worker orders millisecond ties
             // across Views without hiding a genuinely backwards input timestamp.
             val admission = try { worker.touchDisplay(token, inputGeneration, event.eventTime * 1_000_000, ids, phases, xy, width, height, display?.rotation?.times(90) ?: 0) }
-                catch (_: RemoteException) { "Guest worker unavailable; input was cancelled" }
+                catch (_: RemoteException) { "客户机工作进程不可用；输入已取消" }
             forwardedBatches++
             if (DisplayInputAdmission.isCancellation(admission)) { android.util.Log.i(TAG, "gesture cancelled: $admission"); expectedCancellationBatches++; dropLocalGesture() }
             else if (admission.isNotEmpty()) { android.util.Log.w(TAG, "touch rejected: $admission"); rejectedBatches++; dropLocalGesture(); onError(admission) }

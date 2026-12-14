@@ -42,12 +42,11 @@ internal object GuestCrashDiagnosis {
     fun engineHint(engine: List<String>): String? {
         // An entry point that answered nothing is the stronger evidence of the two, so it wins wherever it is.
         engine.asReversed().firstNotNullOfOrNull { Regex("""UNHANDLED (\w+) \(id (\d+)\)""").find(it) }
-            ?.let { return "The emulator's log shows the app called ${it.groupValues[1]} (id ${it.groupValues[2]}), a " +
-                "graphics function Chestnut doesn't support yet, and got 0 back. If the app crashed right after, " +
-                "that is the likely cause." }
+            ?.let { return "模拟器日志显示 App 调用了 ${it.groupValues[1]}（id ${it.groupValues[2]}），这是 " +
+                "Chestnut 尚不支持的一个图形函数，并且得到了 0。如果 App 紧接着崩溃，那很可能就是这个原因。" }
         // draw-error is the app's own GL error, reported back to it as on hardware; common and rarely fatal.
         engine.asReversed().firstNotNullOfOrNull { Regex("""REFUSED (?!draw-error)(\S+)""").find(it) }
-            ?.let { return "The emulator's log shows it refused ${it.groupValues[1]}, which may have caused the crash." }
+            ?.let { return "模拟器日志显示它拒绝了 ${it.groupValues[1]}，这可能导致崩溃。" }
         return null
     }
 
@@ -61,30 +60,30 @@ internal object GuestCrashDiagnosis {
         val serial = tail(File(logs, "guest-serial.log"), 40)
         val hint = engineHint(engine)
         return buildString {
-            appendLine(summary?.verdict ?: "There is no crash report, so the app didn't crash. Either iOS closed it (for example, to free " +
-                "memory) or it is still running.")
+            appendLine(summary?.verdict ?: "没有崩溃报告，所以 App 并没有崩溃。可能是 iOS 关闭了它（例如为了释放" +
+                "内存），也可能它仍在运行。")
             if (hint != null) {
                 appendLine()
                 appendLine(hint)
             }
             if (guestLog != null) {
                 appendLine()
-                appendLine("——— iOS system log, last launch ———")
-                appendLine(guestLog.ifBlank { "(iOS logged nothing)" })
+                appendLine("——— iOS 系统日志（上次启动）———")
+                appendLine(guestLog.ifBlank { "（iOS 没有记录任何内容）" })
             }
             if (summary != null) {
                 appendLine()
-                appendLine("——— Crash report ———")
+                appendLine("——— 崩溃报告 ———")
                 appendLine(summary.body)
             }
             if (engine.isNotEmpty()) {
                 appendLine()
-                appendLine("——— Emulator log ———")
+                appendLine("——— 模拟器日志 ———")
                 engine.forEach { appendLine(it) }
             }
             if (serial.isNotEmpty()) {
                 appendLine()
-                appendLine("——— Serial console (guest-serial.log) ———")
+                appendLine("——— 串行控制台（guest-serial.log）———")
                 serial.forEach { appendLine(it) }
             }
         }.trimEnd()

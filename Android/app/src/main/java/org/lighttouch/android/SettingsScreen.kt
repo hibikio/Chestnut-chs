@@ -41,100 +41,100 @@ internal fun SettingsScreen(host: GuestHost, onBack: () -> Unit) {
     val context = LocalContext.current
     var headphonesInfo by remember { mutableStateOf(false) }
     if (headphonesInfo) AlertDialog(onDismissRequest = { headphonesInfo = false }, icon = { Icon(LtIcons.Headphones, null) },
-        title = { Text("Headphones or speaker", style = MaterialTheme.typography.titleMedium) },
-        text = { Text("With headphones, iOS plays games and music in stereo, unchanged.\n\n" +
-            "On the speaker, iOS reshapes the sound for the device's small built-in speaker: mono, with the bass cut and a limiter to protect it. " +
-            "That processing runs on the emulated CPU, so games run a little slower, and the sound is closer to an old iPod's speaker than to your phone's.\n\n" +
-            "Headphones also turn off the speaker's protection limiter. Some games count on it to keep loud sounds in check and can sound distorted without it; " +
-            "if a game crackles or clips, switch this off and restart the device.") },
-        confirmButton = { TextButton(onClick = { headphonesInfo = false }) { Text("OK") } })
+        title = { Text("耳机或扬声器", style = MaterialTheme.typography.titleMedium) },
+        text = { Text("使用耳机时，iOS 以立体声原样播放游戏和音乐。\n\n" +
+            "使用扬声器时，iOS 会针对设备的小型内置扬声器重塑声音：单声道、削减低频，并用限幅器加以保护。" +
+            "该处理在模拟的 CPU 上运行，因此游戏会稍慢，声音也更接近老式 iPod 的扬声器，而非你手机的扬声器。\n\n" +
+            "使用耳机还会关闭扬声器的保护限幅器。有些游戏依赖它来控制过大的音量，没有它可能会出现失真；" +
+            "如果游戏出现爆音或削波，请关闭此设置并重新启动设备。") },
+        confirmButton = { TextButton(onClick = { headphonesInfo = false }) { Text("好") } })
     Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("settings_back")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-                Text("Settings", style = MaterialTheme.typography.titleLarge)
+                IconButton(onClick = onBack, modifier = Modifier.testTag("settings_back")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") }
+                Text("设置", style = MaterialTheme.typography.titleLarge)
             }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).testTag("settings")) {
-                SettingsGroup("Display") {
-                    ChoiceRow(LtIcons.Palette, "Theme", ThemeMode.entries, s.theme, { it.label }) { s.theme = it }
-                    ActionRow(LtIcons.Layers, "Screen scaling", s.scaling.label + if (s.scaling == ScreenScaling.PIXEL_PERFECT && s.integerScale > 0) ", ${s.integerScale}×" else "",
+                SettingsGroup("显示") {
+                    ChoiceRow(LtIcons.Palette, "主题", ThemeMode.entries, s.theme, { it.label }) { s.theme = it }
+                    ActionRow(LtIcons.Layers, "屏幕缩放", s.scaling.label + if (s.scaling == ScreenScaling.PIXEL_PERFECT && s.integerScale > 0) ", ${s.integerScale}×" else "",
                         tag = "open_scaling") { scalingOpen = true }
                 }
-                SettingsGroup("Controls") {
-                    SwitchRow(LtIcons.Tilt, "Tilt controls", "Your phone's motion sensors move the device's accelerometer", s.tilt, "tilt_toggle") { s.tilt = it; host.applySettings() }
-                    SwitchRow(LtIcons.VolumeUp, "Phone volume keys control the device", "Off, they set your phone's volume as usual; the device's own volume buttons are on screen", s.volumeKeys) { s.volumeKeys = it }
-                    SwitchRow(LtIcons.TouchApp, "Haptic feedback", "A tap when you press Home, Sleep/Wake or volume", s.haptics) { s.haptics = it }
-                    SwitchRow(LtIcons.Vibrate, "Vibration", "Vibrate this phone when the iPhone does", s.vibration, "vibration_toggle") { s.vibration = it; host.applySettings() }
-                    SwitchRow(LtIcons.Camera, "Screenshot button", "Adds Screenshot to the controls under the device. Full screen's menu always has it",
+                SettingsGroup("控制") {
+                    SwitchRow(LtIcons.Tilt, "倾斜控制", "用手机的运动传感器驱动设备的加速感应器", s.tilt, "tilt_toggle") { s.tilt = it; host.applySettings() }
+                    SwitchRow(LtIcons.VolumeUp, "手机音量键控制设备", "关闭时，音量键仍按平常调节手机音量；设备自身的音量键显示在屏幕上", s.volumeKeys) { s.volumeKeys = it }
+                    SwitchRow(LtIcons.TouchApp, "触感反馈", "按下主屏幕、睡眠/唤醒或音量键时轻振一下", s.haptics) { s.haptics = it }
+                    SwitchRow(LtIcons.Vibrate, "振动", "iPhone 振动时让这台手机也振动", s.vibration, "vibration_toggle") { s.vibration = it; host.applySettings() }
+                    SwitchRow(LtIcons.Camera, "截图按钮", "在设备下方的控制条中加入截图按钮。全屏的菜单里始终有它",
                         s.screenshotButton, "screenshot_toggle") { s.screenshotButton = it }
-                    SwitchRow(LtIcons.Save, "States button", "Adds States to the controls: save the running device, and load a save state later to carry on from that moment",
+                    SwitchRow(LtIcons.Save, "快照按钮", "在控制条中加入快照按钮：可保存正在运行的设备，之后载入快照即可从那一刻继续",
                         s.statesButton, "states_toggle") { s.statesButton = it }
                 }
-                SettingsGroup("Audio") {
-                    SwitchRow(LtIcons.Headphones, "Headphones plugged in", "Stereo sound, as through the headphone jack; off plays through the device's speaker. Applies the next time the device starts",
+                SettingsGroup("音频") {
+                    SwitchRow(LtIcons.Headphones, "已插入耳机", "像插着耳机一样输出立体声；关闭则通过设备扬声器播放。下次启动设备时生效",
                         s.headphones, "headphones_toggle", info = { headphonesInfo = true }) { s.headphones = it }
-                    SwitchRow(LtIcons.Mic, "Microphone", "iOS apps can record from your phone's microphone. It is only on while an app is recording. iPhone 3GS, iPhone 4, iPod touch 4G and iPad",
+                    SwitchRow(LtIcons.Mic, "麦克风", "iOS 应用可以从这台手机的麦克风录音，只在应用录音时开启。支持 iPhone 3GS、iPhone 4、iPod touch 4G 和 iPad",
                         s.microphone, "microphone_toggle") { if (it) host.enableMicrophone() else { s.microphone = false; host.applySettings() } }
                 }
                 // Carrier is always shown, so Settings keeps its shape; greyed out with the reason when the device
                 // has no modem Chestnut drives.
-                SettingsGroup("Connection") {
-                    ActionRow(LtIcons.Network, "Network", s.network.summary, tag = "open_network") { networkOpen = true }
-                    ActionRow(LtIcons.Place, "Location", locationSummary(s), tag = "open_location") { locationOpen = true }
+                SettingsGroup("连接") {
+                    ActionRow(LtIcons.Network, "网络", s.network.summary, tag = "open_network") { networkOpen = true }
+                    ActionRow(LtIcons.Place, "位置", locationSummary(s), tag = "open_location") { locationOpen = true }
                     val device = host.selected
                     if (device?.cellular == true) {
-                        ActionRow(LtIcons.Signal, "Carrier", host.carrier.settings?.summary ?: "Calls, texts and the network of ${device.name}",
+                        ActionRow(LtIcons.Signal, "运营商", host.carrier.settings?.summary ?: "${device.name} 的通话、短信与网络",
                             tag = "open_carrier") { carrierOpen = true }
                     } else {
                         val reason = when {
-                            device == null -> "Select an iPhone to change its carrier, calls and texts."
-                            else -> "${device.model} has no phone modem. Carrier settings apply to the original iPhone, iPhone 3GS, iPhone 4 and iPhone 5."
+                            device == null -> "选择一个 iPhone 以更改其运营商、通话和短信。"
+                            else -> "${device.model} 没有手机基带。运营商设置适用于初代 iPhone、iPhone 3GS、iPhone 4 和 iPhone 5。"
                         }
-                        ActionRow(LtIcons.Signal, "Carrier", reason, enabled = false, tag = "open_carrier") {}
+                        ActionRow(LtIcons.Signal, "运营商", reason, enabled = false, tag = "open_carrier") {}
                     }
                 }
                 // Pausing, and how the emulator trades speed for fewer stalls.
-                SettingsGroup("Running") {
-                    SwitchRow(LtIcons.Play, "Unpause when you return", "iOS pauses while Chestnut is in the background, unless apps are installing. On, it carries on when you come back; off, it waits for you to tap Resume", s.autoResume) { s.autoResume = it }
-                    SwitchRow(LtIcons.Speed, "Fewer pauses when apps open", "The emulator keeps its translated code when an iOS app opens instead of clearing it, so apps open with fewer stalls. Games may run up to about 5% slower. Applies the next time the device starts",
+                SettingsGroup("运行") {
+                    SwitchRow(LtIcons.Play, "返回时自动继续", "Chestnut 在后台时 iOS 会暂停，正在安装应用的除外。开启后，你回来时它会自动继续；关闭后，则需要点击「继续」", s.autoResume) { s.autoResume = it }
+                    SwitchRow(LtIcons.Speed, "打开应用时减少卡顿", "打开 iOS 应用时保留已翻译的代码而不清空，应用启动更顺畅。游戏可能慢约 5%。下次启动设备时生效",
                         s.fewerAppPauses, "fewer_app_pauses") { s.fewerAppPauses = it }
                 }
-                SettingsGroup("Performance overlay") {
-                    ChoiceRow(LtIcons.Speed, "Detail", OverlayLevel.entries, s.overlay, { it.label }, tag = "overlay_level") { s.overlay = it }
+                SettingsGroup("性能浮层") {
+                    ChoiceRow(LtIcons.Speed, "详细程度", OverlayLevel.entries, s.overlay, { it.label }, tag = "overlay_level") { s.overlay = it }
                     if (s.overlay != OverlayLevel.OFF) {
                         OverlayPreview(host)
-                        ChoiceRow(null, "Graph", OverlayGraph.entries, s.overlayGraph, { it.label }) { s.overlayGraph = it }
-                        ChoiceRow(null, "Position", OverlayCorner.entries, s.overlayCorner, { it.glyph }, s.overlayCorner.label) { s.overlayCorner = it }
+                        ChoiceRow(null, "图表", OverlayGraph.entries, s.overlayGraph, { it.label }) { s.overlayGraph = it }
+                        ChoiceRow(null, "位置", OverlayCorner.entries, s.overlayCorner, { it.glyph }, s.overlayCorner.label) { s.overlayCorner = it }
                         Column(Modifier.padding(start = 54.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)) {
-                            Text("Background", style = MaterialTheme.typography.bodyLarge)
+                            Text("背景", style = MaterialTheme.typography.bodyLarge)
                             Slider(s.overlayOpacity, { s.overlayOpacity = it }, valueRange = 0f..0.9f)
                         }
-                        SwitchRow(null, "Show in device view", "Also show it on the drawn device, not only in full screen", s.overlayInDeviceView) { s.overlayInDeviceView = it }
+                        SwitchRow(null, "在设备视图中显示", "同时显示在绘制的设备上，而不只是全屏中", s.overlayInDeviceView) { s.overlayInDeviceView = it }
                     }
                 }
-                SettingsGroup("Diagnostics") {
-                    SwitchRow(LtIcons.Timeline, "Inspect button", "A button that pauses iOS and opens the frame inspector, to pick apart a hitch you just saw", s.hitchButton, "hitch_toggle") { s.hitchButton = it }
-                    SwitchRow(LtIcons.Chip, "Detailed frame timing", "Records each frame's guest CPU, GL and lock time so the overlay and inspector can explain slow frames. Costs about 6% speed while on.", s.detailedTiming, "detailed_timing") { s.detailedTiming = it; host.applySettings() }
-                    if (!s.detailedTiming) ActionRow(LtIcons.Save, if (host.profileRecording) "Stop profile recording" else "Record a profile",
-                        if (host.profileRecording) host.profileNotice.ifEmpty { "Recording…" } else "Capture engine timing for the app on screen, for tools/perf/profile.py",
+                SettingsGroup("诊断") {
+                    SwitchRow(LtIcons.Timeline, "检查按钮", "加入一个暂停 iOS 并打开帧检查器的按钮，用来分析刚刚出现的卡顿", s.hitchButton, "hitch_toggle") { s.hitchButton = it }
+                    SwitchRow(LtIcons.Chip, "详细帧耗时", "记录每帧的客户机 CPU、GL 与锁等待时间，让浮层和检查器能解释慢帧。开启时会损失约 6% 的速度。", s.detailedTiming, "detailed_timing") { s.detailedTiming = it; host.applySettings() }
+                    if (!s.detailedTiming) ActionRow(LtIcons.Save, if (host.profileRecording) "停止录制性能分析" else "录制性能分析",
+                        if (host.profileRecording) host.profileNotice.ifEmpty { "正在录制…" } else "捕获当前屏幕上应用的引擎计时数据，供 tools/perf/profile.py 使用",
                         enabled = !host.profileBusy && (host.running || host.profileRecording), tag = "profile_capture") { host.toggleProfile() }
-                    ActionRow(LtIcons.File, "Export logs", "Saves Chestnut's logs as a zip to attach to a bug report. Leaves out your files and personal details.",
+                    ActionRow(LtIcons.File, "导出日志", "把 Chestnut 的日志保存为 zip，便于附在问题报告中。不包含你的文件和个人信息。",
                         enabled = !host.logsBusy, tag = "export_logs") { host.exportLogs() }
                 }
-                SettingsGroup("Device") {
-                    if (host.selected != null && !host.active) ActionRow(LtIcons.History, "Recover retained state",
-                        "Start ${host.selected?.name} from its saved data after an unclean shutdown, keeping diagnostics", enabled = !host.busy, tag = "recover_guest") { host.recover(); onBack() }
-                    ActionRow(LtIcons.Puzzle, "Update guest tools", host.selected?.let { "Install a newer .itpack into ${it.name}; it applies at the next start" } ?: "Select a device first",
+                SettingsGroup("设备") {
+                    if (host.selected != null && !host.active) ActionRow(LtIcons.History, "恢复保留的状态",
+                        "在非正常关机后，用 ${host.selected?.name} 保留的数据启动它，并保留诊断信息", enabled = !host.busy, tag = "recover_guest") { host.recover(); onBack() }
+                    ActionRow(LtIcons.Puzzle, "更新客户机工具", host.selected?.let { "为 ${it.name} 安装较新的 .itpack；下次启动时生效" } ?: "请先选择设备",
                         enabled = host.selected != null && !host.active && !host.busy) { host.pickGuestTools() }
-                    ActionRow(LtIcons.Download, "Prepare from an IPSW", "Choose a device and iOS version; Chestnut downloads Apple's firmware and builds it here",
+                    ActionRow(LtIcons.Download, "从 IPSW 准备设备", "选择设备与 iOS 版本；Chestnut 会下载 Apple 固件并在此完成准备",
                         enabled = !host.active && !host.busy) { host.openPreparation() }
                 }
-                SettingsGroup("About") {
-                    ActionRow(LtIcons.Info, "Chestnut ${BuildConfig.VERSION_NAME}", "Classic iOS for Android") {}
-                    ActionRow(LtIcons.Code, "Source code", "github.com/blake-lucas/Chestnut") {
+                SettingsGroup("关于") {
+                    ActionRow(LtIcons.Info, "Chestnut ${BuildConfig.VERSION_NAME}", "Android 上的经典 iOS") {}
+                    ActionRow(LtIcons.Code, "源代码", "github.com/blake-lucas/Chestnut") {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/blake-lucas/Chestnut")))
                     }
-                    ActionRow(LtIcons.File, "Open source licenses", null, tag = "open_licenses") { host.openLicenses() }
+                    ActionRow(LtIcons.File, "开源许可", null, tag = "open_licenses") { host.openLicenses() }
                 }
                 Spacer(Modifier.height(24.dp))
             }
@@ -164,7 +164,7 @@ internal fun SwitchRow(icon: ImageVector?, title: String, subtitle: String?, che
             Text(title, style = MaterialTheme.typography.bodyLarge)
             subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
-        if (info != null) IconButton(onClick = info) { Icon(LtIcons.Info, "About this setting", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (info != null) IconButton(onClick = info) { Icon(LtIcons.Info, "关于此设置", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         else Spacer(Modifier.width(12.dp))
         Switch(checked, onChange, modifier = if (tag != null) Modifier.testTag(tag) else Modifier, enabled = enabled)
     }

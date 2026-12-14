@@ -25,7 +25,7 @@ class NetworkSessionTest {
         session.request(archive)
         session.refresh { 8 to "Not ready" }
         assertEquals(direct, session.snapshot().active)
-        assertTrue(session.snapshot().notice.contains("Waiting"))
+        assertTrue(session.snapshot().notice.contains("等待"))
         val newest = archive.copy(archiveDate = "20100101")
         session.request(newest)
         session.refresh { assertEquals(newest, it); 0 to "" }

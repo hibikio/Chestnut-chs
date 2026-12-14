@@ -27,7 +27,7 @@ import kotlinx.coroutines.withContext
 private fun degrees(value: Double) = "%.6f".format(java.util.Locale.ROOT, value)
 
 /** The Settings row's summary: "Live GPS", or the set position. */
-internal fun locationSummary(s: AppSettings): String = if (s.liveGps) "Live GPS" else {
+internal fun locationSummary(s: AppSettings): String = if (s.liveGps) "实时 GPS" else {
     val (latitude, longitude) = s.location
     "${degrees(latitude)}, ${degrees(longitude)}" + if (s.location == AppSettings.APPLE_PARK) " (Apple Park)" else ""
 }
@@ -58,19 +58,19 @@ internal fun LocationScreen(host: GuestHost, onBack: () -> Unit) {
     // Why Chestnut wants the location, before Android's own prompt.
     var explain by remember { mutableStateOf(false) }
     if (explain) AlertDialog(onDismissRequest = { explain = false }, icon = { Icon(LtIcons.Place, null) },
-        title = { Text("Use your location?", style = MaterialTheme.typography.titleMedium) },
-        text = { Text("Apps on the device will see where you are. Chestnut only checks while one of them asks.") },
-        confirmButton = { TextButton(onClick = { explain = false; host.enableLiveGps() }, Modifier.testTag("live_gps_continue")) { Text("Continue") } },
-        dismissButton = { TextButton(onClick = { explain = false }) { Text("Not now") } })
+        title = { Text("使用你的位置？", style = MaterialTheme.typography.titleMedium) },
+        text = { Text("设备上的应用会看到你所在的位置。Chestnut 只会在其中某个应用请求时查询。") },
+        confirmButton = { TextButton(onClick = { explain = false; host.enableLiveGps() }, Modifier.testTag("live_gps_continue")) { Text("继续") } },
+        dismissButton = { TextButton(onClick = { explain = false }) { Text("暂不") } })
     Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("location_back")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-                Text("Location", style = MaterialTheme.typography.titleLarge)
+                IconButton(onClick = onBack, modifier = Modifier.testTag("location_back")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") }
+                Text("位置", style = MaterialTheme.typography.titleLarge)
             }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).testTag("location_settings")) {
-                SettingsGroup("Live GPS") {
-                    SwitchRow(LtIcons.Place, "Use this phone's location", null,
+                SettingsGroup("实时 GPS") {
+                    SwitchRow(LtIcons.Place, "使用这台手机的位置", null,
                         s.liveGps, "live_gps_toggle") {
                         when { !it -> { s.liveGps = false; host.applySettings() }; permitted() -> host.enableLiveGps(); else -> explain = true }
                     }
@@ -84,33 +84,33 @@ internal fun LocationScreen(host: GuestHost, onBack: () -> Unit) {
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(start = 54.dp, end = 16.dp, bottom = 10.dp).testTag("live_gps_state"))
                         if (state == LocationFeed.State.DENIED)
-                            TextButton({ explain = true }, Modifier.padding(start = 46.dp)) { Text("Allow location") }
+                            TextButton({ explain = true }, Modifier.padding(start = 46.dp)) { Text("允许定位") }
                     }
                 }
-                SettingsGroup("Set position") {
+                SettingsGroup("设置位置") {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedTextField(latitude, { latitude = it }, label = { Text("Latitude") }, singleLine = true, isError = lat == null || !valid,
+                            OutlinedTextField(latitude, { latitude = it }, label = { Text("纬度") }, singleLine = true, isError = lat == null || !valid,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f).testTag("location_latitude"))
                             Spacer(Modifier.width(8.dp))
-                            OutlinedTextField(longitude, { longitude = it }, label = { Text("Longitude") }, singleLine = true, isError = lon == null || !valid,
+                            OutlinedTextField(longitude, { longitude = it }, label = { Text("经度") }, singleLine = true, isError = lon == null || !valid,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f).testTag("location_longitude"))
                         }
-                        if (!valid) Text("Latitude -90 to 90, longitude -180 to 180", style = MaterialTheme.typography.bodySmall,
+                        if (!valid) Text("纬度范围 -90 到 90，经度范围 -180 到 180", style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp))
                         Row(Modifier.padding(top = 8.dp)) {
-                            Button({ save(lat!! to lon!!) }, enabled = valid && (lat to lon) != saved, modifier = Modifier.testTag("location_set")) { Text("Set") }
+                            Button({ save(lat!! to lon!!) }, enabled = valid && (lat to lon) != saved, modifier = Modifier.testTag("location_set")) { Text("设置") }
                             Spacer(Modifier.width(8.dp))
                             TextButton({ save(AppSettings.APPLE_PARK) }, enabled = saved != AppSettings.APPLE_PARK,
                                 modifier = Modifier.testTag("location_apple_park")) { Text("Apple Park") }
                         }
                     }
                 }
-                Text("Used by every device, including the iPhone 3GS, iPhone 4 and iPhone 5. If an app can't find it, turn on Location Services in the device's Settings app.",
+                Text("用于所有设备，包括 iPhone 3GS、iPhone 4 和 iPhone 5。如果某个应用找不到位置，请在设备的「设置」应用中开启定位服务。",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
                 // Apple retired the servers iOS 6 and 7 Maps load from (docs/NETWORK.md); the position still reaches them.
-                Text("Apple Maps on iOS 6 and 7 shows an empty grid: Apple has shut down its servers. Maps on iOS 4 and 5 (Google) and on the iPhone 5 still loads.",
+                Text("iOS 6 和 7 上的 Apple 地图只显示空白网格：Apple 已关闭相关服务器。iOS 4 和 5 上的地图（Google）以及 iPhone 5 上的地图仍可加载。",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp))
             }

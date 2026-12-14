@@ -53,12 +53,12 @@ internal fun SetupWizard(state: SetupState, canCancel: Boolean, onPrepare: () ->
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), Color.Transparent))))
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             if (canCancel) Row(Modifier.fillMaxWidth().padding(4.dp)) {
-                IconButton(onClick = { if (state.step == SetupStep.DONE) onFinish(false) else onCancel() }) { Icon(Icons.Filled.Close, "Close") }
+                IconButton(onClick = { if (state.step == SetupStep.DONE) onFinish(false) else onCancel() }) { Icon(Icons.Filled.Close, "关闭") }
             }
             AnimatedContent(state.step, Modifier.weight(1f), label = "setup-step") { step ->
                 when (step) {
                     SetupStep.WELCOME -> Welcome(onPrepare, onImport)
-                    SetupStep.DONE -> Done(state.created ?: "Your device", state.timings, onFinish, onSaveLogs, savingLogs)
+                    SetupStep.DONE -> Done(state.created ?: "你的设备", state.timings, onFinish, onSaveLogs, savingLogs)
                 }
             }
         }
@@ -74,21 +74,21 @@ private fun Welcome(onPrepare: () -> Unit, onImport: () -> Unit) {
         Spacer(Modifier.height(28.dp))
         Text("Chestnut", style = MaterialTheme.typography.headlineLarge)
         Spacer(Modifier.height(8.dp))
-        Text("Classic iPod touch and iPhone software, running on your phone.", style = MaterialTheme.typography.titleMedium,
+        Text("经典的 iPod touch 与 iPhone 系统，在你的手机上运行。", style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(36.dp))
-        Text("Chestnut sets up a device for you, right on this phone:", style = MaterialTheme.typography.bodyMedium)
+        Text("Chestnut 会直接在这台手机上为你准备一台设备：", style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(16.dp))
-        Need(LtIcons.Phone, "Choose a device and iOS version", "The iPod touch 2G on iOS 3.1.3 is the easiest place to start")
-        Need(LtIcons.Download, "Chestnut downloads it", "iOS comes from Apple, or the Internet Archive when Apple no longer has it")
-        Need(LtIcons.Layers, "And prepares it", "From a minute to half an hour, with 1.5 to 10 GB free")
+        Need(LtIcons.Phone, "选择设备与 iOS 版本", "从 iPod touch 2G 搭配 iOS 3.1.3 开始最简单")
+        Need(LtIcons.Download, "由 Chestnut 下载", "iOS 来自 Apple；Apple 不再提供时，则来自 Internet Archive")
+        Need(LtIcons.Layers, "随后完成准备", "从一分钟到半小时不等，需要 1.5 至 10 GB 可用空间")
         Spacer(Modifier.height(40.dp))
         Button(onClick = onPrepare, modifier = Modifier.align(Alignment.CenterHorizontally).height(52.dp).testTag("setup_start"), contentPadding = PaddingValues(horizontal = 32.dp)) {
-            Text("Get started", style = MaterialTheme.typography.titleMedium)
+            Text("开始使用", style = MaterialTheme.typography.titleMedium)
         }
         Spacer(Modifier.height(8.dp))
         TextButton(onClick = onImport, modifier = Modifier.align(Alignment.CenterHorizontally).testTag("setup_import")) {
-            Text("Import a device from another phone or computer")
+            Text("从其他手机或电脑导入设备")
         }
     }
 }
@@ -110,17 +110,17 @@ private fun Done(name: String, timings: String, onFinish: (Boolean) -> Unit, onS
     Column(Modifier.fillMaxSize().padding(horizontal = 28.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(Icons.Filled.CheckCircle, null, Modifier.size(72.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(24.dp))
-        Text("$name is ready", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text("$name 已就绪", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
-        Text("The first start takes longer while iOS sets itself up.", style = MaterialTheme.typography.bodyMedium,
+        Text("首次启动会稍慢，因为 iOS 需要先完成初始化。", style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         Spacer(Modifier.height(36.dp))
         Button(onClick = { onFinish(true) }, modifier = Modifier.height(52.dp).testTag("setup_launch"), contentPadding = PaddingValues(start = 24.dp, end = 32.dp)) {
-            Icon(LtIcons.Play, null, Modifier.size(20.dp)); Spacer(Modifier.width(10.dp)); Text("Start it now", style = MaterialTheme.typography.titleMedium)
+            Icon(LtIcons.Play, null, Modifier.size(20.dp)); Spacer(Modifier.width(10.dp)); Text("立即启动", style = MaterialTheme.typography.titleMedium)
         }
-        TextButton(onClick = { onFinish(false) }, modifier = Modifier.padding(top = 8.dp)) { Text("Not now") }
+        TextButton(onClick = { onFinish(false) }, modifier = Modifier.padding(top = 8.dp)) { Text("以后再说") }
         if (timings.isNotEmpty()) StageTimes(timings)
-        TextButton(onClick = onSaveLogs, enabled = !savingLogs, modifier = Modifier.testTag("save_logs")) { Text("Save logs") }
+        TextButton(onClick = onSaveLogs, enabled = !savingLogs, modifier = Modifier.testTag("save_logs")) { Text("保存日志") }
     }
 }
 
@@ -130,13 +130,13 @@ private fun StageTimes(timings: String) {
     var open by remember { mutableStateOf(false) }
     val rows = timings.lines().mapNotNull { line -> line.split('\t').takeIf { it.size == 2 }?.let { it[0] to it[1] } }
     TextButton(onClick = { open = !open }, modifier = Modifier.padding(top = 24.dp).testTag("setup_details")) {
-        Text(if (open) "Hide details" else "Details")
+        Text(if (open) "收起详情" else "详情")
     }
     if (open) Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        for ((stage, seconds) in rows + ("Total" to "%.1f".format(rows.sumOf { it.second.toDoubleOrNull() ?: 0.0 }))) {
+        for ((stage, seconds) in rows + ("总计" to "%.1f".format(rows.sumOf { it.second.toDoubleOrNull() ?: 0.0 }))) {
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                 Text(stage, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("$seconds s", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("$seconds 秒", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

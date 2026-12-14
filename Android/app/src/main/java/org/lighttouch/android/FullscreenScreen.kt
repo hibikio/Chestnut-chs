@@ -73,7 +73,7 @@ internal fun FullscreenScreen(host: GuestHost, guestSurface: @Composable (Modifi
                     .height(88.dp).widthIn(max = 420.dp).fillMaxWidth(), onInteract = { touched++ }) { confirmStop = true }
             }
             if (!visible) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).size(72.dp, 28.dp).clip(RoundedCornerShape(14.dp))
-                .clickable { visible = true }.testTag("show_controls").semantics { contentDescription = "Show controls" }, contentAlignment = Alignment.Center) {
+                .clickable { visible = true }.testTag("show_controls").semantics { contentDescription = "显示控制栏" }, contentAlignment = Alignment.Center) {
                 Box(Modifier.size(40.dp, 5.dp).background(Color.White.copy(alpha = 0.45f), RoundedCornerShape(3.dp)))
             }
         }
@@ -90,45 +90,45 @@ private fun ButtonBar(host: GuestHost, modifier: Modifier, onInteract: () -> Uni
     Row(modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
         // Volume on the left, like the device's left edge.
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            HardwareKey(LtIcons.VolumeDown, "Volume down", GuestButton.VOLUME_DOWN, host, enabled, onInteract, tag = "fs_volume_down")
+            HardwareKey(LtIcons.VolumeDown, "音量 −", GuestButton.VOLUME_DOWN, host, enabled, onInteract, tag = "fs_volume_down")
             Spacer(Modifier.width(8.dp))
-            HardwareKey(LtIcons.VolumeUp, "Volume up", GuestButton.VOLUME_UP, host, enabled, onInteract, tag = "fs_volume_up")
+            HardwareKey(LtIcons.VolumeUp, "音量 +", GuestButton.VOLUME_UP, host, enabled, onInteract, tag = "fs_volume_up")
         }
         HomeKey(host, enabled, onInteract)
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             if (host.settings.hitchButton) {
-                SmallKey(LtIcons.Timeline, "Inspect frames", { onInteract(); host.openHitch() }, host.shownStatus in listOf("running", "paused"), tag = "hitch_button")
+                SmallKey(LtIcons.Timeline, "检查帧", { onInteract(); host.openHitch() }, host.shownStatus in listOf("running", "paused"), tag = "hitch_button")
                 Spacer(Modifier.width(8.dp))
             }
             if (host.carrierButton) {
-                CarrierKey(host) { open -> SmallKey(LtIcons.Signal, "Carrier", { onInteract(); open() }, host.shownStatus in listOf("running", "paused"), tag = "fs_carrier") }
+                CarrierKey(host) { open -> SmallKey(LtIcons.Signal, "运营商", { onInteract(); open() }, host.shownStatus in listOf("running", "paused"), tag = "fs_carrier") }
                 Spacer(Modifier.width(8.dp))
             }
             if (host.settings.statesButton) {
                 var states by remember { mutableStateOf(false) }
-                SmallKey(LtIcons.Save, "States", { onInteract(); states = true }, host.selected != null, tag = "fs_states")
+                SmallKey(LtIcons.Save, "快照", { onInteract(); states = true }, host.selected != null, tag = "fs_states")
                 if (states) StatesSheet(host) { states = false }
                 Spacer(Modifier.width(8.dp))
             }
-            HardwareKey(LtIcons.Power, "Sleep/Wake", GuestButton.POWER, host, enabled, onInteract, tag = "power_button")
+            HardwareKey(LtIcons.Power, "睡眠/唤醒", GuestButton.POWER, host, enabled, onInteract, tag = "power_button")
             Spacer(Modifier.width(8.dp))
             Box {
-                SmallKey(Icons.Filled.MoreVert, "More", { onInteract(); menu = true }, true, tag = "fullscreen_menu")
+                SmallKey(Icons.Filled.MoreVert, "更多", { onInteract(); menu = true }, true, tag = "fullscreen_menu")
                 DropdownMenu(menu, { menu = false }) {
-                    DropdownMenuItem(text = { Text("Exit full screen") }, leadingIcon = { Icon(LtIcons.FullscreenExit, null) },
+                    DropdownMenuItem(text = { Text("退出全屏") }, leadingIcon = { Icon(LtIcons.FullscreenExit, null) },
                         onClick = { menu = false; host.navigate(Screen.HOME) }, modifier = Modifier.testTag("exit_fullscreen"))
-                    DropdownMenuItem(text = { Text(if (host.paused) "Resume" else "Pause") }, leadingIcon = { Icon(if (host.paused) LtIcons.Play else LtIcons.Pause, null) },
+                    DropdownMenuItem(text = { Text(if (host.paused) "继续" else "暂停") }, leadingIcon = { Icon(if (host.paused) LtIcons.Play else LtIcons.Pause, null) },
                         onClick = { menu = false; host.setPaused(!host.paused) }, enabled = host.shownStatus in listOf("running", "paused"))
-                    DropdownMenuItem(text = { Text("Screenshot") }, leadingIcon = { Icon(LtIcons.Camera, null) },
+                    DropdownMenuItem(text = { Text("截图") }, leadingIcon = { Icon(LtIcons.Camera, null) },
                         onClick = { menu = false; host.screenshot() }, enabled = host.shownStatus in listOf("running", "paused"))
-                    DropdownMenuItem(text = { Text("Inspect frames") }, leadingIcon = { Icon(LtIcons.Timeline, null) },
+                    DropdownMenuItem(text = { Text("检查帧") }, leadingIcon = { Icon(LtIcons.Timeline, null) },
                         onClick = { menu = false; host.openHitch() }, enabled = host.shownStatus in listOf("running", "paused"))
-                    DropdownMenuItem(text = { Text("Performance overlay: ${host.settings.overlay.label}") }, leadingIcon = { Icon(LtIcons.Speed, null) },
+                    DropdownMenuItem(text = { Text("性能浮层：${host.settings.overlay.label}") }, leadingIcon = { Icon(LtIcons.Speed, null) },
                         onClick = { host.settings.overlay = OverlayLevel.entries[(host.settings.overlay.ordinal + 1) % OverlayLevel.entries.size] })
-                    DropdownMenuItem(text = { Text("Settings") }, leadingIcon = { Icon(Icons.Filled.Settings, null) },
+                    DropdownMenuItem(text = { Text("设置") }, leadingIcon = { Icon(Icons.Filled.Settings, null) },
                         onClick = { menu = false; host.navigate(Screen.SETTINGS) })
                     HorizontalDivider()
-                    DropdownMenuItem(text = { Text(if (host.shownStatus == "stopping") "Force stop" else "Stop", color = LtColors.Danger) }, leadingIcon = { Icon(LtIcons.Stop, null, tint = LtColors.Danger) },
+                    DropdownMenuItem(text = { Text(if (host.shownStatus == "stopping") "强制停止" else "停止", color = LtColors.Danger) }, leadingIcon = { Icon(LtIcons.Stop, null, tint = LtColors.Danger) },
                         onClick = { menu = false; onStop() }, enabled = host.sessionOwned)
                 }
             }

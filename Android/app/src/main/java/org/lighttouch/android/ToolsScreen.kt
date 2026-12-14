@@ -63,7 +63,7 @@ import java.util.concurrent.atomic.AtomicLong
  * through the app-service helper (lt_appservice), as the Legacy Store's does.
  */
 
-enum class ToolsTab(val title: String) { IMPORT("Import"), FILES("Files"), APPS("Apps"), INFO("Info"), LOGS("Logs"), SSH("SSH") }
+enum class ToolsTab(val title: String) { IMPORT("导入"), FILES("文件"), APPS("应用"), INFO("信息"), LOGS("日志"), SSH("SSH") }
 
 /** A long-running helper (serve, syslog-follow, forward): JSON lines out, requests in, ended by closing its input. */
 internal class HelperProcess(context: Context, args: List<String>, private val onLine: (JSONObject) -> Unit, private val onExit: (String?) -> Unit) {
@@ -105,7 +105,7 @@ data class GuestFile(val name: String, val size: Long, val directory: Boolean)
 
 /** Where the Files tab is: media, root, or an app's documents (its bundle ID and name). */
 data class FilesLocation(val kind: String, val bundleId: String = "", val name: String = "") {
-    val label get() = when (kind) { "root" -> "Whole file system"; "app" -> "$name documents"; else -> "Media" }
+    val label get() = when (kind) { "root" -> "整个文件系统"; "app" -> "$name 文稿"; else -> "媒体" }
     val home get() = if (kind == "app") "/Documents" else "/"
 }
 
@@ -259,7 +259,7 @@ internal class DeviceToolsModel(private val context: Context, private val socket
         }, { error -> main.post {
             session = null
             val pending = synchronized(waiting) { waiting.values.toList().also { waiting.clear() } }
-            val failure = JSONObject().put("error", error ?: "The device's file service stopped.")
+            val failure = JSONObject().put("error", error ?: "设备的文件服务已停止。")
             for (callback in pending) callback(failure)
         } }).also { session = it }
         val id = nextId.incrementAndGet()
@@ -295,18 +295,18 @@ internal class DeviceToolsModel(private val context: Context, private val socket
         }
     }
 
-    fun makeFolder(name: String) = operation("Making the folder", "mkdir", { put("path", join(name.trim())) })
-    fun rename(from: String, to: String) = operation("Renaming", "rename", { put("from", join(from)); put("to", join(to.trim())) })
-    fun delete(names: List<String>) = operation("Deleting", "delete", { put("paths", JSONArray(names.map(::join))) })
+    fun makeFolder(name: String) = operation("正在新建文件夹", "mkdir", { put("path", join(name.trim())) })
+    fun rename(from: String, to: String) = operation("正在重命名", "rename", { put("from", join(from)); put("to", join(to.trim())) })
+    fun delete(names: List<String>) = operation("正在删除", "delete", { put("paths", JSONArray(names.map(::join))) })
     fun cancelTransfer() { session?.send(JSONObject().put("op", "cancel")) }
 
     /** Local copies (of picked documents) into the folder shown; removed afterwards. */
-    fun upload(copies: List<File>, cleanup: () -> Unit) = operation("Copying to the device", "upload",
+    fun upload(copies: List<File>, cleanup: () -> Unit) = operation("正在复制到设备", "upload",
         { put("paths", JSONArray(copies.map { it.absolutePath })); put("into", path) },
-        { "Copied ${copies.size} item${if (copies.size == 1) "" else "s"} to the device" }, cleanup)
+        { "已将 ${copies.size} 个项目复制到设备" }, cleanup)
 
     /** Entries of the folder shown into a local folder; `deliver` gets the files written (to hand to the picked folder). */
-    fun download(names: List<String>, into: File, deliver: (List<File>) -> Unit) = operation("Saving to this phone", "download",
+    fun download(names: List<String>, into: File, deliver: (List<File>) -> Unit) = operation("正在保存到这台手机", "download",
         { put("paths", JSONArray(names.map(::join))); put("into", into.absolutePath) },
         { reply -> val written = reply.optJSONObject("result")?.optJSONArray("written") ?: JSONArray()
             deliver((0 until written.length()).map { File(written.getString(it)) }); null })
@@ -386,9 +386,9 @@ internal fun ToolsScreen(device: DeviceSummary, model: DeviceToolsModel, store: 
     Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }.testTag("tools"), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onClose, modifier = Modifier.testTag("tools_back")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                IconButton(onClick = onClose, modifier = Modifier.testTag("tools_back")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") }
                 Column(Modifier.weight(1f)) {
-                    Text("Tools", style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                    Text("工具", style = MaterialTheme.typography.titleLarge, maxLines = 1)
                     Text(device.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -458,32 +458,32 @@ private fun ImportTab(device: DeviceSummary, model: DeviceToolsModel, importer: 
                     }
                 }
                 Spacer(Modifier.height(14.dp))
-                Text("Add music, videos and photos", style = MaterialTheme.typography.titleSmall)
+                Text("添加音乐、视频和照片", style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(10.dp))
                 when {
                     refusal != null -> Text(refusal, style = MaterialTheme.typography.bodySmall, color = LtColors.Warning, textAlign = TextAlign.Center)
-                    !model.running -> Text("Start the device to import.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    !model.running -> Text("启动设备后才能导入。", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     else -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        Button(onClick = actions::importFiles, modifier = Modifier.testTag("import_files")) { Text("Choose files…") }
-                        TextButton(onClick = actions::importFolder, modifier = Modifier.testTag("import_folder")) { Text("Choose a folder…") }
+                        Button(onClick = actions::importFiles, modifier = Modifier.testTag("import_files")) { Text("选择文件…") }
+                        TextButton(onClick = actions::importFolder, modifier = Modifier.testTag("import_folder")) { Text("选择文件夹…") }
                     }
                 }
             }
         }
         if (snapshot.items.isEmpty() && snapshot.skipped == 0) {
             item {
-                Text("Songs go to Music, movies to Videos and pictures to Photos. Files iOS can't play are converted first; importing the same file again doesn't add it twice.",
+                Text("歌曲会进入「音乐」，影片进入「视频」，图片进入「照片」。iOS 无法播放的文件会先转换；再次导入同一文件不会重复添加。",
                     Modifier.padding(top = 14.dp, start = 4.dp, end = 4.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
         } else {
             item {
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     val total = snapshot.items.size
-                    Text(if (snapshot.active) "Importing · ${snapshot.finished} of $total done" else "$total item${if (total == 1) "" else "s"}",
+                    Text(if (snapshot.active) "正在导入 · 已完成 ${snapshot.finished} / $total" else "共 $total 项",
                         Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = colors.primary)
-                    if (snapshot.items.any { !it.active }) TextButton(onClick = { importer.queue(device).clearFinished() }) { Text("Clear finished") }
+                    if (snapshot.items.any { !it.active }) TextButton(onClick = { importer.queue(device).clearFinished() }) { Text("清除已完成") }
                 }
-                if (snapshot.skipped > 0) Text("${snapshot.skipped} file${if (snapshot.skipped == 1) "" else "s"} skipped: not music, videos or photos.",
+                if (snapshot.skipped > 0) Text("已跳过 ${snapshot.skipped} 个文件：不是音乐、视频或照片。",
                     Modifier.padding(start = 4.dp, bottom = 4.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
             items(snapshot.items, key = { it.id }) { item -> ImportRow(item, importer.queue(device)) }
@@ -517,8 +517,8 @@ private fun ImportRow(item: ImportItem, queue: MediaQueue) {
             }
         }
         when {
-            item.cancellable -> IconButton(onClick = { queue.cancel(item.id) }) { Icon(Icons.Filled.Close, "Cancel") }
-            item.state == ImportState.FAILED && !item.finalFailure -> TextButton(onClick = { queue.retry(item.id) }) { Text("Retry") }
+            item.cancellable -> IconButton(onClick = { queue.cancel(item.id) }) { Icon(Icons.Filled.Close, "取消") }
+            item.state == ImportState.FAILED && !item.finalFailure -> TextButton(onClick = { queue.retry(item.id) }) { Text("重试") }
             item.state == ImportState.DONE -> Icon(Icons.Filled.Check, null, Modifier.padding(12.dp).size(20.dp), tint = colors.primary)
         }
     }
@@ -529,7 +529,7 @@ private fun ImportRow(item: ImportItem, queue: MediaQueue) {
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun FilesTab(model: DeviceToolsModel, store: StoreModel, actions: ToolsActions) {
-    if (!model.running) { StoppedHint("Start the device to browse its files."); return }
+    if (!model.running) { StoppedHint("启动设备后才能浏览其文件。"); return }
     LaunchedEffect(model.running) { if (model.entries == null) model.openLocation(model.location) }
     val colors = MaterialTheme.colorScheme
     var newFolder by remember { mutableStateOf<String?>(null) }
@@ -544,26 +544,26 @@ private fun FilesTab(model: DeviceToolsModel, store: StoreModel, actions: ToolsA
                     trailingIcon = { Icon(Icons.Filled.ArrowDropDown, null, Modifier.size(18.dp)) },
                     modifier = Modifier.padding(start = 8.dp).testTag("files_location"))
                 DropdownMenu(menu, { menu = false }) {
-                    DropdownMenuItem(text = { Text("Media") }, leadingIcon = { Icon(LtIcons.Folder, null) }, onClick = { menu = false; model.openLocation(FilesLocation("media")) })
-                    if (model.jailbroken == true) DropdownMenuItem(text = { Text("Whole file system") }, leadingIcon = { Icon(LtIcons.Chip, null) },
+                    DropdownMenuItem(text = { Text("媒体") }, leadingIcon = { Icon(LtIcons.Folder, null) }, onClick = { menu = false; model.openLocation(FilesLocation("media")) })
+                    if (model.jailbroken == true) DropdownMenuItem(text = { Text("整个文件系统") }, leadingIcon = { Icon(LtIcons.Chip, null) },
                         onClick = { menu = false; model.openLocation(FilesLocation("root")) })
                     store.installedList.list?.takeIf { it.isNotEmpty() }?.let { list ->
                         HorizontalDivider()
-                        for (app in list) DropdownMenuItem(text = { Text("${app.title} documents") }, leadingIcon = { Icon(LtIcons.Puzzle, null) },
+                        for (app in list) DropdownMenuItem(text = { Text("${app.title} 文稿") }, leadingIcon = { Icon(LtIcons.Puzzle, null) },
                             onClick = { menu = false; model.openLocation(FilesLocation("app", app.bundleId, app.title)) })
                     }
                 }
             }
-            IconButton(onClick = { model.up() }, enabled = model.canGoUp && !busy) { Icon(LtIcons.ArrowUp, "Up a folder") }
-            IconButton(onClick = { model.refresh() }, enabled = !busy) { Icon(Icons.Filled.Refresh, "Refresh") }
-            IconButton(onClick = { newFolder = "New folder" }, enabled = !busy) { Icon(LtIcons.NewFolder, "New folder") }
-            IconButton(onClick = actions::uploadFiles, enabled = !busy, modifier = Modifier.testTag("files_upload")) { Icon(LtIcons.Upload, "Copy files here") }
+            IconButton(onClick = { model.up() }, enabled = model.canGoUp && !busy) { Icon(LtIcons.ArrowUp, "返回上一级") }
+            IconButton(onClick = { model.refresh() }, enabled = !busy) { Icon(Icons.Filled.Refresh, "刷新") }
+            IconButton(onClick = { newFolder = "新建文件夹" }, enabled = !busy) { Icon(LtIcons.NewFolder, "新建文件夹") }
+            IconButton(onClick = actions::uploadFiles, enabled = !busy, modifier = Modifier.testTag("files_upload")) { Icon(LtIcons.Upload, "从这台手机复制文件到这里") }
         }
         Text(model.path, Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         model.transfer?.let { (label, progress) ->
             Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (progress.second > 0) "$label · ${formatBytes(progress.first)} of ${formatBytes(progress.second)}" else label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = { model.cancelTransfer() }) { Text("Cancel") }
+                Text(if (progress.second > 0) "$label · ${formatBytes(progress.first)} / ${formatBytes(progress.second)}" else label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { model.cancelTransfer() }) { Text("取消") }
             }
             if (progress.second > 0) LinearProgressIndicator({ progress.first.toFloat() / progress.second }, Modifier.fillMaxWidth().padding(horizontal = 12.dp))
             else LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 12.dp))
@@ -574,7 +574,7 @@ private fun FilesTab(model: DeviceToolsModel, store: StoreModel, actions: ToolsA
         }
         val entries = model.entries
         if (entries == null) { if (model.filesLoading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp)); return@Column }
-        if (entries.isEmpty()) Text("This folder is empty.", Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        if (entries.isEmpty()) Text("此文件夹为空。", Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         // A tap opens a folder or selects a file; a long press starts picking several (taps then add and remove). Each
         // row's menu acts on it, or on the whole selection it's part of. Nothing above the list moves as the selection
         // changes.
@@ -598,14 +598,14 @@ private fun FilesTab(model: DeviceToolsModel, store: StoreModel, actions: ToolsA
                     val targets = if (selected && model.selected.size > 1) model.selected.toList() else listOf(entry.name)
                     var menu by remember { mutableStateOf(false) }
                     Box {
-                        IconButton(onClick = { menu = true }, enabled = !busy, modifier = Modifier.testTag("files_entry_more")) { Icon(Icons.Filled.MoreVert, "Actions") }
+                        IconButton(onClick = { menu = true }, enabled = !busy, modifier = Modifier.testTag("files_entry_more")) { Icon(Icons.Filled.MoreVert, "操作") }
                         DropdownMenu(menu, { menu = false }) {
                             val several = targets.size > 1
-                            DropdownMenuItem(text = { Text(if (several) "Save ${targets.size} to this phone…" else "Save to this phone…") },
+                            DropdownMenuItem(text = { Text(if (several) "把 ${targets.size} 个项目保存到这台手机…" else "保存到这台手机…") },
                                 leadingIcon = { Icon(LtIcons.Download, null) }, onClick = { menu = false; actions.saveFiles(targets) })
-                            if (!several) DropdownMenuItem(text = { Text("Rename…") }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
+                            if (!several) DropdownMenuItem(text = { Text("重命名…") }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
                                 onClick = { menu = false; renaming = entry.name })
-                            DropdownMenuItem(text = { Text(if (several) "Delete ${targets.size}…" else "Delete…") }, leadingIcon = { Icon(Icons.Filled.Delete, null) },
+                            DropdownMenuItem(text = { Text(if (several) "删除 ${targets.size} 个项目…" else "删除…") }, leadingIcon = { Icon(Icons.Filled.Delete, null) },
                                 onClick = { menu = false; confirmDelete = targets })
                         }
                     }
@@ -615,16 +615,16 @@ private fun FilesTab(model: DeviceToolsModel, store: StoreModel, actions: ToolsA
     }
     confirmDelete?.let { names ->
         AlertDialog(onDismissRequest = { confirmDelete = null }, icon = { Icon(Icons.Filled.Delete, null) },
-            title = { Text(if (names.size == 1) "Delete ${names[0]}?" else "Delete ${names.size} items?", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) },
-            text = { Text("Folders are deleted with everything in them. This can't be undone.") },
-            confirmButton = { Button(onClick = { model.delete(names); model.selected.clear(); confirmDelete = null }, colors = ButtonDefaults.buttonColors(containerColor = colors.error)) { Text("Delete") } },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Keep") } })
+            title = { Text(if (names.size == 1) "删除 ${names[0]}？" else "删除 ${names.size} 个项目？", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) },
+            text = { Text("文件夹会连同其中的所有内容一起删除。此操作无法撤销。") },
+            confirmButton = { Button(onClick = { model.delete(names); model.selected.clear(); confirmDelete = null }, colors = ButtonDefaults.buttonColors(containerColor = colors.error)) { Text("删除") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("保留") } })
     }
     newFolder?.let { name ->
-        NameDialog("New folder", name, "Make", { newFolder = null }) { model.makeFolder(it); newFolder = null }
+        NameDialog("新建文件夹", name, "创建", { newFolder = null }) { model.makeFolder(it); newFolder = null }
     }
     renaming?.let { old ->
-        NameDialog("Rename", old, "Rename", { renaming = null }) { if (it != old) model.rename(old, it); renaming = null }
+        NameDialog("重命名", old, "重命名", { renaming = null }) { if (it != old) model.rename(old, it); renaming = null }
     }
 }
 
@@ -639,7 +639,7 @@ private fun NameDialog(title: String, initial: String, confirm: String, onDismis
     AlertDialog(onDismissRequest = onDismiss, title = { Text(title, style = MaterialTheme.typography.titleMedium) },
         text = { OutlinedTextField(text, { text = it }, singleLine = true) },
         confirmButton = { Button(onClick = { onConfirm(text) }, enabled = valid) { Text(confirm) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } })
 }
 
 // ---- Apps.
@@ -649,7 +649,7 @@ private fun NameDialog(title: String, initial: String, confirm: String, onDismis
 private fun AppsTab(model: DeviceToolsModel, store: StoreModel, actions: ToolsActions) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize()) {
-        if (!model.running) { StoppedHint("Start the device to see its apps."); return@Column }
+        if (!model.running) { StoppedHint("启动设备后才能查看其应用。"); return@Column }
         LaunchedEffect(model.running) { store.installedList.refresh() }
         // The list follows installs and removals, which the Legacy Store's own list (user apps) sees.
         val userIds = store.installedList.list?.map { it.bundleId }
@@ -659,8 +659,8 @@ private fun AppsTab(model: DeviceToolsModel, store: StoreModel, actions: ToolsAc
         val result = model.deviceApps
         if (result == null) { LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp)); return@Column }
         val list = result.getOrElse { e ->
-            Text(e.message ?: "The device didn't list its apps.", Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = colors.error)
-            TextButton(onClick = { model.loadApps(force = true) }, Modifier.padding(start = 8.dp)) { Text("Try again") }
+            Text(e.message ?: "设备没有列出它的应用。", Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = colors.error)
+            TextButton(onClick = { model.loadApps(force = true) }, Modifier.padding(start = 8.dp)) { Text("重试") }
             return@Column
         }
         var removing by remember { mutableStateOf<DeviceApp?>(null) }
@@ -672,18 +672,18 @@ private fun AppsTab(model: DeviceToolsModel, store: StoreModel, actions: ToolsAc
             modifier = Modifier.weight(1f)) {
             LazyColumn(Modifier.fillMaxSize().testTag("apps_list"), contentPadding = PaddingValues(horizontal = 8.dp)) {
                 val (system, user) = list.partition { it.system }
-                if (user.isNotEmpty()) item { AppsHeader("Installed") }
+                if (user.isNotEmpty()) item { AppsHeader("已安装") }
                 items(user, key = { it.bundleId }) { app -> AppRow(app, model, store, actions) { removing = app } }
-                if (system.isNotEmpty()) item { AppsHeader("Part of iOS") }
+                if (system.isNotEmpty()) item { AppsHeader("iOS 内置") }
                 items(system, key = { "system:" + it.bundleId }) { app -> AppRow(app, model, store, actions) {} }
             }
         }
         removing?.let { app ->
             AlertDialog(onDismissRequest = { removing = null }, icon = { Icon(Icons.Filled.Delete, null) },
-                title = { Text("Remove ${app.name}?", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) },
-                text = { Text("The app and its data are deleted from the device. You can install it again from the Legacy Store.") },
-                confirmButton = { Button(onClick = { store.remove(app.bundleId); removing = null }, colors = ButtonDefaults.buttonColors(containerColor = colors.error)) { Text("Remove") } },
-                dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancel") } })
+                title = { Text("移除 ${app.name}？", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) },
+                text = { Text("该应用及其数据会从设备上删除。你可以从经典商店重新安装。") },
+                confirmButton = { Button(onClick = { store.remove(app.bundleId); removing = null }, colors = ButtonDefaults.buttonColors(containerColor = colors.error)) { Text("移除") } },
+                dismissButton = { TextButton(onClick = { removing = null }) { Text("取消") } })
         }
     }
 }
@@ -707,7 +707,7 @@ private fun AppRow(app: DeviceApp, model: DeviceToolsModel, store: StoreModel, a
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(app.name, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                listOfNotNull(app.version, "system".takeIf { app.system }).forEach {
+                listOfNotNull(app.version, "系统".takeIf { app.system }).forEach {
                     Text(it, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1)
                 }
             }
@@ -715,15 +715,15 @@ private fun AppRow(app: DeviceApp, model: DeviceToolsModel, store: StoreModel, a
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (store.removing == app.bundleId || model.opening == app.bundleId) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-        else TextButton(onClick = { actions.openApp(app.bundleId) }, enabled = model.opening == null) { Text("Open") }
+        else TextButton(onClick = { actions.openApp(app.bundleId) }, enabled = model.opening == null) { Text("打开") }
         if (!app.system) {
             var menu by remember { mutableStateOf(false) }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "更多") }
                 DropdownMenu(menu, { menu = false }) {
-                    DropdownMenuItem(text = { Text("Show its documents") }, leadingIcon = { Icon(LtIcons.Folder, null) },
+                    DropdownMenuItem(text = { Text("显示其文稿") }, leadingIcon = { Icon(LtIcons.Folder, null) },
                         onClick = { menu = false; model.openLocation(FilesLocation("app", app.bundleId, app.name)); model.tab = ToolsTab.FILES })
-                    DropdownMenuItem(text = { Text("Remove…") }, leadingIcon = { Icon(Icons.Filled.Delete, null) }, enabled = store.removing == null,
+                    DropdownMenuItem(text = { Text("移除…") }, leadingIcon = { Icon(Icons.Filled.Delete, null) }, enabled = store.removing == null,
                         onClick = { menu = false; onRemove() })
                 }
             }
@@ -747,22 +747,22 @@ private fun LogsTab(model: DeviceToolsModel, actions: ToolsActions) {
         val shown = lines.filter { filter.isBlank() || it.contains(filter.trim(), ignoreCase = true) }
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             if (searching) {
-                SearchField(filter, { filter = it }, if (kernel) "Search the kernel log" else "Search the device log", Modifier.weight(1f)) {
+                SearchField(filter, { filter = it }, if (kernel) "搜索内核日志" else "搜索设备日志", Modifier.weight(1f)) {
                     searching = false; filter = ""
                 }
             } else {
                 SingleChoiceSegmentedButtonRow {
-                    SegmentedButton(!kernel, { model.logKernel = false }, SegmentedButtonDefaults.itemShape(0, 2), icon = {}) { Text("Device", maxLines = 1) }
-                    SegmentedButton(kernel, { model.logKernel = true }, SegmentedButtonDefaults.itemShape(1, 2), icon = {}) { Text("Kernel", maxLines = 1) }
+                    SegmentedButton(!kernel, { model.logKernel = false }, SegmentedButtonDefaults.itemShape(0, 2), icon = {}) { Text("设备", maxLines = 1) }
+                    SegmentedButton(kernel, { model.logKernel = true }, SegmentedButtonDefaults.itemShape(1, 2), icon = {}) { Text("内核", maxLines = 1) }
                 }
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = { searching = true }, Modifier.testTag("logs_search")) { Icon(Icons.Filled.Search, "Search the log") }
+                IconButton(onClick = { searching = true }, Modifier.testTag("logs_search")) { Icon(Icons.Filled.Search, "搜索日志") }
             }
-            if (!kernel) IconButton(onClick = { model.log.clear() }) { Icon(Icons.Filled.Delete, "Clear") }
-            IconButton(onClick = { actions.saveLog(lines.joinToString("\n"), kernel) }) { Icon(LtIcons.Download, "Save the log") }
+            if (!kernel) IconButton(onClick = { model.log.clear() }) { Icon(Icons.Filled.Delete, "清除") }
+            IconButton(onClick = { actions.saveLog(lines.joinToString("\n"), kernel) }) { Icon(LtIcons.Download, "保存日志") }
         }
         if (!kernel) model.logError?.let { Text(it, Modifier.padding(bottom = 4.dp), style = MaterialTheme.typography.bodySmall, color = colors.error) }
-        if (!kernel && !model.running && model.log.isEmpty()) { StoppedHint("Start the device to follow its log."); return@Column }
+        if (!kernel && !model.running && model.log.isEmpty()) { StoppedHint("启动设备后才能跟踪其日志。"); return@Column }
         val state = rememberLazyListState()
         LaunchedEffect(shown.size) { if (shown.isNotEmpty()) state.scrollToItem(shown.size - 1) }
         SelectionContainer(Modifier.weight(1f).padding(bottom = 8.dp)) {
@@ -770,9 +770,9 @@ private fun LogsTab(model: DeviceToolsModel, actions: ToolsActions) {
                 state = state, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
                 if (shown.isEmpty()) item {
                     Text(when {
-                        filter.isNotBlank() -> "Nothing in the log matches \u201c${filter.trim()}\u201d."
-                        kernel -> "No kernel log yet. It's written while the device runs."
-                        else -> "Waiting for the device to log something…"
+                        filter.isNotBlank() -> "日志中没有匹配 \u201c${filter.trim()}\u201d 的内容。"
+                        kernel -> "还没有内核日志。设备运行期间才会写入。"
+                        else -> "正在等待设备写入日志…"
                     }, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
                 items(shown) { line -> Text(line, fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 13.sp) }
@@ -799,7 +799,7 @@ private fun SearchField(text: String, onChange: (String) -> Unit, hint: String, 
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(colors.primary),
                 keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search))
         }
-        IconButton(onClick = onClose, Modifier.testTag("logs_search_close")) { Icon(Icons.Filled.Close, "Close the search", Modifier.size(20.dp)) }
+        IconButton(onClick = onClose, Modifier.testTag("logs_search_close")) { Icon(Icons.Filled.Close, "关闭搜索", Modifier.size(20.dp)) }
     }
 }
 
@@ -808,38 +808,38 @@ private fun SearchField(text: String, onChange: (String) -> Unit, hint: String, 
 @Composable
 private fun SshTab(model: DeviceToolsModel) {
     val colors = MaterialTheme.colorScheme
-    if (!model.running) { StoppedHint("Start the device to reach it over SSH."); return }
+    if (!model.running) { StoppedHint("启动设备后才能通过 SSH 连接。"); return }
     var port by remember { mutableStateOf("2222") }
     val clipboard = LocalClipboardManager.current
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(colors.surfaceContainer).padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Forward SSH", style = MaterialTheme.typography.bodyLarge)
-                    Text("A port on this phone to the device's port 22, over the USB cable", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    Text("转发 SSH", style = MaterialTheme.typography.bodyLarge)
+                    Text("通过 USB 线把这台手机上的端口转发到设备的 22 端口", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
                 Switch(model.forwardPort != null, { on ->
-                    if (on) port.toIntOrNull()?.takeIf { it in 1024..65535 }?.let(model::startForward) ?: run { model.forwardError = "Pick a port from 1024 to 65535." }
+                    if (on) port.toIntOrNull()?.takeIf { it in 1024..65535 }?.let(model::startForward) ?: run { model.forwardError = "请选择 1024 到 65535 之间的端口。" }
                     else model.stopForward()
                 }, Modifier.testTag("ssh_switch"))
             }
-            OutlinedTextField(port, { port = it.filter(Char::isDigit).take(5) }, Modifier.padding(top = 8.dp).width(140.dp), label = { Text("Port") },
+            OutlinedTextField(port, { port = it.filter(Char::isDigit).take(5) }, Modifier.padding(top = 8.dp).width(140.dp), label = { Text("端口") },
                 singleLine = true, enabled = model.forwardPort == null, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
         }
         model.forwardError?.let { Text(it, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = colors.error) }
         model.forwardPort?.let { p ->
-            Text("Listening on 127.0.0.1:$p" + when (model.forwardConnections) { 0 -> ""; 1 -> " · 1 connection"; else -> " · ${model.forwardConnections} connections" },
+            Text("正在监听 127.0.0.1:$p" + when (model.forwardConnections) { 0 -> ""; 1 -> " · 1 个连接"; else -> " · ${model.forwardConnections} 个连接" },
                 Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium, color = colors.primary)
             val command = "ssh root@127.0.0.1 -p $p"
             Row(Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(colors.surfaceContainerLowest).padding(start = 12.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(command, Modifier.weight(1f), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
-                IconButton(onClick = { clipboard.setText(AnnotatedString(command)) }) { Icon(LtIcons.Copy, "Copy") }
+                IconButton(onClick = { clipboard.setText(AnnotatedString(command)) }) { Icon(LtIcons.Copy, "复制") }
             }
-            Text("Use it from a terminal app on this phone. Log in with the device's password (alpine unless you've changed it). Key logins aren't passed on.",
+            Text("在这台手机的终端应用中使用。用设备的密码登录（如果没有改过，密码为 alpine）。密钥登录不会被转发。",
                 Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
-        Text("The device needs an SSH server: open Cydia on it, search for OpenSSH and install it.",
+        Text("设备需要安装 SSH 服务器：在设备上打开 Cydia，搜索 OpenSSH 并安装。",
             Modifier.padding(top = 16.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
     }
 }

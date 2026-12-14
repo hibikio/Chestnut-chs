@@ -116,7 +116,7 @@ class InstallQueueTest {
         h.queue.cancel(h.queue.snapshot().first { it.key == "b" }.id)
         assertEquals(listOf("a"), h.queue.snapshot().map { it.key })
         h.queue.cancel(h.queue.snapshot().first().id)          // a is downloading: flagged, then dropped when its step ends
-        assertEquals("Cancelling", h.queue.snapshot().first().phase)
+        assertEquals("正在取消", h.queue.snapshot().first().phase)
         h.run("store-download")
         assertTrue(h.queue.snapshot().isEmpty())
         assertEquals(1, h.idle)

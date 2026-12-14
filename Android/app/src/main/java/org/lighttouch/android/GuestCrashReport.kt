@@ -50,8 +50,8 @@ internal object GuestCrashReport {
                 append("Application Specific Information:\n")
                 specific.forEach { append(it.trim()).append('\n') }
             }
-            if (image != null) append("\nFaulted in: ").append(image).append(imagePath?.let { "  ($it)" } ?: "").append('\n')
-            if (caller != null) append("Called from: ").append(caller).append(callerPath?.let { "  ($it)" } ?: "").append('\n')
+            if (image != null) append("\n出错于：").append(image).append(imagePath?.let { "  ($it)" } ?: "").append('\n')
+            if (caller != null) append("调用自：").append(caller).append(callerPath?.let { "  ($it)" } ?: "").append('\n')
             val exceptionTrace = block(lines, "Last Exception Backtrace:", TRACE_FRAMES)
             if (exceptionTrace.isNotEmpty()) {
                 append("\nLast Exception Backtrace:\n")
@@ -144,30 +144,29 @@ internal object GuestCrashReport {
         val symbol = Regex("""Symbol not found:\s*(\S+)""").find(message)?.groupValues?.get(1)
         val expected = Regex("""Expected in:\s*(\S+)""").find(message)?.groupValues?.get(1)
         if (symbol != null) {
-            return "The app needs $symbol, which ${expected ?: "this iOS"} doesn't have. It was built for a newer iOS " +
-                "than ${if (guest.isEmpty()) "this one" else "iOS $guest"}."
+            return "App 需要 $symbol，但 ${expected ?: "this iOS"} 未包含它。它构建时面向的 iOS 比 " +
+                "${if (guest.isEmpty()) "this one" else "iOS $guest"} 更新。"
         }
         val library = Regex("""Library not loaded:\s*(\S+)""").find(message)?.groupValues?.get(1)
-        if (library != null) return "The app needs $library, which this iOS doesn't include."
+        if (library != null) return "App 需要 $library，但此 iOS 未包含它。"
         if (termination.contains("CODESIGN", ignoreCase = true) || message.contains("code signature", ignoreCase = true)) {
-            return "iOS rejected the app's code signature and closed it. This is not an emulation problem."
+            return "iOS 拒绝了 App 的代码签名并关闭了它。这不是模拟器的问题。"
         }
         if (codes.contains("0x8badf00d", ignoreCase = true) || message.contains("0x8badf00d")) {
-            return "iOS closed the app because it took too long to start. The emulator was too slow; the app itself is probably fine."
+            return "iOS 关闭了这个 App，因为它的启动时间过长。模拟器太慢了；App 本身大概没有问题。"
         }
         val nullPointer = codes.contains("at 0x0") || codes.contains("at 0x00000000") || codes.contains("KERN_INVALID_ADDRESS") ||
             codes.contains("KERN_PROTECTION_FAILURE")
         val system = systemSide(process, image, path, caller, callerPath)
         return when {
-            image == null -> "The crash report doesn't say where the app crashed."
+            image == null -> "崩溃报告没有说明 App 在哪里崩溃。"
             nullPointer && image != null && stub(image) && caller != null ->
-                "The app crashed in $image, called from $caller, using something that didn't exist. On a real " +
-                    "device that is a bug in the app; here it can also mean the emulated iOS didn't provide " +
-                    "something the app expected. The system log below may say which."
-            system -> "The app crashed inside ${caller ?: image}, part of iOS. The emulation is the likely cause, not " +
-                "the app."
-            else -> "The app crashed in its own code (${caller ?: image}). The emulation can still be the cause if the app " +
-                "relied on something Chestnut doesn't support yet."
+                "App 在 $image 中崩溃，调用来自 $caller，并且用到了某个并不存在的东西。在真机上" +
+                    "这是 App 的 bug；在这里也可能意味着模拟的 iOS 没有提供 App 期望的东西。" +
+                    "下面的系统日志可能会说明是哪一种。"
+            system -> "App 在 ${caller ?: image}（属于 iOS）内部崩溃。原因很可能是模拟器，而不是 App。"
+            else -> "App 在自己的代码（${caller ?: image}）中崩溃。如果 App 依赖了 Chestnut 尚不支持的功能，" +
+                "模拟器仍然可能是原因。"
         }
     }
 

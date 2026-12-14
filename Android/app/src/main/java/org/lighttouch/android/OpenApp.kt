@@ -35,21 +35,21 @@ internal class OpenApp(
         val deadline = now() + ADMISSION_MS
         var id: Long
         while (true) {
-            if (!active()) return Reply(problem = "The device stopped.")
+            if (!active()) return Reply(problem = "设备已停止。")
             val admitted = request(LAUNCH_APP, bundleId, LAUNCH_MS)
             id = admitted[0].toLongOrNull() ?: 0L
             if (id != 0L) break
             // LT_BUSY (3) / LT_AGAIN (8): not sent, so asking again is safe.
             when (val status = admitted.getOrElse(2) { "1" }.toIntOrNull()) {
-                3, 8 -> if (now() >= deadline) return Reply(problem = if (status == 8) "The guest tools aren't running yet. Try again once iOS is up."
-                    else "The guest tools are busy. Try again in a moment.")
-                else -> return Reply(problem = admitted[1].ifEmpty { "The guest tools didn't take the request." })
+                3, 8 -> if (now() >= deadline) return Reply(problem = if (status == 8) "客户机工具还没有运行，等 iOS 启动完成后再试。"
+                    else "客户机工具正忙，稍后重试。")
+                else -> return Reply(problem = admitted[1].ifEmpty { "客户机工具没有接受这个请求。" })
             }
             sleep(100)
         }
         try {
             while (true) {
-                if (!active()) return Reply(problem = "The device stopped.")
+                if (!active()) return Reply(problem = "设备已停止。")
                 val reply = poll(id)
                 if (reply.getOrElse(3) { "" }.isNotEmpty()) return Reply(problem = reply[3])
                 val state = reply[0].toIntOrNull() ?: 3
@@ -71,20 +71,20 @@ internal class OpenApp(
             val said = output.trim().lines().lastOrNull()?.trim()?.ifEmpty { null }
             return when {
                 state == 2 && status == 0 -> null
-                state == 5 -> "iOS didn't answer in time. Try again."
-                state == 4 -> "Open was cancelled."
-                said != null -> "iOS didn't open it: ${said.trimEnd('.')}."
+                state == 5 -> "iOS 没有及时回应，请重试。"
+                state == 4 -> "打开操作已取消。"
+                said != null -> "iOS 没有打开它：${said.trimEnd('.')}。"
                 // Darwin errno from the agent.
-                status == -13 -> "iOS is locked. Unlock it first."
-                status == -60 -> "SpringBoard didn't answer. Try again."
-                status == -78 -> "This iOS version's guest tools can't open apps."
-                status < 0 -> "The guest tools couldn't ask SpringBoard (error ${-status})."
+                status == -13 -> "iOS 已锁定，请先解锁。"
+                status == -60 -> "SpringBoard 没有回应，请重试。"
+                status == -78 -> "此 iOS 版本的客户机工具无法打开 App。"
+                status < 0 -> "客户机工具无法向 SpringBoard 发出请求（错误 ${-status}）。"
                 // SpringBoard's own launch errors, the same from iOS 3.1 to 10.3: 3 while the device is locked, 7 for an
                 // app it doesn't have (removed since the list was read), 6 while another launch is still under way.
-                status == 3 -> "iOS is locked. Unlock it first."
-                status == 7 -> "iOS doesn't have that app any more. Refresh the list."
-                status == 6 -> "iOS is still opening another app. Try again."
-                else -> "SpringBoard didn't open it (error $status)."
+                status == 3 -> "iOS 已锁定，请先解锁。"
+                status == 7 -> "iOS 已经没有这个 App 了，请刷新列表。"
+                status == 6 -> "iOS 正在打开另一个 App，请稍后再试。"
+                else -> "SpringBoard 没有打开它（错误 $status）。"
             }
         }
     }

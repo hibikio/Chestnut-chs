@@ -51,10 +51,10 @@ internal class ProfileCapture(private val context: android.content.Context, priv
                 reply = Native.guestPoll(id)
                 check(reply[3].isEmpty()) { reply[3] }
                 if (reply[0] != "1") break
-                check(SystemClock.elapsedRealtime() < deadline) { "Could not identify the current iOS app" }
+                check(SystemClock.elapsedRealtime() < deadline) { "无法识别当前运行的 iOS App" }
                 Thread.sleep(25)
             } while (true)
-            check(reply[0] == "2" && reply[1] == "0") { "Could not identify the current iOS app" }
+            check(reply[0] == "2" && reply[1] == "0") { "无法识别当前运行的 iOS App" }
         } finally { Native.guestCancel(id) }
         return reply
     }
@@ -78,7 +78,7 @@ internal class ProfileCapture(private val context: android.content.Context, priv
         if (directory != null || guestState != "running") return ""
         change(true, guestState, automatic = true)
         // The overlay reports this as timing unavailable; it is not an error banner.
-        if (directory == null) return lastError.ifEmpty { "Detailed timing could not start" }.also { lastError = "" }
+        if (directory == null) return lastError.ifEmpty { "无法启动详细计时" }.also { lastError = "" }
         val root = File(filesDir, "profiles")
         root.listFiles()?.filter { dir ->
             dir != directory && try {
@@ -92,16 +92,16 @@ internal class ProfileCapture(private val context: android.content.Context, priv
         lastError = ""
         try {
             if (recording && directory == null) {
-                check(guestState == "running") { "Start profiling while the guest is running" }
+                check(guestState == "running") { "请在客户机运行时开始性能记录" }
                 // An automatic capture also covers app switches, so it is labelled by when it began.
                 val reply = if (automatic) arrayOf("2", "0", "", "") else frontmostApp()
                 val identity = if (automatic) listOf("", "Detailed timing") else reply[2].trimEnd().lines()
                 check(identity.size >= 2 && identity[1].isNotBlank() && (automatic || identity[0].isNotBlank())) {
-                    "The guest returned an incomplete app identity"
+                    "客户机返回的 App 信息不完整"
                 }
                 val root = File(filesDir, "profiles").apply { mkdirs() }
                 val dir = File(root, "${System.currentTimeMillis()}-${UUID.randomUUID().toString().take(8)}")
-                check(dir.mkdir()) { "Could not create profile directory" }
+                check(dir.mkdir()) { "无法创建性能记录目录" }
                 val log = Native.status().getOrNull(3)?.takeIf { it.isNotBlank() }?.let { File(it) }
                 val info = JSONObject().apply {
                     put("format", 1); put("bundleId", identity[0]); put("appName", identity[1])
@@ -151,7 +151,7 @@ internal class ProfileCapture(private val context: android.content.Context, priv
                 notice = if (automatic) "" else "Profiling ${identity[1]}"
             } else if (!recording) finish("user")
         } catch (e: Exception) {
-            lastError = e.message ?: "Profile capture failed"
+            lastError = e.message ?: "性能记录失败"
         }
         return Bundle().apply {
             putBoolean("profileRecording", directory != null)
@@ -190,10 +190,10 @@ internal class ProfileCapture(private val context: android.content.Context, priv
                 put("observationsAtEnd", encode(observations()))
                 File(dir, "metadata.json").writeText(toString(2))
             }
-            if (metadata?.optBoolean("automatic") != true) notice = "Saved profile: ${metadata?.optString("appName") ?: "iOS app"}"
+            if (metadata?.optBoolean("automatic") != true) notice = "已保存性能记录：${metadata?.optString("appName") ?: "iOS App"}"
         } catch (e: Exception) {
-            lastError = e.message ?: "Could not finish profile capture"
-            notice = "Profile retained with incomplete metadata"
+            lastError = e.message ?: "无法完成性能记录"
+            notice = "性能记录已保留，但元数据不完整"
         } finally { directory = null; metadata = null; engineLog = null }
     }
 }

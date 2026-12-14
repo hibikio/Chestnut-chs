@@ -52,8 +52,8 @@ internal fun freedSpaceReturnsAtStop(board: String, build: String): Boolean =
     board in setOf("n18ap", "n88ap", "n81ap", "n90ap", "k48ap") && build.takeWhile { it.isDigit() }.toIntOrNull() in 8..10
 
 internal fun storageNote(board: String, build: String): String =
-    if (freedSpaceReturnsAtStop(board, build)) "Space iOS frees is given back to your phone when you stop the device."
-    else "Space iOS frees is not given back to your phone yet, so a device's changes only grow."
+    if (freedSpaceReturnsAtStop(board, build)) "停止设备时，iOS 释放的空间会归还给你的手机。"
+    else "iOS 释放的空间暂时不会归还给你的手机，因此设备占用的空间只会变大。"
 
 /** What a device's record holds on this phone, read from its files. */
 internal data class DeviceFacts(
@@ -141,56 +141,56 @@ internal fun DeviceInfo(device: DeviceSummary, running: Boolean, live: Result<Li
                     val f = facts
                     val identity = f?.identity
                     // While it runs, iOS's own table says all of this and more.
-                    if (!running) Section("Device", "Start the device for everything iOS reports about itself.") {
-                        Fact("Model", device.model + (identity?.optString("model-number")?.takeIf { it.isNotEmpty() }
+                    if (!running) Section("设备", "启动设备后才能看到 iOS 报告的自身信息。") {
+                        Fact("型号", device.model + (identity?.optString("model-number")?.takeIf { it.isNotEmpty() }
                             ?.let { " ($it${identity.optString("region-info").let { r -> if (r.isNotEmpty()) " $r" else "" }})" } ?: ""))
                         Fact("iOS", device.target?.let { "${it.ios} (${device.build})" } ?: device.build)
-                        Fact("Board", device.board)
-                        identity?.optString("serial-number")?.takeIf { it.isNotEmpty() }?.let { Fact("Serial number", it) }
+                        Fact("主板", device.board)
+                        identity?.optString("serial-number")?.takeIf { it.isNotEmpty() }?.let { Fact("序列号", it) }
                         identity?.optString("udid")?.takeIf { it.isNotEmpty() }?.let { Fact("UDID", it) }
-                        identity?.optString("wifi-mac")?.takeIf { it.isNotEmpty() }?.let { Fact("Wi-Fi address", it) }
+                        identity?.optString("wifi-mac")?.takeIf { it.isNotEmpty() }?.let { Fact("Wi-Fi 地址", it) }
                     }
-                    if (running) Section("Reported by iOS") {
+                    if (running) Section("iOS 报告的信息") {
                         when {
-                            live == null -> Fact("", "Asking the device…")
+                            live == null -> Fact("", "正在询问设备…")
                             live.isFailure -> {
-                                Text(live.exceptionOrNull()?.message ?: "The device didn't answer.", Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                Text(live.exceptionOrNull()?.message ?: "设备没有应答。", Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                                TextButton(onClick = onRetry, Modifier.padding(start = 8.dp)) { Text("Try again") }
+                                TextButton(onClick = onRetry, Modifier.padding(start = 8.dp)) { Text("重试") }
                             }
                             // The developer's table, as the iOS-Emulator fork shows it: every key, by name.
                             else -> live.getOrDefault(emptyList()).forEachIndexed { i, (key, value) -> ValueRow(key, value, i % 2 == 1) }
                         }
                     }
                     boardSpecs(device.board)?.let { s ->
-                        Section("Hardware", "As on the real device; Chestnut emulates it, so speed depends on your phone.") {
-                            Fact("Chip", s.chip)
+                        Section("硬件", "与真机相同；Chestnut 通过模拟运行，因此速度取决于你的手机。") {
+                            Fact("芯片", s.chip)
                             Fact("CPU", s.cpu)
                             Fact("GPU", s.gpu)
-                            Fact("Memory", s.memory)
-                            Fact("Screen", s.screen)
-                            Fact("Motion sensors", listOfNotNull("accelerometer".takeIf { device.accelerometer }, "gyroscope".takeIf { device.gyroscope })
-                                .joinToString(" and ").replaceFirstChar { it.uppercase() }.ifEmpty { "None" })
+                            Fact("内存", s.memory)
+                            Fact("屏幕", s.screen)
+                            Fact("运动传感器", listOfNotNull("加速感应器".takeIf { device.accelerometer }, "陀螺仪".takeIf { device.gyroscope })
+                                .joinToString("与").replaceFirstChar { it.uppercase() }.ifEmpty { "无" })
                         }
                     }
-                    Section("Storage", storageNote(device.board, device.build)) {
-                        f?.flashBytes?.let { Fact("Disk size", formatBytes(it) + " of flash") }
+                    Section("存储空间", storageNote(device.board, device.build)) {
+                        f?.flashBytes?.let { Fact("磁盘容量", formatBytes(it) + " 闪存") }
                         val u = space
-                        if (u == null) Fact("On this phone", "Measuring…") else {
-                            Fact("On this phone", formatBytes(u.totalBytes))
-                            Fact("Prepared system", formatBytes(u.baseBytes))
-                            Fact("Changes since then", formatBytes(u.changesBytes))
-                            if (u.logBytes > 0) Fact("Engine logs", formatBytes(u.logBytes))
+                        if (u == null) Fact("占用空间", "正在计算…") else {
+                            Fact("占用空间", formatBytes(u.totalBytes))
+                            Fact("已准备系统", formatBytes(u.baseBytes))
+                            Fact("此后的更改", formatBytes(u.changesBytes))
+                            if (u.logBytes > 0) Fact("引擎日志", formatBytes(u.logBytes))
                         }
                     }
                     Section("Chestnut") {
-                        f?.toolsSerial?.let { Fact("Guest tools", "Serial $it" + if (f.toolsVerdict == "good") "" else " (${f.toolsVerdict})") }
+                        f?.toolsSerial?.let { Fact("客户机工具", "序列号 $it" + if (f.toolsVerdict == "good") "" else " (${f.toolsVerdict})") }
                         f?.created?.let { created ->
-                            Fact("Prepared", runCatching { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)
+                            Fact("准备时间", runCatching { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)
                                 .format(Instant.parse(created).atZone(ZoneId.systemDefault())) }.getOrDefault(created))
                         }
-                        Fact("Record", device.id)
-                        if (device.dirty) Fact("State", "Not shut down cleanly; it recovers at the next start")
+                        Fact("记录", device.id)
+                        if (device.dirty) Fact("状态", "未正常关机；下次启动时会自动恢复。")
                     }
                     Spacer(Modifier.height(24.dp))
                 }

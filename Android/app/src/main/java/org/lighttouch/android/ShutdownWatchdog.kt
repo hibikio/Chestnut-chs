@@ -141,7 +141,7 @@ internal class ShutdownWatchdog(
                         val reportedError = if (state.firstOrNull() == "failed") {
                             state.getOrNull(2)?.takeIf { it.isNotEmpty() }
                                 ?: admissionError.takeIf { it.isNotEmpty() }
-                                ?: state.getOrElse(1) { "Shutdown was not confirmed" }
+                                ?: state.getOrElse(1) { "关机未得到确认" }
                         } else admissionError
                         setProgress(ShutdownProgress("native-terminal", reportedError.take(4096)))
                         val terminal = ShutdownReceipt("native-terminal", progress.get(), state.firstOrNull(),

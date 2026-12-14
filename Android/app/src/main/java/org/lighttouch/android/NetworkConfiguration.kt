@@ -18,7 +18,7 @@ data class NetworkConfiguration(
 ) {
     val nativeMode: Int get() = if (!enabled) 0 else if (route == NetworkRoute.DIRECT) 1 else 2
     val date: LocalDate get() = LocalDate.parse(archiveDate, DateTimeFormatter.BASIC_ISO_DATE)
-    val summary: String get() = if (!enabled) "Off" else if (route == NetworkRoute.DIRECT) "Direct internet" else "Wayback · ${date.format(DateTimeFormatter.ofPattern("d MMM yyyy"))}"
+    val summary: String get() = if (!enabled) "关闭" else if (route == NetworkRoute.DIRECT) "直连互联网" else "Wayback · ${date.format(DateTimeFormatter.ofPattern("d MMM yyyy"))}"
     fun validate() {
         require(archiveDate.length == 8 && archiveDate.all { it in '0'..'9' } && date >= LocalDate.of(1996, 1, 1) && date <= LocalDate.now()) { "Choose an archive date between 1996 and today." }
     }

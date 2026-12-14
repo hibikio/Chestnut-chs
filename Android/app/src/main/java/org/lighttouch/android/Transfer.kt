@@ -40,7 +40,7 @@ class TransferState(val title: String, val exporting: Boolean) {
         }
         /** The core's phase, in words. */
         fun phaseText(phase: String) = when (phase) {
-            "exporting" -> "Exporting"; "importing" -> "Importing"; "finishing" -> "Finishing up"; else -> "Starting"
+            "exporting" -> "正在导出"; "importing" -> "正在导入"; "finishing" -> "正在收尾"; else -> "正在开始"
         }
         fun size(bytes: Long) = if (bytes >= 1_000_000_000) "%.1f GB".format(bytes / 1e9) else "%.0f MB".format(maxOf(bytes / 1e6, if (bytes > 0) 1.0 else 0.0))
     }
@@ -65,13 +65,13 @@ internal fun TransferDialog(state: TransferState, onCancel: () -> Unit) {
                 else LinearProgressIndicator(Modifier.fillMaxWidth().testTag("transfer_progress"))
                 Spacer(Modifier.height(12.dp))
                 val status = when {
-                    state.cancelling -> "Cancelling…"
-                    state.total > 0 -> "${TransferState.phaseText(state.phase)} · ${TransferState.size(state.done)} of ${TransferState.size(state.total)}"
+                    state.cancelling -> "正在取消…"
+                    state.total > 0 -> "${TransferState.phaseText(state.phase)} · 已完成 ${TransferState.size(state.done)} / ${TransferState.size(state.total)}"
                     else -> "${TransferState.phaseText(state.phase)}…"
                 }
                 Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onCancel, enabled = !state.cancelling, modifier = Modifier.testTag("cancel_transfer")) { Text("Cancel") } })
+        dismissButton = { TextButton(onClick = onCancel, enabled = !state.cancelling, modifier = Modifier.testTag("cancel_transfer")) { Text("取消") } })
 }

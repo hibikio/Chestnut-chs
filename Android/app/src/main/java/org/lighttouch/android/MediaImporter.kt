@@ -115,7 +115,7 @@ class MediaQueue(
                 entries.removeAll { it.item.source.uri == source.uri }
                 val refusal = refusals[kind]
                 entries += Entry(ImportItem(++nextId, source, source.name, kind,
-                    if (refusal != null) ImportState.FAILED else ImportState.WAITING, null, refusal ?: "Waiting", refusal != null))
+                    if (refusal != null) ImportState.FAILED else ImportState.WAITING, null, refusal ?: "等待中", refusal != null))
             }
         }
         pump()
@@ -133,7 +133,7 @@ class MediaQueue(
         synchronized(lock) {
             val entry = entries.firstOrNull { it.item.id == id && it.item.state == ImportState.FAILED && !it.item.finalFailure } ?: return
             entries.remove(entry)
-            entries += Entry(entry.item.copy(state = ImportState.WAITING, status = "Waiting", progress = null))
+            entries += Entry(entry.item.copy(state = ImportState.WAITING, status = "等待中", progress = null))
         }
         pump()
     }
@@ -163,7 +163,7 @@ class MediaQueue(
             // Taken under the lock, so no other thread takes it too.
             val entry = synchronized(lock) {
                 entries.firstOrNull { it.item.state == ImportState.WAITING }
-                    ?.also { it.item = it.item.copy(state = ImportState.CHECKING, status = "Checking", progress = 0f) }
+                    ?.also { it.item = it.item.copy(state = ImportState.CHECKING, status = "正在检查", progress = 0f) }
                     ?: run { workers--; null }
             } ?: break
             val id = entry.item.id
@@ -174,7 +174,7 @@ class MediaQueue(
                     if (current.cancelled.get() && current.item.state != ImportState.ADDING) entries.remove(current)
                     else current.item = result.fold(
                         { current.item.copy(state = ImportState.DONE, status = it, progress = null) },
-                        { current.item.copy(state = ImportState.FAILED, status = it.message ?: "The import failed.", progress = null) })
+                        { current.item.copy(state = ImportState.FAILED, status = it.message ?: "导入失败。", progress = null) })
                 }
             }
             onChange()
@@ -192,7 +192,7 @@ class MediaQueue(
             if (!deviceRunning() && System.nanoTime() - start > 2_000_000_000L) break
             Thread.sleep(250)
         }
-        return socket ?: throw ImportFailure("Start the device to import, then retry.")
+        return socket ?: throw ImportFailure("启动设备后再导入，然后重试。")
     }
 
     /** Whether the device runs (set by the importer); a queue without one fails at once. */
@@ -200,13 +200,13 @@ class MediaQueue(
 
     private fun import(id: Long, source: MediaSource, kind: MediaKind, cancelled: AtomicBoolean): String {
         fun stop() = cancelled.get()
-        fun checked(block: () -> Unit) { try { block() } catch (e: Exception) { throw if (stop()) ImportFailure("Cancelled.") else e } }
+        fun checked(block: () -> Unit) { try { block() } catch (e: Exception) { throw if (stop()) ImportFailure("已取消。") else e } }
         val socket = link(cancelled)
         var staging = ""
         checked { staging = steps.stagingId(source, profile) { done, total -> update(id) { it.copy(progress = if (total > 0) done.toFloat() / total else 0f) }; !stop() } }
         synchronized(lock) {
             while (staging in inFlight) {
-                if (stop()) throw ImportFailure("Cancelled.")
+                if (stop()) throw ImportFailure("已取消。")
                 lock.wait(250)
             }
             inFlight += staging
@@ -217,39 +217,39 @@ class MediaQueue(
 
     private fun importClaimed(id: Long, source: MediaSource, kind: MediaKind, staging: String, socket: String, cancelled: AtomicBoolean): String {
         fun stop() = cancelled.get()
-        fun checked(block: () -> Unit) { try { block() } catch (e: Exception) { throw if (stop()) ImportFailure("Cancelled.") else e } }
+        fun checked(block: () -> Unit) { try { block() } catch (e: Exception) { throw if (stop()) ImportFailure("已取消。") else e } }
         val photo = kind == MediaKind.PHOTO
         var kindNow = kind
-        update(id) { it.copy(status = "Connecting to the device", progress = null) }
+        update(id) { it.copy(status = "正在连接设备", progress = null) }
         if (!steps.staged(socket, staging, photo)) {
             val out = File(scratch, "item-$id").apply { deleteRecursively(); mkdirs() }
             try {
-                update(id) { it.copy(state = ImportState.CONVERTING, status = "Converting", progress = 0f) }
+                update(id) { it.copy(state = ImportState.CONVERTING, status = "正在转换", progress = 0f) }
                 var prepared: PreparedMedia? = null
                 checked { prepared = steps.prepare(source, profile, out) { f -> update(id) { it.copy(progress = f) }; !stop() } }
-                if (stop()) throw ImportFailure("Cancelled.")
+                if (stop()) throw ImportFailure("已取消。")
                 val p = prepared!!
                 kindNow = p.kind
-                update(id) { it.copy(name = p.title, kind = p.kind, state = ImportState.COPYING, status = "Copying", progress = 0f) }
+                update(id) { it.copy(name = p.title, kind = p.kind, state = ImportState.COPYING, status = "正在复制", progress = 0f) }
                 checked {
                     steps.stage(socket, staging, p.files) { sent, total ->
                         update(id) { it.copy(progress = if (total > 0) sent.toFloat() / total else 0f,
-                            status = "Copying · %.1f of %.1f MB".format(sent / 1e6, total / 1e6)) }
+                            status = "正在复制 · %.1f / %.1f MB".format(sent / 1e6, total / 1e6)) }
                         !stop()
                     }
                 }
             } finally { out.deleteRecursively() }
         }
-        if (stop()) throw ImportFailure("Cancelled.")
+        if (stop()) throw ImportFailure("已取消。")
         val destination = kindNow.destination
-        update(id) { it.copy(state = ImportState.ADDING, status = "Waiting to add to $destination", progress = null) }
+        update(id) { it.copy(state = ImportState.ADDING, status = "等待添加到${destinationName(destination)}", progress = null) }
         val committed = synchronized(adding) {
-            update(id) { it.copy(status = "Adding to $destination") }
+            update(id) { it.copy(status = "正在添加到${destinationName(destination)}") }
             steps.commit(photo, staging)
         }
         return when (committed) {
-            Committed.IMPORTED -> "Added to $destination"
-            Committed.ALREADY -> "Already in $destination"
+            Committed.IMPORTED -> "已添加到${destinationName(destination)}"
+            Committed.ALREADY -> "${destinationName(destination)}中已有"
         }
     }
 
@@ -288,9 +288,9 @@ internal class MediaImporter private constructor(private val context: Context) {
                 while (true) {
                     val n = input.read(buffer); if (n < 0) break
                     digest.update(buffer, 0, n); done += n
-                    if (!progress(done, maxOf(total, done))) throw ImportFailure("Cancelled.")
+                    if (!progress(done, maxOf(total, done))) throw ImportFailure("已取消。")
                 }
-            } ?: throw ImportFailure("The file couldn't be read.")
+            } ?: throw ImportFailure("无法读取该文件。")
             return stagingUuid(digest.digest())
         }
 
@@ -302,15 +302,15 @@ internal class MediaImporter private constructor(private val context: Context) {
             // The helper reads files, not documents: a copy for the time it takes, removed with `out`.
             val input = File(out, "source." + source.name.substringAfterLast('.', "bin").lowercase().take(8))
             context.contentResolver.openInputStream(Uri.parse(source.uri))?.use { s -> input.outputStream().use { s.copyTo(it) } }
-                ?: throw ImportFailure("The file couldn't be read.")
+                ?: throw ImportFailure("无法读取该文件。")
             val renamed = File(out, source.name.replace('/', '_').ifEmpty { input.name })
-            if (!input.renameTo(renamed)) throw ImportFailure("Couldn't make room for the conversion.")
+            if (!input.renameTo(renamed)) throw ImportFailure("无法为转换腾出空间。")
             val engine = File(context.applicationInfo.nativeLibraryDir, "libqemu-arm.so").absolutePath
             val result = apps.runRaw(listOf("media-prepare", "--engine", engine, "--in", renamed.absolutePath,
                 "--out", File(out, "prepared").absolutePath, "--profile", profile), 3600, { false }) { event ->
-                if (event.has("progress") && !progress(event.optDouble("progress").toFloat())) throw ImportFailure("Cancelled.")
+                if (event.has("progress") && !progress(event.optDouble("progress").toFloat())) throw ImportFailure("已取消。")
             }
-            val files = result.optJSONArray("files") ?: throw ImportFailure("The converter gave no files.")
+            val files = result.optJSONArray("files") ?: throw ImportFailure("转换器没有输出文件。")
             val kind = when (result.optString("kind")) { "song" -> MediaKind.SONG; "video" -> MediaKind.VIDEO; else -> MediaKind.PHOTO }
             // A song staged as it is points at the copy, which stays until the stage is done.
             return PreparedMedia(kind, result.optString("title"),
@@ -327,7 +327,7 @@ internal class MediaImporter private constructor(private val context: Context) {
         }
 
         override fun commit(photo: Boolean, id: String): Committed =
-            (commit ?: throw ImportFailure("The device stopped; start it and retry.")).invoke(photo, id)
+            (commit ?: throw ImportFailure("设备已停止；请启动后重试。")).invoke(photo, id)
     }
 
     /** The queue of [device], made the first time it's asked for. */
@@ -362,7 +362,7 @@ internal class MediaImporter private constructor(private val context: Context) {
             // started takes the app down (ForegroundServiceDidNotStartInTimeException), and an item can fail at once.
             if (busy()) {
                 main.removeCallbacks(releaseIfIdle)
-                if (!holding) { holding = true; DownloadService.hold(context, "Importing media") }
+                if (!holding) { holding = true; DownloadService.hold(context, "正在导入媒体") }
             } else if (holding) {
                 main.removeCallbacks(releaseIfIdle); main.postDelayed(releaseIfIdle, 3000)
             }
@@ -376,18 +376,23 @@ internal class MediaImporter private constructor(private val context: Context) {
             instance ?: MediaImporter(context.applicationContext).also { instance = it }
         }
 
+        /** The media kind as the screens show it. [MediaKind.destination] stays the firmware's directory name. */
+        fun destinationName(destination: String) = when (destination) {
+            "Music" -> "音乐"; "Videos" -> "视频"; "Photos" -> "照片"; else -> destination
+        }
+
         /** Why [destination] ("Music", "Videos", "Photos") can't be added on [firmware], or null when it can. */
         fun mediaRefusal(firmware: CatalogFirmware?, destination: String): String? {
             if (firmware != null && firmware.prerelease.isEmpty() && destination in firmware.media) return null
-            val what = when (destination) { "Music" -> "music"; "Videos" -> "videos"; "Photos" -> "photos"; else -> "media" }
-            return "Adding $what isn't supported on ${firmware?.let { "iOS ${it.version}" } ?: "this iOS"} yet."
+            val what = when (destination) { "Music" -> "音乐"; "Videos" -> "视频"; "Photos" -> "照片"; else -> "媒体" }
+            return "${firmware?.let { "iOS ${it.version}" } ?: "此 iOS 版本"} 还不支持添加$what。"
         }
 
         /** Why [device] takes no media at all, or null. */
         fun refusal(context: Context, device: DeviceSummary): String? {
             val firmware = FirmwareCatalog.firmware(context, device.board, device.build)
             if (listOf("Music", "Videos", "Photos").any { mediaRefusal(firmware, it) == null }) return null
-            return "Adding music, videos and photos isn't supported on ${firmware?.let { "iOS ${it.version}" } ?: "this iOS"} yet."
+            return "${firmware?.let { "iOS ${it.version}" } ?: "此 iOS 版本"} 还不支持添加音乐、视频或照片。"
         }
 
         /**

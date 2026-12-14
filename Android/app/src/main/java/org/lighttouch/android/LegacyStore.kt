@@ -30,7 +30,7 @@ data class StoreTarget(val productType: String, val ios: String, val arch: Strin
 
     companion object {
         /** What every install entry point says on a firmware that doesn't take installs. */
-        const val NO_INSTALLS = "App installs need iPhone OS 2 or later."
+        const val NO_INSTALLS = "安装 App 需要 iPhone OS 2 或更高版本。"
 
         /**
          * The one rule for whether a firmware takes app installs (the desktop's target::manages_apps): iPhone OS 1
@@ -57,10 +57,10 @@ data class StoreChart(val title: String, val date: String, val dates: List<Strin
 data class StoreShot(val url: String, val width: Int, val height: Int)
 
 /** The charts the website offers, as the API names them (slug to title). */
-val CHART_TYPES = listOf("top-free" to "Top Free", "top-paid" to "Top Paid", "top-grossing" to "Top Grossing",
-    "new-noteworthy" to "New & Noteworthy", "new-free" to "New Free", "new-paid" to "New Paid")
+val CHART_TYPES = listOf("top-free" to "免费榜", "top-paid" to "付费榜", "top-grossing" to "畅销榜",
+    "new-noteworthy" to "新品推荐", "new-free" to "新品免费", "new-paid" to "新品付费")
 /** How the app lists can be ordered (the API's sort values). */
-val CATEGORY_SORTS = listOf("versions" to "Most archived", "newest" to "Newest", "first_date" to "Oldest", "name" to "A to Z")
+val CATEGORY_SORTS = listOf("versions" to "存档最多", "newest" to "最新", "first_date" to "最早", "name" to "A 到 Z")
 
 /** [status] is the HTTP status when the catalog answered with an error, else 0. */
 class StoreError(message: String, val status: Int = 0) : Exception(message)
@@ -89,8 +89,8 @@ object LegacyStore {
     fun newer(a: List<Int>, b: List<Int>) = StoreVersions.newer(a, b)
     private fun requires(minimum: String?, target: StoreTarget): Boolean {
         if (minimum == null) return false
-        val need = version(minimum) ?: throw StoreError("The minimum iOS version could not be verified.")
-        return newer(need, version(target.ios) ?: throw StoreError("Invalid guest iOS version."))
+        val need = version(minimum) ?: throw StoreError("无法确认最低 iOS 版本。")
+        return newer(need, version(target.ios) ?: throw StoreError("模拟设备的 iOS 版本无效。"))
     }
 
     /** Why a search row cannot be installed on the target, or null. Mirrors catalog.py's wording. */
@@ -99,14 +99,14 @@ object LegacyStore {
         if (compat.optBoolean("compatible", true)) return null
         val reason = compat.optJSONArray("reasons")?.optString(0) ?: ""
         return when {
-            reason == "armv6_slice_contains_armv7_code" || (reason.startsWith("no_") && reason.endsWith("_slice")) -> "Needs a newer processor"
-            reason.startsWith("requires_ios_") -> "Requires iOS " + reason.removePrefix("requires_ios_")
-            reason.startsWith("capability:!") || reason.endsWith("device_family") || reason == "family_not_requested" -> "Not made for this device"
-            reason.startsWith("capability:") -> "Needs hardware this device does not have"
-            reason == "encrypted" -> "Encrypted — cannot open in Chestnut"
-            reason == "unavailable" -> "Download no longer available"
-            reason == "not_analyzed" -> "Not checked for compatibility yet"
-            else -> "Not compatible with this device"
+            reason == "armv6_slice_contains_armv7_code" || (reason.startsWith("no_") && reason.endsWith("_slice")) -> "需要更新的处理器"
+            reason.startsWith("requires_ios_") -> "需要 iOS " + reason.removePrefix("requires_ios_")
+            reason.startsWith("capability:!") || reason.endsWith("device_family") || reason == "family_not_requested" -> "不是为此设备制作的"
+            reason.startsWith("capability:") -> "需要此设备没有的硬件"
+            reason == "encrypted" -> "已加密，无法在 Chestnut 中运行"
+            reason == "unavailable" -> "下载已不可用"
+            reason == "not_analyzed" -> "尚未检查兼容性"
+            else -> "与此设备不兼容"
         }
     }
 
@@ -119,7 +119,7 @@ object LegacyStore {
      */
     private fun open(url: String, patient: Boolean = false, allowed: ((URL) -> Boolean)? = null): HttpURLConnection {
         val parsed = URL(url)
-        if (parsed.protocol != "https" || parsed.host.isNullOrEmpty() || parsed.userInfo != null) throw StoreError("The catalog supplied an invalid HTTPS address.")
+        if (parsed.protocol != "https" || parsed.host.isNullOrEmpty() || parsed.userInfo != null) throw StoreError("目录提供了无效的 HTTPS 地址。")
         var tries = if (patient) 2 else 1
         while (true) {
             tries--
@@ -137,21 +137,21 @@ object LegacyStore {
                     if (allowed != null) connection.instanceFollowRedirects = false
                     val code = try { connection.responseCode } catch (e: java.net.UnknownHostException) {
                         // GrapheneOS's Network permission and LineageOS's per-app network access both look like no DNS.
-                        throw StoreError("Could not reach Legacy Store. Check your connection, and that Chestnut is allowed network access in Android's app settings.")
+                        throw StoreError("无法连接 Legacy Store。请检查网络连接，并在 Android 的应用设置中允许 Chestnut 访问网络。")
                     } catch (e: java.io.IOException) {
-                        throw StoreError("Could not connect to Legacy Store: ${e.message}")
+                        throw StoreError("无法连接 Legacy Store：${e.message}")
                     }
                     if (allowed == null || code !in 300..399) { answered = connection to code; continue }
                     val location = connection.getHeaderField("Location").orEmpty()
                     connection.disconnect()
                     val next = try { URL(current, location) } catch (_: java.net.MalformedURLException) { null }
                     if (next == null || location.isEmpty() || !allowed(next) || ++hops > 10)
-                        throw StoreError("Legacy Store sent the download to \"${next?.host ?: location.take(80)}\", which Chestnut does not accept.")
+                        throw StoreError("Legacy Store 将下载重定向到了「${next?.host ?: location.take(80)}」，Chestnut 不接受该地址。")
                     current = next
                 }
                 checkNotNull(answered)
             } finally { throttle.leave() }
-            if (connection.url.protocol != "https") { connection.disconnect(); throw StoreError("The catalog redirected to an insecure address.") }
+            if (connection.url.protocol != "https") { connection.disconnect(); throw StoreError("目录重定向到了不安全的地址。") }
             if (code == 200) return connection
             val pause = throttle.answered(code, connection.getHeaderField("Retry-After"))
             val body = connection.errorStream?.use { it.readNBytes(4096) }?.decodeToString() ?: ""
@@ -159,9 +159,9 @@ object LegacyStore {
             if (pause != null && tries > 0) continue
             throw StoreError(when {
                 pause != null -> StoreThrottle.slowDown(pause)
-                code == 400 && "device must be one of" in body -> "Legacy Store does not support this device yet."
-                code == 503 -> "The Internet Archive is busy; try again later."
-                else -> "Legacy Store could not answer the request (HTTP $code)."
+                code == 400 && "device must be one of" in body -> "Legacy Store 尚不支持此设备。"
+                code == 503 -> "Internet Archive 繁忙，请稍后重试。"
+                else -> "Legacy Store 无法应答该请求（HTTP $code）。"
             }, code)
         }
     }
@@ -181,20 +181,20 @@ object LegacyStore {
         if (cached) responses.get(url)?.let { (time, value) -> if (System.currentTimeMillis() - time < CACHE_MS) return value }
         val connection = open(url)
         val body = try { connection.inputStream.use { it.readNBytes(JSON_LIMIT + 1) } } finally { connection.disconnect() }
-        if (body.size > JSON_LIMIT) throw StoreError("The catalog response exceeds the size limit.")
-        val value = try { JSONObject(body.decodeToString()) } catch (_: org.json.JSONException) { throw StoreError("Legacy Store sent an unreadable response.") }
+        if (body.size > JSON_LIMIT) throw StoreError("目录响应超出大小限制。")
+        val value = try { JSONObject(body.decodeToString()) } catch (_: org.json.JSONException) { throw StoreError("Legacy Store 发来的响应无法读取。") }
         if (cached) responses.put(url, System.currentTimeMillis() to value)
         return value
     }
 
     private fun apps(query: Map<String, String>, target: StoreTarget): List<JSONObject> {
         val list = json("/api/emulator/apps", query + mapOf("device" to target.productType, "os" to target.ios)).optJSONArray("apps")
-            ?: throw StoreError("Legacy Store sent an unreadable app list.")
-        if (list.length() > 500) throw StoreError("Legacy Store sent an unreadable app list.")
+            ?: throw StoreError("Legacy Store 发来的应用列表无法读取。")
+        if (list.length() > 500) throw StoreError("Legacy Store 发来的应用列表无法读取。")
         return (0 until list.length()).map { index ->
             val app = list.optJSONObject(index)
             if (app == null || app.optInt("ipa_id") <= 0 || app.optString("name").isEmpty() || app.optString("download_url").isEmpty())
-                throw StoreError("Legacy Store sent an unreadable app entry.")
+                throw StoreError("Legacy Store 发来的应用条目无法读取。")
             app
         }
     }
@@ -205,14 +205,14 @@ object LegacyStore {
 
     fun compatibleCopy(ipaId: Int, target: StoreTarget): JSONObject {
         val found = apps(mapOf("ipa_id" to ipaId.toString()), target)
-        if (found.size != 1 || found[0].optInt("ipa_id") != ipaId) throw StoreError("This copy is no longer available.")
+        if (found.size != 1 || found[0].optInt("ipa_id") != ipaId) throw StoreError("此副本已不可用。")
         incompatibility(found[0])?.let { throw StoreError(it) }
         return found[0]
     }
 
     fun copyDetails(ipaId: Int): JSONObject {
         val copy = json("/api/v1/copies/$ipaId")
-        if (copy.optString("ipa_id") != ipaId.toString()) throw StoreError("Legacy Store returned a different archived copy.")
+        if (copy.optString("ipa_id") != ipaId.toString()) throw StoreError("Legacy Store 返回了另一个存档副本。")
         return copy
     }
 
@@ -230,9 +230,9 @@ object LegacyStore {
      * copy the search row named is always kept so the picker can show it selected, unless it is broken.
      */
     fun versions(app: JSONObject, target: StoreTarget): List<StoreCopy> {
-        val key = appKey(app) ?: throw StoreError("This app has no catalog identifier.")
+        val key = appKey(app) ?: throw StoreError("此 App 没有目录标识符。")
         val data = json("/api/v1/apps/$key/versions", cached = true).optJSONArray("data")
-            ?: throw StoreError("Legacy Store sent unreadable version information.")
+            ?: throw StoreError("Legacy Store 发来的版本信息无法读取。")
         return runnableCopies(data, app.optInt("ipa_id"), target)
     }
 
@@ -249,7 +249,7 @@ object LegacyStore {
                 val machoMinimum = copy.optString("macho_min_os").ifEmpty { null }
                 val fits = copy.optString("install_status") == "installable" && runs(copy.optJSONArray("architectures"), target) &&
                     runCatching { !requires(minimum, target) && !requires(machoMinimum, target) }.getOrDefault(false)
-                if (fits || id == chosen) rows += StoreCopy(id, entry.optString("version", "Unknown"),
+                if (fits || id == chosen) rows += StoreCopy(id, entry.optString("version", "未知"),
                     copy.optLong("size").takeIf { it > 0 }, listOfNotNull(minimum, machoMinimum).maxWithOrNull { a, b ->
                         val x = version(a) ?: listOf(0, 0, 0); val y = version(b) ?: listOf(0, 0, 0)
                         if (newer(x, y)) 1 else if (newer(y, x)) -1 else 0 })
@@ -278,38 +278,38 @@ object LegacyStore {
     /** catalog.py check_copy: identity, availability, slice, family and minimum OS. */
     fun checkCopy(copy: JSONObject, app: JSONObject, target: StoreTarget) {
         if (copy.optString("ipa_id") != app.optInt("ipa_id").toString() || copy.optString("bundle_id") != app.optString("bundle_id"))
-            throw StoreError("The archived copy no longer matches this app.")
-        if (!copy.optBoolean("available", false)) throw StoreError("This archived download is no longer available.")
-        val binary = copy.optJSONObject("binary") ?: throw StoreError("This copy has not been analyzed for compatibility.")
-        if (binary.optString("install_status") != "installable") throw StoreError("This copy is encrypted or has not been classified as installable.")
+            throw StoreError("存档副本已与此 App 不再匹配。")
+        if (!copy.optBoolean("available", false)) throw StoreError("此存档下载已不可用。")
+        val binary = copy.optJSONObject("binary") ?: throw StoreError("此副本尚未检查兼容性。")
+        if (binary.optString("install_status") != "installable") throw StoreError("此副本已加密，或尚未被归类为可安装。")
         if (!runs(binary.optJSONArray("architectures"), target) || (target.arch == "armv6" && binary.optBoolean("armv7_code", false)))
-            throw StoreError("This copy needs a newer processor than this device has.")
+            throw StoreError("此副本需要比此设备更新的处理器。")
         binary.optJSONArray("device_family_macho")?.let { families ->
             if (families.length() > 0 && (0 until families.length()).none { families.optString(it) == target.family })
-                throw StoreError("This copy is not made for this device.")
+                throw StoreError("此副本不是为此设备制作的。")
         }
         for (minimum in listOf(app.optString("min_os"), binary.optString("macho_min_os")).filter { it.isNotEmpty() && it != "null" })
-            if (requires(minimum, target)) throw StoreError("Requires iOS $minimum; this device runs iOS ${target.ios}.")
+            if (requires(minimum, target)) throw StoreError("需要 iOS $minimum；此设备运行 iOS ${target.ios}。")
     }
 
     /** Download one revalidated copy into a fresh private directory; the caller deletes it after install. */
     fun download(app: JSONObject, target: StoreTarget, scratch: File, progress: (Long, Long?) -> Unit, cancelled: () -> Boolean): File {
         val current = compatibleCopy(app.optInt("ipa_id"), target)
-        if (current.optString("bundle_id") != app.optString("bundle_id")) throw StoreError("The archived copy no longer matches this app.")
+        if (current.optString("bundle_id") != app.optString("bundle_id")) throw StoreError("存档副本已与此 App 不再匹配。")
         val details = copyDetails(current.optInt("ipa_id"))
         checkCopy(details, current, target)
         val checksum = details.optString("md5").takeIf { it.isNotEmpty() && it != "null" }
-        if (checksum != null && !Regex("[0-9a-fA-F]{32}").matches(checksum)) throw StoreError("The archive supplied an invalid file checksum.")
+        if (checksum != null && !Regex("[0-9a-fA-F]{32}").matches(checksum)) throw StoreError("存档提供的文件校验和无效。")
         val size = if (details.isNull("size")) null else details.optLong("size").also {
-            if (it !in 1..DOWNLOAD_LIMIT) throw StoreError("The archive supplied an invalid file size.")
+            if (it !in 1..DOWNLOAD_LIMIT) throw StoreError("存档提供的文件大小无效。")
         }
         val directory = File(scratch, "catalog-${current.optInt("ipa_id")}-${System.nanoTime()}")
-        if (!directory.mkdirs()) throw StoreError("Could not create a download folder.")
+        if (!directory.mkdirs()) throw StoreError("无法创建下载文件夹。")
         val partial = File(directory, "download.partial"); val final = File(directory, "App.ipa")
         try {
             val address = current.optString("download_url")
             if (!acceptsStoreDownload(try { URL(address) } catch (_: java.net.MalformedURLException) { null }))
-                throw StoreError("Legacy Store named a download Chestnut does not accept.")
+                throw StoreError("Legacy Store 指定的下载地址 Chestnut 不接受。")
             val connection = open(address, allowed = ::acceptsStoreDownload)
             val digest = MessageDigest.getInstance("MD5")
             var count = 0L
@@ -317,40 +317,40 @@ object LegacyStore {
                 connection.inputStream.use { input: InputStream -> partial.outputStream().use { output ->
                     val buffer = ByteArray(1 shl 16)
                     while (true) {
-                        if (cancelled()) throw StoreError("Download cancelled.")
+                        if (cancelled()) throw StoreError("下载已取消。")
                         val read = input.read(buffer)
                         if (read < 0) break
                         count += read
-                        if (count > DOWNLOAD_LIMIT || (size != null && count > size)) throw StoreError("The download exceeds its expected size.")
+                        if (count > DOWNLOAD_LIMIT || (size != null && count > size)) throw StoreError("下载内容比存档标明的大小更大。")
                         output.write(buffer, 0, read); digest.update(buffer, 0, read)
                         progress(count, size)
                     }
                     output.fd.sync()
                 } }
             } finally { connection.disconnect() }
-            if (count == 0L || (size != null && count != size)) throw StoreError("The download is incomplete or differs from the archive size.")
+            if (count == 0L || (size != null && count != size)) throw StoreError("下载不完整，或与存档的大小不符。")
             if (checksum != null && digest.digest().joinToString("") { "%02x".format(it) } != checksum.lowercase())
-                throw StoreError("The downloaded IPA failed its checksum check.")
-            if (!partial.renameTo(final)) throw StoreError("Could not publish the download.")
+                throw StoreError("下载的 IPA 未通过校验和检查。")
+            if (!partial.renameTo(final)) throw StoreError("无法保存下载文件。")
             return final
         } catch (e: Exception) {
             directory.deleteRecursively()
-            throw if (e is StoreError) e else StoreError("Download failed: ${e.message}")
+            throw if (e is StoreError) e else StoreError("下载失败：${e.message}")
         }
     }
 
     private fun rows(list: org.json.JSONArray?, what: String): List<JSONObject> {
-        if (list == null || list.length() > 500) throw StoreError("Legacy Store sent an unreadable $what.")
+        if (list == null || list.length() > 500) throw StoreError("Legacy Store 发来的$what无法读取。")
         return (0 until list.length()).map { index ->
             val app = list.optJSONObject(index)
-            if (app == null || app.optString("name").isEmpty()) throw StoreError("Legacy Store sent an unreadable app entry.")
+            if (app == null || app.optString("name").isEmpty()) throw StoreError("Legacy Store 发来的应用条目无法读取。")
             app
         }
     }
 
     /** The categories that have apps, A to Z. */
     fun genres(): List<StoreGenre> {
-        val data = json("/api/v1/genres", cached = true).optJSONArray("data") ?: throw StoreError("Legacy Store sent an unreadable category list.")
+        val data = json("/api/v1/genres", cached = true).optJSONArray("data") ?: throw StoreError("Legacy Store 发来的分类列表无法读取。")
         return (0 until data.length()).mapNotNull { data.optJSONObject(it) }
             .map { StoreGenre(it.optString("genre_id"), it.optString("name"), it.optInt("app_count")) }
             .filter { it.id.isNotEmpty() && it.name.isNotEmpty() && it.count > 0 }.sortedBy { it.name.lowercase() }
@@ -362,13 +362,13 @@ object LegacyStore {
 
     /** A page of a paged listing, from the address the catalog gave for it. Only the catalog's own addresses are followed. */
     fun page(address: String): StorePage {
-        if (URL(address).host != URL(BASE).host) throw StoreError("The catalog supplied an unexpected address.")
+        if (URL(address).host != URL(BASE).host) throw StoreError("目录提供了意外的地址。")
         val body = fetch(address, true)
-        return StorePage(rows(body.optJSONArray("data"), "app list"), body.optInt("total"), body.text("next_url"))
+        return StorePage(rows(body.optJSONArray("data"), "应用列表"), body.optInt("total"), body.text("next_url"))
     }
 
     fun collections(): List<StoreCollection> {
-        val data = json("/api/v1/collections", cached = true).optJSONArray("data") ?: throw StoreError("Legacy Store sent an unreadable collection list.")
+        val data = json("/api/v1/collections", cached = true).optJSONArray("data") ?: throw StoreError("Legacy Store 发来的合集列表无法读取。")
         return (0 until data.length()).mapNotNull { data.optJSONObject(it) }
             .map { StoreCollection(it.optString("slug"), it.optString("title"), it.text("subtitle") ?: it.text("series"), it.optInt("app_count")) }
             .filter { it.slug.isNotEmpty() && it.title.isNotEmpty() }
@@ -377,13 +377,13 @@ object LegacyStore {
     /** A collection's apps in the editors' order; a member's note, if it has one, rides along as "label". */
     fun collection(slug: String): StorePage {
         val members = json("/api/v1/collections/" + URLEncoder.encode(slug, "UTF-8"), cached = true).optJSONArray("members")
-            ?: throw StoreError("Legacy Store sent an unreadable collection.")
+            ?: throw StoreError("Legacy Store 发来的合集无法读取。")
         val apps = (0 until members.length()).mapNotNull { members.optJSONObject(it) }.mapNotNull { member ->
             // A member the archive has not preserved has only its label, and is listed greyed out.
             member.optJSONObject("app")?.also { app -> member.text("label")?.let { app.put("label", it) } }
                 ?: member.text("label")?.let { JSONObject().put("name", it).put("ghost", true) }
         }
-        return StorePage(rows(org.json.JSONArray(apps), "collection"), apps.size, null)
+        return StorePage(rows(org.json.JSONArray(apps), "合集"), apps.size, null)
     }
 
     /** One archived chart. [date] (YYYY-MM-DD) picks the snapshot nearest it; the newest when null. */
@@ -392,9 +392,9 @@ object LegacyStore {
         genreId?.let { query["genre"] = it }; date?.let { query["date"] = it }
         val body = try { json("/api/v1/charts", query, cached = true) } catch (e: StoreError) {
             // Most type, category and device combinations were never captured.
-            throw if (e.status == 404) StoreError("No chart was archived for this selection.", 404) else e
+            throw if (e.status == 404) StoreError("此选择没有已存档的榜单。", 404) else e
         }
-        val positions = body.optJSONArray("positions") ?: throw StoreError("Legacy Store sent an unreadable chart.")
+        val positions = body.optJSONArray("positions") ?: throw StoreError("Legacy Store 发来的榜单无法读取。")
         val dates = body.optJSONArray("available_dates")?.let { list -> (0 until list.length()).map { list.optString(it) } } ?: emptyList()
         return StoreChart(body.optJSONObject("chart_type")?.optString("name") ?: type, body.optString("snapshot_date"), dates,
             (0 until positions.length()).mapNotNull { positions.optJSONObject(it) }.map {
@@ -404,7 +404,7 @@ object LegacyStore {
 
     /** What the catalog says about an app beyond its listing row: category, first release, copyright. */
     fun appInfo(app: JSONObject): JSONObject {
-        val key = appKey(app) ?: throw StoreError("This app has no catalog identifier.")
+        val key = appKey(app) ?: throw StoreError("此 App 没有目录标识符。")
         return json("/api/v1/apps/$key", cached = true)
     }
 

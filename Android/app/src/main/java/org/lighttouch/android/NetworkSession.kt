@@ -22,7 +22,7 @@ internal class NetworkSession {
         config.validate()
         requested = config
         pending = requested != active
-        notice = if (pending) "Applying network settings…" else ""
+        notice = if (pending) "正在应用网络设置…" else ""
     }
 
     @Synchronized fun refresh(apply: (NetworkConfiguration) -> Pair<Int, String>) {
@@ -30,8 +30,8 @@ internal class NetworkSession {
         val (code, message) = apply(requested)
         when (code) {
             0 -> { active = requested; pending = false; notice = "" }
-            3, 8 -> notice = "Waiting for the device to apply network settings…"
-            else -> { pending = false; notice = "Couldn’t apply network settings: $message. Saved for next start." }
+            3, 8 -> notice = "正在等待设备应用网络设置…"
+            else -> { pending = false; notice = "无法应用网络设置：$message。已保存，将在下次启动时生效。" }
         }
     }
 

@@ -44,20 +44,20 @@ internal fun HitchInspector(data: HitchData?, loadError: String?, onResume: () -
     Surface(Modifier.fillMaxSize().then(DialogTags).testTag("hitch_inspector")) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onResume, modifier = Modifier.testTag("hitch_close")) { Icon(Icons.Filled.Close, "Close and resume") }
+                IconButton(onClick = onResume, modifier = Modifier.testTag("hitch_close")) { Icon(Icons.Filled.Close, "关闭并继续") }
                 Column(Modifier.weight(1f)) {
-                    Text("Frame inspector", style = MaterialTheme.typography.titleLarge)
-                    Text(listOfNotNull(data?.appName?.takeIf { it.isNotEmpty() }, "Guest paused").joinToString(" · "),
+                    Text("帧检查器", style = MaterialTheme.typography.titleLarge)
+                    Text(listOfNotNull(data?.appName?.takeIf { it.isNotEmpty() }, "客户机已暂停").joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 FilledTonalButton(onClick = onResume, modifier = Modifier.padding(end = 8.dp).testTag("hitch_resume")) {
-                    Icon(LtIcons.Play, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Resume")
+                    Icon(LtIcons.Play, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("继续")
                 }
             }
             when {
-                loadError != null -> Message("Could not read the frame history", loadError)
+                loadError != null -> Message("无法读取帧历史", loadError)
                 data == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                data.frames.size < 2 -> Message("No frames yet", "The guest has not drawn enough frames to inspect. Resume, play for a few seconds and try again.")
+                data.frames.size < 2 -> Message("还没有帧", "客户机绘制的帧还太少，无法检查。请继续运行，玩几秒后重试。")
                 else -> InspectorBody(data, onSave, saving, savedNotice, onShare)
             }
         }
@@ -89,12 +89,12 @@ private fun InspectorBody(data: HitchData, onSave: (Long, Long) -> Unit, saving:
     val stats = remember(selected) { RangeStats.of(selected) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-        SectionLabel("Last ${String.format(Locale.ROOT, "%.0f", (end - start) / 1e9)} s · drag to select a range, tap to jump")
+        SectionLabel("最近 ${String.format(Locale.ROOT, "%.0f", (end - start) / 1e9)} 秒 · 拖动选择范围，点击跳转")
         Overview(data, range, Modifier.fillMaxWidth().height(72.dp).testTag("hitch_overview")) { range = it; picked = data.framesIn(it.first, it.second).maxByOrNull { f -> f.intervalMs } }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
             Text(seconds(range.first - start), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.weight(1f))
-            Text("${String.format(Locale.ROOT, "%.2f", (range.second - range.first) / 1e9)} s selected", style = MaterialTheme.typography.labelSmall)
+            Text("已选 ${String.format(Locale.ROOT, "%.2f", (range.second - range.first) / 1e9)} 秒", style = MaterialTheme.typography.labelSmall)
             Spacer(Modifier.weight(1f))
             Text(seconds(range.second - start), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -103,30 +103,30 @@ private fun InspectorBody(data: HitchData, onSave: (Long, Long) -> Unit, saving:
         if (data.detailed) Legend()
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Stat("Avg FPS", String.format(Locale.ROOT, "%.1f", stats.avgFps), Modifier.weight(1f))
-            Stat("1% low", String.format(Locale.ROOT, "%.1f", stats.lowFps), Modifier.weight(1f))
-            Stat("Worst", String.format(Locale.ROOT, "%.0f ms", stats.worstMs), Modifier.weight(1f))
-            Stat("Hitches", "${stats.hitches}", Modifier.weight(1f), if (stats.hitches > 0) LtColors.Danger else null)
+            Stat("平均 FPS", String.format(Locale.ROOT, "%.1f", stats.avgFps), Modifier.weight(1f))
+            Stat("1% 低帧", String.format(Locale.ROOT, "%.1f", stats.lowFps), Modifier.weight(1f))
+            Stat("最差帧", String.format(Locale.ROOT, "%.0f ms", stats.worstMs), Modifier.weight(1f))
+            Stat("卡顿", "${stats.hitches}", Modifier.weight(1f), if (stats.hitches > 0) LtColors.Danger else null)
         }
         Spacer(Modifier.height(16.dp))
-        SectionLabel("Frame times · ${stats.frames} frames")
+        SectionLabel("帧耗时 · ${stats.frames} 帧")
         Histogram(stats)
         picked?.let { frame -> Spacer(Modifier.height(16.dp)); FrameCard(data, frame) }
         val slow = remember(range, data) { data.eventsIn(range.first, range.second).sortedByDescending { it.ms }.take(30) }
         if (data.detailed) {
             Spacer(Modifier.height(16.dp))
-            SectionLabel("Slow engine events in range")
-            if (slow.isEmpty()) Text("None over 0.5 ms.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SectionLabel("范围内耗时的引擎事件")
+            if (slow.isEmpty()) Text("没有超过 0.5 毫秒的事件。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             var all by remember(range) { mutableStateOf(false) }
             for (event in if (all) slow else slow.take(8)) EventRow(event, start)
-            if (slow.size > 8) TextButton(onClick = { all = !all }) { Text(if (all) "Show fewer" else "Show all ${slow.size}") }
+            if (slow.size > 8) TextButton(onClick = { all = !all }) { Text(if (all) "收起" else "显示全部 ${slow.size}") }
         } else {
             Spacer(Modifier.height(16.dp))
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
                 Row(Modifier.padding(14.dp)) {
                     Icon(LtIcons.Info, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(12.dp))
-                    Text("Turn on Detailed frame timing in Settings › Diagnostics to see where each frame's time went: guest CPU, GL and lock waits. It costs a few percent of speed while on.",
+                    Text("在设置 › 诊断中开启“详细帧耗时”，即可查看每帧的时间花在哪里：客户机 CPU、GL 与锁等待。开启时会损失几个百分点的速度。",
                         style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -134,11 +134,11 @@ private fun InspectorBody(data: HitchData, onSave: (Long, Long) -> Unit, saving:
         Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Button(onClick = { onSave(range.first, range.second) }, enabled = !saving, modifier = Modifier.testTag("hitch_save")) {
-                Icon(LtIcons.Save, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(if (saving) "Saving…" else "Save report")
+                Icon(LtIcons.Save, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(if (saving) "正在保存…" else "保存报告")
             }
             if (onShare != null) {
                 Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = onShare) { Icon(Icons.Filled.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Share") }
+                OutlinedButton(onClick = onShare) { Icon(Icons.Filled.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("分享") }
             }
         }
         savedNotice?.let { Text(it, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -146,7 +146,7 @@ private fun InspectorBody(data: HitchData, onSave: (Long, Long) -> Unit, saving:
     }
 }
 
-private fun seconds(ns: Long) = String.format(Locale.ROOT, "%.1f s", ns / 1e9)
+private fun seconds(ns: Long) = String.format(Locale.ROOT, "%.1f 秒", ns / 1e9)
 
 @Composable
 private fun SectionLabel(text: String) = Text(text, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.labelLarge,
@@ -251,7 +251,7 @@ private fun Detail(data: HitchData, frames: List<HitchFrame>, picked: HitchFrame
 @Composable
 private fun Legend() {
     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        for ((color, name) in listOf(LtColors.OverlayGpu to "GL", LtColors.Warning to "Lock wait", LtColors.OverlayCpu to "Guest CPU", Color(0xFF5A6366) to "Other")) {
+        for ((color, name) in listOf(LtColors.OverlayGpu to "GL", LtColors.Warning to "锁等待", LtColors.OverlayCpu to "客户机 CPU", Color(0xFF5A6366) to "其他")) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(8.dp).background(color, RoundedCornerShape(2.dp)))
                 Spacer(Modifier.width(4.dp))
@@ -287,10 +287,10 @@ private fun FrameCard(data: HitchData, frame: HitchFrame) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).background(frameColor(frame.intervalMs), RoundedCornerShape(5.dp)))
                 Spacer(Modifier.width(8.dp))
-                Text("Frame ${frame.sequence}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text("第 ${frame.sequence} 帧", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 Text(String.format(Locale.ROOT, "%.1f ms", frame.intervalMs), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = frameColor(frame.intervalMs))
             }
-            Text("at ${seconds(frame.publishedNs - data.startNs)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("于 ${seconds(frame.publishedNs - data.startNs)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
             @Composable fun line(name: String, value: String) = Row {
                 Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -298,22 +298,22 @@ private fun FrameCard(data: HitchData, frame: HitchFrame) {
             }
             fun ms(v: Float) = String.format(Locale.ROOT, "%.2f ms", v)
             if (frame.presentedNs > 0) {
-                line("Shown on screen after", ms((frame.presentedNs - frame.publishedNs) / 1e6f))
-                line("Presenter work", ms(frame.workNs / 1e6f))
-            } else line("Shown on screen", "skipped (a newer frame replaced it)")
+                line("在屏幕上呈现于其后", ms((frame.presentedNs - frame.publishedNs) / 1e6f))
+                line("呈现器工作", ms(frame.workNs / 1e6f))
+            } else line("在屏幕上呈现", "已跳过（被更新的帧取代）")
             if (b != null) {
-                line("Guest code (vCPU running)", ms(b.runMs))
-                line("  of which GL calls", ms(b.glMs))
-                line("  of which GL present", ms(b.glPresentMs))
-                line("vCPU on a host core", ms(b.vcpuCpuMs))
-                line("vCPU halted or outside", ms(b.outsideMs))
-                line("Lock (BQL) waits", ms(b.bqlMs))
-                line("Main loop CPU", ms(b.mainCpuMs))
+                line("客户机代码（vCPU 运行中）", ms(b.runMs))
+                line("  其中 GL 调用", ms(b.glMs))
+                line("  其中 GL 呈现", ms(b.glPresentMs))
+                line("vCPU 占用宿主机核心", ms(b.vcpuCpuMs))
+                line("vCPU 暂停或不在其中", ms(b.outsideMs))
+                line("锁（BQL）等待", ms(b.bqlMs))
+                line("主循环 CPU", ms(b.mainCpuMs))
                 val hint = when {
-                    b.runMs > frame.intervalMs * 0.8f && b.vcpuCpuMs < b.runMs * 0.75f -> "The vCPU was runnable but often off-CPU: the phone scheduled other work or slowed the core."
-                    b.glMs > frame.intervalMs * 0.4f -> "GL calls took most of this frame: host driver or readback cost."
-                    b.bqlMs > frame.intervalMs * 0.25f -> "The vCPU spent much of this frame waiting for the engine lock."
-                    b.runMs > frame.intervalMs * 0.8f -> "The guest was busy for the whole frame: more guest work than usual."
+                    b.runMs > frame.intervalMs * 0.8f && b.vcpuCpuMs < b.runMs * 0.75f -> "vCPU 可运行，但经常不在 CPU 上：手机调度了其他工作，或降低了核心频率。"
+                    b.glMs > frame.intervalMs * 0.4f -> "这一帧大部分时间花在 GL 调用上：宿主机驱动或回读开销。"
+                    b.bqlMs > frame.intervalMs * 0.25f -> "这一帧中 vCPU 大部分时间在等待引擎锁。"
+                    b.runMs > frame.intervalMs * 0.8f -> "客户机整帧都在忙碌：客户机的工作比平时更多。"
                     else -> null
                 }
                 hint?.let { Text(it, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
@@ -321,7 +321,7 @@ private fun FrameCard(data: HitchData, frame: HitchFrame) {
             val overlapping = data.eventsIn(frame.publishedNs - (frame.intervalMs * 1e6).toLong(), frame.publishedNs).sortedByDescending { it.ms }.take(6)
             if (overlapping.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
-                Text("Slow events in this frame", style = MaterialTheme.typography.labelMedium)
+                Text("此帧中较慢的事件", style = MaterialTheme.typography.labelMedium)
                 for (event in overlapping) EventRow(event, data.startNs)
             }
         }
