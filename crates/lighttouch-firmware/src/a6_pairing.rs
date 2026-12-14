@@ -147,9 +147,10 @@ impl Pairing {
         let dir = out.join(HOST_FOLDER);
         std::fs::create_dir_all(&dir)?;
         let config = Dictionary::from_iter([("SystemBUID", Value::from(self.system_buid.clone()))]);
-        for (name, bytes) in
-            [(format!("{}.plist", self.udid), binary(&self.host_record())?), ("SystemConfiguration.plist".into(), xml(&config)?)]
-        {
+        for (name, bytes) in [
+            (format!("{}.plist", self.udid), binary(&self.host_record())?),
+            ("SystemConfiguration.plist".into(), xml(&config)?),
+        ] {
             let path = dir.join(name);
             let mut options = std::fs::OpenOptions::new();
             options.write(true).create_new(true);
@@ -309,8 +310,7 @@ fn certificate(key: &RsaPublicKey, signer: &RsaPrivateKey, kind: Kind, until: i6
         spki,
         tlv(0xa3, &seq(&extensions)),
     ]);
-    let signature =
-        signer.sign(Pkcs1v15Sign::new::<Sha256>(), &Sha256::digest(&tbs)).map_err(crypto)?;
+    let signature = signer.sign(Pkcs1v15Sign::new::<Sha256>(), &Sha256::digest(&tbs)).map_err(crypto)?;
     let mut bits = vec![0u8];
     bits.extend(signature);
     Ok(seq(&[tbs, algorithm(), tlv(0x03, &bits)]))
@@ -340,9 +340,15 @@ mod tests {
         assert_eq!(p.host_id.len(), 36);
         assert_eq!(p.wifi_mac, "02:08:f1:00:00:01");
         let host_record = p.host_record();
-        for k in ["DeviceCertificate", "HostCertificate", "HostID", "RootCertificate", "SystemBUID", "HostPrivateKey",
-            "RootPrivateKey"]
-        {
+        for k in [
+            "DeviceCertificate",
+            "HostCertificate",
+            "HostID",
+            "RootCertificate",
+            "SystemBUID",
+            "HostPrivateKey",
+            "RootPrivateKey",
+        ] {
             assert!(host_record.contains_key(k), "{k}");
         }
     }

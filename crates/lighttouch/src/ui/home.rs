@@ -69,11 +69,11 @@ fn top_bar(app: &mut App, ui: &mut Ui) {
             ui.set_min_height(44.0);
             let (name, subtitle) = match app.model.current() {
                 Some(d) => (d.name.clone(), d.subtitle.clone()),
-                None => ("No device".to_string(), String::new()),
+                None => ("无设备".to_string(), String::new()),
             };
             let (status, color) = match app.model.shown_phase() {
                 Some(phase) => (phase.label().to_string(), sidebar::phase_color(&phase)),
-                None => ("Off".to_string(), p.outline),
+                None => ("已关闭".to_string(), p.outline),
             };
             widgets::status_dot(ui, color, 10.0);
             ui.add_space(4.0);
@@ -85,7 +85,7 @@ fn top_bar(app: &mut App, ui: &mut Ui) {
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let has_device = app.model.current().is_some();
-                if widgets::icon_button_sized(ui, &p, icons::BAG, "Legacy Store", 40.0, has_device).clicked() {
+                if widgets::icon_button_sized(ui, &p, icons::BAG, "经典商店", 40.0, has_device).clicked() {
                     app.page = super::Page::Store;
                 }
                 let open = app.tools.open;
@@ -93,7 +93,7 @@ fn top_bar(app: &mut App, ui: &mut Ui) {
                     ui,
                     &p,
                     icons::TOOLBOX,
-                    if open { "Close Tools" } else { "Tools: import media, files, apps, info, logs" },
+                    if open { "关闭工具" } else { "工具：导入媒体、文件、应用、信息、日志" },
                     40.0,
                     has_device,
                 );
@@ -145,7 +145,7 @@ fn error_chip(app: &mut App, ui: &mut Ui) {
                         ui.set_max_width((ui.available_width() - close - 8.0).max(40.0));
                         ui.add(egui::Label::new(text).truncate()).on_hover_text(&error);
                     });
-                    if widgets::icon_button_sized(ui, &p, icons::CLOSE, "Dismiss", close, true).clicked() {
+                    if widgets::icon_button_sized(ui, &p, icons::CLOSE, "关闭", close, true).clicked() {
                         dismiss = true;
                     }
                 });
@@ -176,12 +176,12 @@ fn glow(rect: Rect, color: Color32) -> egui::Shape {
 /// Home and the side buttons on the drawn device: press and hold, like hardware.
 fn hardware_buttons(app: &mut App, ui: &mut Ui, layout: &device_frame::Layout) {
     let enabled = app.model.session.as_ref().is_some_and(|s| matches!(s.phase, Phase::Running | Phase::Starting));
-    let mut targets = vec![(device_frame::HOME, layout.home, "Home")];
+    let mut targets = vec![(device_frame::HOME, layout.home, "主屏幕")];
     for (id, _, hit) in layout.side {
         let label = match id {
-            device_frame::POWER => "Sleep/Wake",
-            device_frame::VOLUME_UP => "Volume up",
-            _ => "Volume down",
+            device_frame::POWER => "睡眠/唤醒",
+            device_frame::VOLUME_UP => "音量 +",
+            _ => "音量 −",
         };
         targets.push((id, hit, label));
     }
@@ -215,18 +215,18 @@ fn state_card(app: &mut App, ui: &mut Ui, screen: Rect) {
             let job = s.state_job.as_ref().unwrap();
             Card::Busy(format!("{}…", job.label()), (job.total > 0).then(|| job.fraction()))
         }
-        _ if app.model.state_load_pending() => Card::Busy("Loading state…".into(), None),
+        _ if app.model.state_load_pending() => Card::Busy("正在载入快照…".into(), None),
         Some(s) => match &s.phase {
             Phase::Verifying { done, total } => {
                 let fraction = (*total > 0).then(|| *done as f32 / *total as f32);
-                Card::Busy("Checking the device's files…".into(), fraction)
+                Card::Busy("正在检查设备文件…".into(), fraction)
             }
             // Until the guest draws (the boot logo): the engine runs a moment on a black screen first.
-            Phase::Starting | Phase::Running if !app.guest.drew() => Card::Busy("Starting iOS…".into(), None),
+            Phase::Starting | Phase::Running if !app.guest.drew() => Card::Busy("正在启动 iOS…".into(), None),
             Phase::Starting => Card::None,
-            Phase::Stopping => Card::Busy("Shutting down…".into(), None),
-            Phase::Paused => Card::Action(icons::PLAY, "Paused · click to resume".into()),
-            Phase::Running if s.display_asleep() => Card::Action(icons::POWER, "Screen off · click to wake".into()),
+            Phase::Stopping => Card::Busy("正在关机…".into(), None),
+            Phase::Paused => Card::Action(icons::PLAY, "已暂停，点击继续".into()),
+            Phase::Running if s.display_asleep() => Card::Action(icons::POWER, "屏幕已关闭，点击唤醒".into()),
             Phase::Running => Card::None,
             Phase::Ended { clean: false, message, .. } => Card::Failed(message.clone()),
             Phase::Ended { .. } => Card::None,
@@ -234,11 +234,11 @@ fn state_card(app: &mut App, ui: &mut Ui, screen: Rect) {
         None => match app.model.selected() {
             None if app.model.busy().is_some() => {
                 let fraction = app.model.busy().and_then(|(_, progress)| progress.fraction());
-                Card::Busy("Preparing a device…".into(), fraction)
+                Card::Busy("正在准备设备…".into(), fraction)
             }
-            None => Card::Action(icons::PLUS, "Add a device".into()),
-            Some(d) if d.dirty => Card::Action(icons::RECOVER, "Recover and start".into()),
-            Some(_) => Card::Action(icons::PLAY, "Start".into()),
+            None => Card::Action(icons::PLUS, "添加设备".into()),
+            Some(d) if d.dirty => Card::Action(icons::RECOVER, "修复并启动".into()),
+            Some(_) => Card::Action(icons::PLAY, "启动".into()),
         },
     };
     if matches!(card, Card::None) {
@@ -294,7 +294,7 @@ fn state_card(app: &mut App, ui: &mut Ui, screen: Rect) {
                 painter.text(
                     center + vec2(0.0, 58.0),
                     Align2::CENTER_CENTER,
-                    "Its boot file is missing",
+                    "缺少启动文件",
                     FontId::new(12.0, egui::FontFamily::Proportional),
                     theme::WARNING,
                 );
@@ -311,7 +311,7 @@ fn state_card(app: &mut App, ui: &mut Ui, screen: Rect) {
                     CornerRadius::same(17),
                     Color32::from_white_alpha(if states.hovered() { 56 } else { 36 }),
                 );
-                let galley = painter.layout_job(widgets::icon_label(icons::FLOPPY, "States", Some(Color32::WHITE)));
+                let galley = painter.layout_job(widgets::icon_label(icons::FLOPPY, "快照", Some(Color32::WHITE)));
                 painter.galley(pill.center() - galley.size() / 2.0, galley, Color32::WHITE);
                 if states.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
                     || std::mem::take(&mut app.states_ui.open)
@@ -339,7 +339,7 @@ fn state_card(app: &mut App, ui: &mut Ui, screen: Rect) {
                 theme::WARNING,
             );
             let galley = painter.layout(
-                if message.is_empty() { "iOS stopped unexpectedly".into() } else { message },
+                if message.is_empty() { "iOS 意外停止".into() } else { message },
                 FontId::new(13.0, egui::FontFamily::Proportional),
                 Color32::from_white_alpha(220),
                 screen.width() * 0.8,
@@ -358,7 +358,7 @@ fn dock_bar(app: &mut App, ui: &mut Ui, area: Rect) {
     let running = matches!(phase, Phase::Running);
     let paused = matches!(phase, Phase::Paused);
     // While a shutdown is under way the same button forces it.
-    let stop_label = if matches!(phase, Phase::Stopping) { "Force stop" } else { "Stop" };
+    let stop_label = if matches!(phase, Phase::Stopping) { "强制停止" } else { "停止" };
     let show_inspect = app.model.settings.inspect_button;
     let show_screenshot = app.model.settings.screenshot_button;
     let show_carrier = super::carrier::wants_dock_button(app);
@@ -380,22 +380,23 @@ fn dock_bar(app: &mut App, ui: &mut Ui, area: Rect) {
             .show(ui, |ui| {
                 ui.horizontal_centered(|ui| {
                     ui.spacing_mut().item_spacing.x = 0.0;
-                    let (icon, label) = if paused { (icons::PLAY, "Resume") } else { (icons::PAUSE, "Pause") };
+                    let (icon, label) = if paused { (icons::PLAY, "继续") } else { (icons::PAUSE, "暂停") };
                     if widgets::dock_button(ui, &p, icon, label, running || paused, None).clicked() && !restoring {
                         app.model.set_paused(!paused);
                     }
                     let muted = app.model.settings.muted;
-                    let (icon, label) = if muted { (icons::VOLUME_DOWN, "Unmute") } else { (icons::VOLUME_UP, "Mute") };
+                    let (icon, label) =
+                        if muted { (icons::VOLUME_DOWN, "取消静音") } else { (icons::VOLUME_UP, "静音") };
                     if widgets::dock_button(ui, &p, icon, label, true, None).clicked() {
                         app.model.set_muted(!muted);
                     }
-                    if widgets::dock_button(ui, &p, icons::FULLSCREEN, "Full screen", true, None).clicked() {
+                    if widgets::dock_button(ui, &p, icons::FULLSCREEN, "全屏", true, None).clicked() {
                         let ctx = ui.ctx().clone();
                         app.set_fullscreen(&ctx, true);
                     }
                     let rotation = app.model.settings.rotation;
-                    let rotate = widgets::dock_button(ui, &p, icons::ROTATE, "Rotate", true, None)
-                        .on_hover_text(format!("{} (turns to {})", rotation.label(), rotation.next().label()));
+                    let rotate = widgets::dock_button(ui, &p, icons::ROTATE, "旋转", true, None)
+                        .on_hover_text(format!("{}（将转为 {}）", rotation.label(), rotation.next().label()));
                     if rotate.clicked() {
                         app.model.settings.rotation = rotation.next();
                         app.model.save_settings();
@@ -406,13 +407,13 @@ fn dock_bar(app: &mut App, ui: &mut Ui, area: Rect) {
                         super::carrier::dock_button(app, ui);
                     }
                     if show_screenshot
-                        && widgets::dock_button(ui, &p, icons::CAMERA, "Screenshot", running || paused, None).clicked()
+                        && widgets::dock_button(ui, &p, icons::CAMERA, "截图", running || paused, None).clicked()
                         && !restoring
                     {
                         app.model.screenshot();
                     }
                     if show_inspect
-                        && widgets::dock_button(ui, &p, icons::CHART, "Inspect", running || paused, None).clicked()
+                        && widgets::dock_button(ui, &p, icons::CHART, "检查", running || paused, None).clicked()
                         && !restoring
                     {
                         if let Some((snapshot, paused)) = app.model.inspect() {

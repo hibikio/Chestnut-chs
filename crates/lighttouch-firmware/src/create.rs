@@ -17,9 +17,9 @@ use crate::fitcheck;
 use crate::guest_package::Record;
 use crate::ipsw::{Ipsw, RestoreInfo};
 use crate::oneshot::Helper;
-use crate::progress::{ByteCount, Emit, Event, StepProgress, SEAL_STEP};
+use crate::progress::{ByteCount, Emit, Event, SEAL_STEP, StepProgress};
 use crate::{files, lock};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -271,7 +271,10 @@ pub fn run(o: Options, board: &mut dyn Board, emit: Emit) -> Result<()> {
     }
     steps.push("Writing the lock".to_string());
     let major = e.major().max(0) as u32;
-    emit(Event::Begin { steps: steps.len(), seconds: steps.iter().map(|s| crate::progress::StepPlan::plan(s, major).seconds).collect() });
+    emit(Event::Begin {
+        steps: steps.len(),
+        seconds: steps.iter().map(|s| crate::progress::StepPlan::plan(s, major).seconds).collect(),
+    });
     let progress = StepProgress::new(Some(c.work.clone()), major, emit.clone());
     let result = (|| -> Result<()> {
         let mut index = 0;
@@ -292,7 +295,11 @@ pub fn run(o: Options, board: &mut dyn Board, emit: Emit) -> Result<()> {
         let name = c.o.ipsw.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         if c.sha1 != sha1.to_lowercase() {
             if !c.o.unchecked_ipsw {
-                return Err(Error { code: Code::ShaMismatch, message: format!("{name}: sha1 {}, {} pins {sha1}", c.sha1, e.id), piece: None });
+                return Err(Error {
+                    code: Code::ShaMismatch,
+                    message: format!("{name}: sha1 {}, {} pins {sha1}", c.sha1, e.id),
+                    piece: None,
+                });
             }
             c.log(&format!("warning: unchecked IPSW {name}: sha1 {}, {} pins {sha1}", c.sha1, e.id));
         }
@@ -452,12 +459,17 @@ mod oracle {
     #[ignore]
     fn entry_sha256_matches_swift() {
         let home = std::env::var("HOME").unwrap();
-        let catalog = std::path::PathBuf::from(&home).join("Documents/LightTouch-Development/desktop/data/cache/firmware-catalog.json");
+        let catalog = std::path::PathBuf::from(&home)
+            .join("Documents/LightTouch-Development/desktop/data/cache/firmware-catalog.json");
         let mut e = crate::entry::Entry::load_from_catalog(&catalog, "n81ap-10B500").unwrap();
         e.recipe.as_mut().unwrap().options.insert("skip_setup".into(), true); // create --skip-setup
         let (bytes, content) = super::entry_json(&e).unwrap();
         let lock: serde_json::Value = serde_json::from_slice(
-            &std::fs::read(std::path::PathBuf::from(&home).join("Documents/LightTouch-Development/desktop/fwkit-oracle/n81-a/device.lock.json")).unwrap(),
+            &std::fs::read(
+                std::path::PathBuf::from(&home)
+                    .join("Documents/LightTouch-Development/desktop/fwkit-oracle/n81-a/device.lock.json"),
+            )
+            .unwrap(),
         )
         .unwrap();
         assert_eq!(content, lock["entry"]["content"]);

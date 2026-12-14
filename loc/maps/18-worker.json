@@ -1,0 +1,28 @@
+{
+ "crates/lighttouch/src/worker.rs": {
+  "This device wasn't shut down cleanly. Recover it to start it again.": "此设备上次没有正常关机。恢复它后再启动。",
+  "Couldn't open the device: {e}": "无法打开设备：{e}",
+  "engine: {e}": "引擎：{e}",
+  "Couldn't start the engine: {e}": "无法启动引擎：{e}",
+  "Couldn't start iOS: {e}": "无法启动 iOS：{e}",
+  "Couldn't start networking: {e}": "无法启动网络：{e}",
+  "iOS didn't finish shutting down in time; its data is kept, recover it to start again": "iOS 未能在限定时间内完成关机；其数据已保留，请恢复后再启动",
+  "Couldn't save: {e}": "无法保存：{e}",
+  "iOS isn't taking keys from the keyboard.": "iOS 没有接收键盘输入。"
+ },
+ "crates/lighttouch/src/audio.rs": {
+  "the audio system failed to start": "音频系统启动失败",
+  "no audio output device": "没有音频输出设备",
+  "audio device configuration: {e}": "音频设备配置失败：{e}",
+  "audio stream error: {e}": "音频流错误：{e}",
+  "unsupported audio sample format {other:?}": "不支持的音频采样格式 {other:?}",
+  "open audio output: {e}": "无法打开音频输出：{e}",
+  "start audio output: {e}": "无法启动音频输出：{e}",
+  "no microphone": "没有麦克风",
+  "microphone configuration: {e}": "麦克风配置失败：{e}",
+  "microphone stream error: {e}": "麦克风流错误：{e}",
+  "unsupported microphone sample format {other:?}": "不支持的麦克风采样格式 {other:?}",
+  "open microphone: {e}": "无法打开麦克风：{e}",
+  "start microphone: {e}": "无法启动麦克风：{e}"
+ }
+}

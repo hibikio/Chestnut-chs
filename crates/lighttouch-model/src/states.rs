@@ -124,8 +124,8 @@ impl Model {
     pub fn delete_state(&mut self, state: &str) {
         let Some(id) = self.current().map(|d| d.id.clone()) else { return };
         match self.library().and_then(|l| l.delete_state(&id, state).map_err(|e| e.to_string())) {
-            Ok(()) => self.notify("Save state deleted"),
-            Err(e) => self.error = Some(format!("Couldn't delete the save state: {e}")),
+            Ok(()) => self.notify("已删除快照"),
+            Err(e) => self.error = Some(format!("无法删除快照：{e}")),
         }
         self.reload_states();
     }
@@ -134,7 +134,7 @@ impl Model {
         let Some(id) = self.current().map(|d| d.id.clone()) else { return };
         if let Err(e) = self.library().and_then(|l| l.rename_state(&id, state, name.trim()).map_err(|e| e.to_string()))
         {
-            self.error = Some(format!("Couldn't rename the save state: {e}"));
+            self.error = Some(format!("无法重命名快照：{e}"));
         }
         self.reload_states();
     }
@@ -193,7 +193,7 @@ impl Model {
         };
         if let Some(state) = session.state_saved.take() {
             lighttouch_core::app_log!("saved state {} ({} bytes)", &state.id[..8.min(state.id.len())], state.bytes);
-            self.notice = Some((format!("Saved \u{201c}{}\u{201d}", state.name), std::time::Instant::now()));
+            self.notice = Some((format!("已保存“{}”", state.name), std::time::Instant::now()));
             self.reload_states();
         }
         let Some(session) = self.session.as_mut() else { return };

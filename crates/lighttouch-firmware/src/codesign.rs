@@ -98,9 +98,7 @@ fn thin(b: &[u8], base: usize) -> Option<Image> {
 /// The native ARM slice Swift's A6 checks select: exact armv7s, else armv7, else ARM_ALL.
 pub fn native_arm_slice(images: &[Image]) -> Option<&Image> {
     [ARMV7S, ARMV7, 0].into_iter().find_map(|want| {
-        images.iter().find(|i| {
-            i.cputype == ARM_CPU && (i.cpusubtype & 0x00ff_ffff) == want && !i.is_64bit
-        })
+        images.iter().find(|i| i.cputype == ARM_CPU && (i.cpusubtype & 0x00ff_ffff) == want && !i.is_64bit)
     })
 }
 
@@ -165,11 +163,7 @@ pub fn code_signature(b: &[u8]) -> Option<(usize, usize)> {
 }
 
 fn hash(kind: u8, bytes: &[u8]) -> Vec<u8> {
-    if kind == 1 {
-        Sha1::digest(bytes).to_vec()
-    } else {
-        Sha256::digest(bytes).to_vec()
-    }
+    if kind == 1 { Sha1::digest(bytes).to_vec() } else { Sha256::digest(bytes).to_vec() }
 }
 
 struct Directory {
@@ -184,7 +178,13 @@ struct Directory {
 
 /// Parse and fully verify one SuperBlob's CodeDirectories. Returns the 20-byte identities (the
 /// first 20 bytes of the SHA-1/SHA-256 of each CodeDirectory) in blob order.
-fn verified_superblob(data: &[u8], signature: usize, allocation: usize, base: usize, size: usize) -> Result<Vec<[u8; 20]>> {
+fn verified_superblob(
+    data: &[u8],
+    signature: usize,
+    allocation: usize,
+    base: usize,
+    size: usize,
+) -> Result<Vec<[u8; 20]>> {
     let invalid = |what: &str| crate::unsupported!("code signature: {what}");
     if allocation < 12 || signature < base || signature > base + size - allocation {
         return Err(invalid("invalid signature extent"));
@@ -334,14 +334,12 @@ pub fn verified_code_directories(data: &[u8]) -> Result<Vec<[u8; 20]>> {
     // A fat file's armv7s or armv7 slice; a thin file is taken whatever its subtype (the Swift's rule): the guest
     // helpers it_agent and libappsync's armv6 slice are built for every board.
     let fat = data.len() >= 4 && data[0..4] == [0xca, 0xfe, 0xba, 0xbe];
-    let image = if fat {
-        native_arm_slice(&images)
-    } else {
-        images.first().filter(|i| i.cputype == ARM_CPU && !i.is_64bit)
-    }
-    .ok_or_else(|| crate::unsupported!("A6 guest assets: no native ARM slice"))?;
+    let image =
+        if fat { native_arm_slice(&images) } else { images.first().filter(|i| i.cputype == ARM_CPU && !i.is_64bit) }
+            .ok_or_else(|| crate::unsupported!("A6 guest assets: no native ARM slice"))?;
     let slice = &data[image.base..image.base + image.size];
-    let (off, size) = code_signature(slice).ok_or_else(|| crate::unsupported!("A6 guest assets: missing code signature"))?;
+    let (off, size) =
+        code_signature(slice).ok_or_else(|| crate::unsupported!("A6 guest assets: missing code signature"))?;
     verified_superblob(data, image.base + off, size, image.base, image.size)
 }
 

@@ -58,7 +58,9 @@ pub fn seed_preinstalled_assets(
         };
         let wanted: Vec<Dictionary> = all
             .into_iter()
-            .filter(|a| string_array(a.get("__PreinstallRegionCodes")).is_none_or(|codes| codes.iter().any(|c| c == region)))
+            .filter(|a| {
+                string_array(a.get("__PreinstallRegionCodes")).is_none_or(|codes| codes.iter().any(|c| c == region))
+            })
             .collect();
         if wanted.is_empty() {
             continue;
@@ -173,8 +175,20 @@ mod tests {
         for (name, body) in members.iter().chain(std::iter::once(&trailer)) {
             let n = name.len() + 1;
             d.extend(
-                format!("070707{:06o}{:06o}{:06o}{:06o}{:06o}{:06o}{:06o}{:011o}{:06o}{:011o}", 0, 0, 0o100644, 0, 0, 1, 0, 0, n, body.len())
-                    .into_bytes(),
+                format!(
+                    "070707{:06o}{:06o}{:06o}{:06o}{:06o}{:06o}{:06o}{:011o}{:06o}{:011o}",
+                    0,
+                    0,
+                    0o100644,
+                    0,
+                    0,
+                    1,
+                    0,
+                    0,
+                    n,
+                    body.len()
+                )
+                .into_bytes(),
             );
             d.extend_from_slice(name.as_bytes());
             d.push(0);
@@ -209,7 +223,10 @@ mod tests {
             odc(&[
                 ("./aa.cpio", b"dictionary aa".to_vec()),
                 ("./bb.cpio", b"dictionary bb".to_vec()),
-                (&format!("./{dict}.plist"), catalog("d", vec![rel(format!("{dict}/aa.cpio")), rel(format!("{dict}/bb.cpio"))])),
+                (
+                    &format!("./{dict}.plist"),
+                    catalog("d", vec![rel(format!("{dict}/aa.cpio")), rel(format!("{dict}/bb.cpio"))]),
+                ),
             ]),
             None,
         )
@@ -243,7 +260,10 @@ mod tests {
         assert_eq!(states, [Some("Verifying"), Some("Verifying")]);
         assert!(!ed.exists(&format!("{assets}/{font}")), "fonts are China, Taiwan and Hong Kong units' only");
         let done = get_plist(&ed, &format!("{assets}/preinstall-is-complete.plist"));
-        assert_eq!(done, plistedit::dictionary([("BuildVersion", "10B500".into()), ("ProductVersion", "6.1.6".into())]));
+        assert_eq!(
+            done,
+            plistedit::dictionary([("BuildVersion", "10B500".into()), ("ProductVersion", "6.1.6".into())])
+        );
         assert!(!ed.exists(&source));
     }
 }

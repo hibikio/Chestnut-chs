@@ -28,10 +28,8 @@ pub const PATHS: &[&str] = &[
 ];
 pub const SEAL_EXECUTABLE: &str = "usr/local/bin/it_seal";
 pub const SEAL_JOB: &str = "System/Library/LaunchDaemons/com.qemu.it-seal.plist";
-pub const IOS9_KERNEL_SHA256: &str =
-    "6591c8ae828298cf0131ed98e0dfa234c1dabadbb6bd8ce47b4a361733645bdc";
-pub const KERNEL_14G61_SHA256: &str =
-    "bbc90ec2bd9ce1cc43c6a98b47d39348d63443b5d6c22293f23a1f43bebe4b46";
+pub const IOS9_KERNEL_SHA256: &str = "6591c8ae828298cf0131ed98e0dfa234c1dabadbb6bd8ce47b4a361733645bdc";
+pub const KERNEL_14G61_SHA256: &str = "bbc90ec2bd9ce1cc43c6a98b47d39348d63443b5d6c22293f23a1f43bebe4b46";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Asset {
@@ -192,12 +190,15 @@ pub fn registering(owned: &BTreeSet<[u8; 20]>, kernel: &[u8]) -> Result<Vec<u8>>
         if entries.windows(2).any(|w| w[0] > w[1]) {
             return Err(invalid("unsorted native bucket"));
         }
-        let mut additions: Vec<[u8; 19]> =
-            owned.iter().filter(|d| d[0] as usize == first && !native.contains(*d)).map(|d| {
+        let mut additions: Vec<[u8; 19]> = owned
+            .iter()
+            .filter(|d| d[0] as usize == first && !native.contains(*d))
+            .map(|d| {
                 let mut e = [0u8; 19];
                 e.copy_from_slice(&d[1..]);
                 e
-            }).collect();
+            })
+            .collect();
         if additions.is_empty() {
             if index + delta > 65535 {
                 return Err(invalid("bucket index overflow"));
@@ -224,8 +225,7 @@ pub fn registering(owned: &BTreeSet<[u8; 20]>, kernel: &[u8]) -> Result<Vec<u8>>
         return Err(invalid("native inventory differs"));
     }
     put32(&mut patched, 0x23b4, (0x807e_7000u32).wrapping_add(new_base as u32).wrapping_sub(0x807e_936e));
-    if patched[0x234c..0x23b0] != original[0x234c..0x23b0]
-        || patched[old_base..0x2160d] != original[old_base..0x2160d]
+    if patched[0x234c..0x23b0] != original[0x234c..0x23b0] || patched[old_base..0x2160d] != original[old_base..0x2160d]
     {
         return Err(invalid("native lookup changed"));
     }
@@ -281,12 +281,15 @@ fn registering_ios9(owned: &BTreeSet<[u8; 20]>, kernel: &[u8]) -> Result<Vec<u8>
         if entries.windows(2).any(|w| w[0] > w[1]) {
             return Err(invalid("unsorted iOS 9 native bucket"));
         }
-        let mut additions: Vec<[u8; 19]> =
-            owned.iter().filter(|d| d[0] as usize == first && !native.contains(*d)).map(|d| {
+        let mut additions: Vec<[u8; 19]> = owned
+            .iter()
+            .filter(|d| d[0] as usize == first && !native.contains(*d))
+            .map(|d| {
                 let mut e = [0u8; 19];
                 e.copy_from_slice(&d[1..]);
                 e
-            }).collect();
+            })
+            .collect();
         if additions.is_empty() {
             if index + delta > 65535 {
                 return Err(invalid("iOS 9 bucket index overflow"));
@@ -410,7 +413,8 @@ mod tests {
     fn kernel_learns_the_edited_amfid() {
         let Some(path) = std::env::var_os("LT_14G61_KERNEL") else { return };
         let kernel = std::fs::read(path).unwrap();
-        let asset = |hash: &str| Asset { path: AMFID_PATH.into(), sha256: String::new(), code_directories: vec![hash.into()] };
+        let asset =
+            |hash: &str| Asset { path: AMFID_PATH.into(), sha256: String::new(), code_directories: vec![hash.into()] };
         assert_eq!(knowing_amfid(&kernel, &[asset(STOCK_AMFID_CDHASH)]).unwrap(), kernel);
         let new = "00112233445566778899aabbccddeeff00112233";
         let out = knowing_amfid(&kernel, &[asset(new)]).unwrap();

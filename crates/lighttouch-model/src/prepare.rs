@@ -82,7 +82,7 @@ pub fn ipsw_sha1(path: &Path, progress: &mut download::Progress<'_>) -> Result<S
 /// anything else asks firmwarekit what it is. Never fails: an unreadable answer refuses the file.
 pub fn check_ipsw(resources: &Resources, firmware_id: &str, path: &Path, sha1: &str) -> IpswCheck {
     let Some(firmware) = Catalog::get().find(firmware_id) else {
-        return IpswCheck::refused("That iOS version isn't in the catalog.".into());
+        return IpswCheck::refused("该 iOS 版本不在固件目录中。".into());
     };
     if firmware.source.as_ref().is_some_and(|s| s.sha1.eq_ignore_ascii_case(sha1)) {
         return IpswCheck {
@@ -105,20 +105,20 @@ pub fn check_ipsw(resources: &Resources, firmware_id: &str, path: &Path, sha1: &
         String::from_utf8_lossy(&out.stdout).lines().find_map(|l| serde_json::from_str::<IpswCheck>(l).ok())
     });
     answer.unwrap_or_else(|| {
-        IpswCheck::refused(format!("That isn't the {} IPSW for iOS {}.", firmware.device_name(), firmware.label()))
+        IpswCheck::refused(format!("这不是 {} 的 iOS {} IPSW。", firmware.device_name(), firmware.label()))
     })
 }
 
 /// Whether this build can prepare devices, and why not.
 pub fn availability(resources: &Resources) -> Result<(), String> {
     if !resources.firmwarekit().is_file() {
-        return Err("This build of Chestnut has no device preparation tool (firmwarekit).".into());
+        return Err("此版本的 Chestnut 缺少设备准备工具（firmwarekit）。".into());
     }
     if !GuestTools::new(resources.guest_tools()).can_prepare() {
-        return Err("This build of Chestnut has no device preparation helpers (guest tools).".into());
+        return Err("此版本的 Chestnut 缺少设备准备辅助工具（客户机工具）。".into());
     }
     if !resources.engine().is_file() {
-        return Err("The emulator engine is missing.".into());
+        return Err("缺少模拟器引擎。".into());
     }
     Ok(())
 }
@@ -204,7 +204,7 @@ pub(crate) struct PrepareContext {
 pub(crate) fn run(ctx: PrepareContext, request: PrepareRequest, reporter: &Reporter) -> Result<Finished, String> {
     let log = match CappedLog::start(&ctx.dirs.logs(), logs::PREPARE) {
         Ok(log) => Arc::new(Mutex::new(log)),
-        Err(e) => return Err(format!("Couldn't start the preparation's log in {}: {e}", ctx.dirs.logs().display())),
+        Err(e) => return Err(format!("无法在 {} 中启动准备日志：{e}", ctx.dirs.logs().display())),
     };
     let t = lighttouch_core::local_time();
     note(
@@ -290,7 +290,7 @@ fn prepare_device(
     log: &SharedLog,
 ) -> Result<Finished, String> {
     let catalog = Catalog::get();
-    let firmware = catalog.find(&request.firmware_id).ok_or("That iOS version isn't in the catalog")?.clone();
+    let firmware = catalog.find(&request.firmware_id).ok_or("该 iOS 版本不在固件目录中")?.clone();
     availability(&ctx.resources)?;
     let _note = PendingNote::write(&ctx.dirs, &request);
     let started = Instant::now();
@@ -326,10 +326,13 @@ fn prepare_device(
         let (start, end) = fetch_band(ipsw_band, downloading, phase);
         reporter.band(start, end);
         let text = match phase {
-            "Checking" => "Checking the IPSW".to_string(),
+            "Checking" => "正在检查 IPSW".to_string(),
             other => match other.strip_prefix("Downloading from ") {
-                Some(host) => format!("Downloading the IPSW from {host}"),
-                None => other.to_string(),
+                Some(host) => format!("正在从 {host} 下载 IPSW"),
+                None => match other.strip_prefix("Connecting to ") {
+                    Some(host) => format!("正在连接 {host}"),
+                    None => other.to_string(),
+                },
             },
         };
         reporter.report(&text, done, total)
@@ -349,18 +352,20 @@ fn prepare_device(
     let sibling = match keybag_from.as_deref() {
         None => None,
         Some(from) => {
-            let sib =
-                catalog.find(from).ok_or_else(|| format!("{from} (its keybag ramdisk) isn't in the catalog"))?.clone();
+            let sib = catalog.find(from).ok_or_else(|| format!("{from}（其 keybag 恢复磁盘）不在固件目录中"))?.clone();
             let mut sibling_check = |phase: &str, done: u64, total: u64| -> bool {
                 let (start, end) = fetch_band(sibling_band, true, phase);
                 reporter.band(start, end);
                 let text = match phase {
-                    other if other.starts_with("Downloading from ") => format!(
-                        "Downloading iOS {} {} for its restore ramdisk",
-                        sib.version,
-                        &other["Downloading ".len()..]
-                    ),
-                    "Checking" => format!("Checking iOS {}'s IPSW", sib.version),
+                    other if other.starts_with("Downloading from ") => {
+                        let host = other.strip_prefix("Downloading from ").unwrap_or_default();
+                        format!("正在下载 iOS {}（来源 {host}），用于其恢复磁盘", sib.version)
+                    }
+                    "Checking" => format!("正在检查 iOS {} 的 IPSW", sib.version),
+                    other if other.starts_with("Connecting to ") => {
+                        let host = other.strip_prefix("Connecting to ").unwrap_or_default();
+                        format!("正在连接 {host}")
+                    }
                     other => other.to_string(),
                 };
                 reporter.report(&text, done, total)
@@ -368,7 +373,7 @@ fn prepare_device(
             Some(download::download_ipsw(&sib, &ctx.dirs.downloads(), &mut sibling_check).map_err(describe)?)
         }
     };
-    timings.push(("Getting the IPSW".into(), started.elapsed().as_secs_f64()));
+    timings.push(("获取 IPSW".into(), started.elapsed().as_secs_f64()));
     note(log, &format!("[prepare] IPSW ready ({}) after {:.0} s", firmware.id, started.elapsed().as_secs_f64()));
 
     // 2. The boot ROM, when the board starts from one.
@@ -376,23 +381,22 @@ fn prepare_device(
         None => None,
         Some(rom) => Some(match &request.bootrom {
             Some(path) if rom.matches_file(path) => path.clone(),
-            Some(_) => return Err(format!("That boot file isn't the {} boot ROM.", rom.label())),
+            Some(_) => return Err(format!("该启动文件不是 {} 的启动 ROM。", rom.label())),
             None => match known_bootrom(&ctx.dirs, &ctx.devices, rom) {
                 Some(path) => path,
                 None => {
-                    reporter.report("Downloading the boot ROM", 0, 0);
+                    reporter.report("正在下载启动 ROM", 0, 0);
                     let dir = ctx.dirs.root.join("bootroms");
                     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
                     let target = dir.join(rom.label());
-                    rom.fetch(&target)
-                        .map_err(|e| format!("Couldn't download the boot ROM ({e}). Choose the file instead."))?;
+                    rom.fetch(&target).map_err(|e| format!("无法下载启动 ROM（{e}）。请改用文件选择。"))?;
                     target
                 }
             },
         }),
     };
     if reporter.cancelled() {
-        return Err("Cancelled".into());
+        return Err("已取消".into());
     }
 
     // 3. firmwarekit create, into the library's own folder so the result is moved in, not copied.
@@ -431,7 +435,7 @@ fn prepare_device(
 
     // 4. Adopt the output as a new device.
     reporter.band(adopt_band.0, adopt_band.1);
-    reporter.report("Adding the device", 0, 0);
+    reporter.report("正在添加设备", 0, 0);
     let adopt_started = Instant::now();
     let library = Library::open(&ctx.dirs.library()).map_err(|e| e.to_string())?;
     let taken: Vec<&str> = ctx.devices.iter().map(|d| d.name.as_str()).collect();
@@ -451,24 +455,20 @@ fn prepare_device(
     };
     let record = library
         .adopt_prepared(&source, &mut |phase, done, total| {
-            reporter.report(
-                if phase == "verifying" { "Checking the new device" } else { "Adding the device" },
-                done,
-                total,
-            )
+            reporter.report(if phase == "verifying" { "正在检查新设备" } else { "正在添加设备" }, done, total)
         })
         .map_err(|e| {
             remove_tree(&out);
-            format!("Couldn't add the prepared device: {e}")
+            format!("无法添加已准备好的设备：{e}")
         })?;
-    timings.push(("Adding the device".into(), adopt_started.elapsed().as_secs_f64()));
+    timings.push(("正在添加设备".into(), adopt_started.elapsed().as_secs_f64()));
     if downloaded {
         let _ = std::fs::remove_file(&ipsw);
     }
     if let Some(sibling) = &sibling {
         let _ = std::fs::remove_file(sibling);
     }
-    timings.push(("Total".into(), started.elapsed().as_secs_f64()));
+    timings.push(("总计".into(), started.elapsed().as_secs_f64()));
     let _ = &ctx.waker;
     Ok(Finished::DeviceAdded { id: record.id, name, timings })
 }
@@ -555,7 +555,7 @@ fn run_firmwarekit(
             Ok(())
         });
     }
-    let mut child = command.spawn().map_err(|e| format!("Couldn't start firmwarekit: {e}"))?;
+    let mut child = command.spawn().map_err(|e| format!("无法启动 firmwarekit：{e}"))?;
     lighttouch_core::job::bind_to_this_process(&child);
     let stdout = child.stdout.take().unwrap();
     let copier = child.stderr.take().map(|stderr| logs::copy_lines(stderr, log.clone()));
@@ -573,7 +573,7 @@ fn run_firmwarekit(
     });
     let mut weights: Vec<u64> = Vec::new();
     let mut step = 0usize;
-    let mut step_name = String::from("Starting");
+    let mut step_name = String::from("正在启动");
     let mut step_started = Instant::now();
     let mut error: Option<String> = None;
     let mut done_event = false;
@@ -581,7 +581,7 @@ fn run_firmwarekit(
         if reporter.cancelled() {
             let _ = child.kill();
             let _ = child.wait();
-            return Err("Cancelled".into());
+            return Err("已取消".into());
         }
         match rx.recv_timeout(std::time::Duration::from_millis(200)) {
             Ok(event) => match event["event"].as_str().unwrap_or("") {
@@ -596,7 +596,7 @@ fn run_firmwarekit(
                         timings.push((step_name.clone(), step_started.elapsed().as_secs_f64()));
                     }
                     step = event["index"].as_u64().unwrap_or(1) as usize;
-                    step_name = event["name"].as_str().unwrap_or("Working").to_string();
+                    step_name = event["name"].as_str().unwrap_or("处理中").to_string();
                     step_started = Instant::now();
                     report_step(reporter, &weights, step, 0.0, &step_name);
                 }
@@ -634,10 +634,10 @@ fn run_firmwarekit(
                     t.lines().rev().find(|l| !l.trim().is_empty() && !l.starts_with("----- [")).map(str::to_string)
                 })
                 .unwrap_or_default();
-            let failed = format!("Preparation failed ({status}). {tail}");
+            let failed = format!("准备失败（{status}）。{tail}");
             // firmwarekit says this itself when it fails in words; here it stopped without any.
             if unchecked_ipsw {
-                format!("Chestnut couldn't prepare this IPSW, so it may not support it. ({failed})")
+                format!("Chestnut 无法准备这个 IPSW，因此它可能不受支持。（{failed}）")
             } else {
                 failed
             }
@@ -669,7 +669,7 @@ fn language() -> String {
 
 fn describe(e: DownloadError) -> String {
     match e {
-        DownloadError::Cancelled => "Cancelled".into(),
+        DownloadError::Cancelled => "已取消".into(),
         DownloadError::Failed(m) => m,
     }
 }

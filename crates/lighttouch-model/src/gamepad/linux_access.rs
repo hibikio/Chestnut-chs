@@ -59,7 +59,7 @@ pub fn install() -> Result<(), String> {
     let pkexec = ["/usr/bin/pkexec", "/bin/pkexec", "/usr/local/bin/pkexec"]
         .into_iter()
         .find(|p| std::path::Path::new(p).exists())
-        .ok_or("This system has no pkexec to ask for your password: run the commands shown under ? yourself")?;
+        .ok_or("此系统没有可用来询问密码的 pkexec，请自行运行“?”下显示的命令")?;
     let output = std::process::Command::new(pkexec)
         .args(["/bin/sh", "-c", &script()])
         // The AppImage's library path is for Chestnut, not the system's tools.
@@ -67,18 +67,16 @@ pub fn install() -> Result<(), String> {
         .env_remove("LD_PRELOAD")
         .stdin(std::process::Stdio::null())
         .output()
-        .map_err(|e| format!("Couldn't run pkexec: {e}"))?;
+        .map_err(|e| format!("无法运行 pkexec：{e}"))?;
     match output.status.code() {
         Some(0) => Ok(()),
         // pkexec: 126 when the prompt was dismissed or not allowed, 127 when authentication failed.
-        Some(126) => Err("Not done: the password prompt was cancelled".into()),
-        Some(127) => Err("Not done: your password wasn't accepted, or no password prompt is available. You can run \
-                          the commands shown under ? yourself"
-            .into()),
+        Some(126) => Err("未完成：密码提示已被取消".into()),
+        Some(127) => Err("未完成：你的密码未被接受，或者没有可用的密码提示。你可以自行运行“?”下显示的命令".into()),
         _ => {
             let err = String::from_utf8_lossy(&output.stderr);
             let err = err.trim();
-            Err(if err.is_empty() { format!("It didn't finish ({})", output.status) } else { err.to_string() })
+            Err(if err.is_empty() { format!("它没有完成（{}）", output.status) } else { err.to_string() })
         }
     }
 }

@@ -15,8 +15,8 @@ pub mod forward;
 pub mod instproxy;
 pub mod lockdown;
 pub mod media;
-mod sshproxy;
 mod pairing;
+mod sshproxy;
 pub mod usbmux;
 
 use std::fmt;

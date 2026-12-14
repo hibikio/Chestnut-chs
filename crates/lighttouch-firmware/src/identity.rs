@@ -139,11 +139,7 @@ pub fn luhn(digits: &str) -> u32 {
         .enumerate()
         .map(|(i, c)| {
             let d = c.to_digit(10).unwrap_or(0);
-            if i % 2 == 0 {
-                if d * 2 > 9 { d * 2 - 9 } else { d * 2 }
-            } else {
-                d
-            }
+            if i % 2 == 0 { if d * 2 > 9 { d * 2 - 9 } else { d * 2 } } else { d }
         })
         .sum();
     (10 - sum % 10) % 10
@@ -269,7 +265,12 @@ impl UnitIdentity {
             id.fields.insert(2, s("imsi", imsi));
             id.fields.insert(3, s("iccid", iccid));
         }
-        let u = iphone_udid(&id.synthesized("serial-number"), &imei, &id.synthesized("wifi-mac"), &id.synthesized("bt-mac"));
+        let u = iphone_udid(
+            &id.synthesized("serial-number"),
+            &imei,
+            &id.synthesized("wifi-mac"),
+            &id.synthesized("bt-mac"),
+        );
         id.fields.push(s("udid", u));
         id
     }
@@ -348,7 +349,9 @@ impl UnitIdentity {
     pub fn parse(data: &[u8], name: &str) -> Result<UnitIdentity> {
         let obj: serde_json::Value =
             serde_json::from_slice(data).map_err(|_| crate::unsupported!("{name} is not a JSON object"))?;
-        let serde_json::Value::Object(obj) = obj else { return Err(crate::unsupported!("{name} is not a JSON object")) };
+        let serde_json::Value::Object(obj) = obj else {
+            return Err(crate::unsupported!("{name} is not a JSON object"));
+        };
         let mut keys: Vec<&String> = obj.keys().collect();
         keys.sort();
         let mut fields = Vec::new();
@@ -356,9 +359,9 @@ impl UnitIdentity {
             let bad = || crate::unsupported!("{name}: {k} is not a string or a list of strings");
             let v = match &obj[k] {
                 serde_json::Value::String(s) => Value::Str(s.clone()),
-                serde_json::Value::Array(a) => {
-                    Value::List(a.iter().map(|x| x.as_str().map(str::to_string).ok_or_else(bad)).collect::<Result<_>>()?)
-                }
+                serde_json::Value::Array(a) => Value::List(
+                    a.iter().map(|x| x.as_str().map(str::to_string).ok_or_else(bad)).collect::<Result<_>>()?,
+                ),
                 _ => return Err(bad()),
             };
             fields.push((k.clone(), v));
@@ -391,7 +394,9 @@ mod tests {
     #[test]
     fn a6_udid_is_the_guests() {
         // n42ap 14G61's lockdownd named itself so (the host's pair record) for this seed's identity.
-        let id = UnitIdentity::synthesize("iphone5-14G61-default", "16g", Some("MD299")).unwrap().adding_imei("iphone5-14G61-default");
+        let id = UnitIdentity::synthesize("iphone5-14G61-default", "16g", Some("MD299"))
+            .unwrap()
+            .adding_imei("iphone5-14G61-default");
         assert_eq!(id.get("serial-number"), Some("8RZJCSMWNNP"));
         assert_eq!(id.with_a6_udid().udid(), Some("25f7fd1e8d8d1d3102bd68dea5f7087e6853178a"));
         assert_eq!(id.with_a6_udid().get("imei"), id.get("imei"));
@@ -409,7 +414,10 @@ mod tests {
             ("x", "40db97bd11bf40b3734a6d5a9fde47e7c0ad135178b25c48bb28553a19d4e2b4"),
             ("y", "0a0ef7113474b96bf46f646f4fb74c0fa01260f800a3f6c791170f796ff4101f"),
             ("", "e78717179783745bef5ecf24f96391e07bb9a9b1ccd97ccc31b231889d04005f"),
-            ("caf\u{e9} \u{2713} \"q\"\\\n\t\u{7f}\u{1F600}", "bd4f2ab2194d18d4c25738444a4ba831213ffa0b362bbac56e1bffaedab49dc7"),
+            (
+                "caf\u{e9} \u{2713} \"q\"\\\n\t\u{7f}\u{1F600}",
+                "bd4f2ab2194d18d4c25738444a4ba831213ffa0b362bbac56e1bffaedab49dc7",
+            ),
         ] {
             assert_eq!(sha(&UnitIdentity::synthesize(seed, "16g", None).unwrap().json()), want, "{seed:?}");
         }

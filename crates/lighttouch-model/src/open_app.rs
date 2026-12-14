@@ -33,23 +33,23 @@ fn launch(agent: &dyn GuestAgent, bundle_id: &str) -> Result<(u32, i32, String),
     let deadline = agent.now_ms() + ADMISSION_MS;
     let id = loop {
         if !agent.active() {
-            return Err("The device stopped.".into());
+            return Err("设备已停止。".into());
         }
         match agent.request(sys::LT_GUEST_LAUNCH_APP, bundle_id, LAUNCH_MS) {
             Ok(id) if id != 0 => break id,
             Err(e) if (e.is(sys::LT_BUSY) || e.is(sys::LT_AGAIN)) && agent.now_ms() < deadline => {}
             Err(e) if e.is(sys::LT_AGAIN) => {
-                return Err("The guest tools aren't running yet. Try again once iOS is up.".into());
+                return Err("客户机工具尚未运行。请等 iOS 启动后再试。".into());
             }
-            Err(e) if e.is(sys::LT_BUSY) => return Err("The guest tools are busy. Try again in a moment.".into()),
+            Err(e) if e.is(sys::LT_BUSY) => return Err("客户机工具正忙。请稍后再试。".into()),
             Err(e) => return Err(e.to_string()),
-            Ok(_) => return Err("The guest tools didn't take the request.".into()),
+            Ok(_) => return Err("客户机工具没有接受该请求。".into()),
         }
         agent.sleep_ms(100);
     };
     let result = loop {
         if !agent.active() {
-            break Err("The device stopped.".into());
+            break Err("设备已停止。".into());
         }
         match agent.poll(id) {
             Ok((1, _, _)) => agent.sleep_ms(100),
@@ -67,20 +67,20 @@ pub fn problem(state: u32, status: i32, output: &str) -> Option<String> {
     let said = output.trim().lines().last().map(str::trim).filter(|l| !l.is_empty());
     match (state, status) {
         (2, 0) => None,
-        (5, _) => Some("iOS didn't answer in time. Try again.".into()),
-        (4, _) => Some("Open was cancelled.".into()),
-        _ if said.is_some() => Some(format!("iOS didn't open it: {}.", said.unwrap().trim_end_matches('.'))),
+        (5, _) => Some("iOS 没有及时响应。请重试。".into()),
+        (4, _) => Some("打开已取消。".into()),
+        _ if said.is_some() => Some(format!("iOS 未能打开它：{}。", said.unwrap().trim_end_matches('.'))),
         // Darwin errno from the agent.
-        (_, -13) => Some("iOS is locked. Unlock it first.".into()),
-        (_, -60) => Some("SpringBoard didn't answer. Try again.".into()),
-        (_, -78) => Some("This iOS version's guest tools can't open apps.".into()),
-        (_, s) if s < 0 => Some(format!("The guest tools couldn't ask SpringBoard (error {}).", -s)),
+        (_, -13) => Some("iOS 已锁定。请先解锁。".into()),
+        (_, -60) => Some("SpringBoard 没有响应。请重试。".into()),
+        (_, -78) => Some("此 iOS 版本的客户机工具无法打开 App。".into()),
+        (_, s) if s < 0 => Some(format!("客户机工具无法询问 SpringBoard（错误 {}）。", -s)),
         // SpringBoard's own launch errors, the same from iOS 3.1 to 10.3: 3 while the device is locked, 7 for an app
         // it doesn't have (removed since the list was read), 6 while another launch is still under way.
-        (_, 3) => Some("iOS is locked. Unlock it first.".into()),
-        (_, 7) => Some("iOS doesn't have that app any more. Refresh the list.".into()),
-        (_, 6) => Some("iOS is still opening another app. Try again.".into()),
-        (_, s) => Some(format!("SpringBoard didn't open it (error {s}).")),
+        (_, 3) => Some("iOS 已锁定。请先解锁。".into()),
+        (_, 7) => Some("iOS 中已经没有这个 App 了。请刷新列表。".into()),
+        (_, 6) => Some("iOS 仍在打开另一个 App。请重试。".into()),
+        (_, s) => Some(format!("SpringBoard 未能打开它（错误 {s}）。")),
     }
 }
 
@@ -149,30 +149,27 @@ mod tests {
         assert_eq!(open(&agent, "com.apple.mobilenotes"), Ok(()));
         assert_eq!(agent.cancelled.borrow().len(), 3, "each refused request is let go of");
         let stuck = Fake::new(0, vec![(3, 6, ""); 40]);
-        assert!(open(&stuck, "com.apple.mobilenotes").unwrap_err().contains("still opening"));
+        assert!(open(&stuck, "com.apple.mobilenotes").unwrap_err().contains("仍在打开"));
     }
 
     #[test]
     fn says_why_when_the_agent_stays_busy_or_absent() {
         let busy = Fake::new(u32::MAX, vec![]);
-        assert!(open(&busy, "com.apple.mobilenotes").unwrap_err().contains("busy"));
+        assert!(open(&busy, "com.apple.mobilenotes").unwrap_err().contains("正忙"));
         let absent = Fake { refusal: sys::LT_AGAIN, ..Fake::new(u32::MAX, vec![]) };
-        assert!(open(&absent, "com.apple.mobilenotes").unwrap_err().contains("aren't running"));
+        assert!(open(&absent, "com.apple.mobilenotes").unwrap_err().contains("尚未运行"));
     }
 
     #[test]
     fn reports_springboard_and_agent_refusals() {
-        assert!(open(&Fake::new(0, vec![(3, 3, "")]), "com.apple.mobilenotes").unwrap_err().contains("locked"));
-        assert!(problem(3, 7, "").unwrap().contains("doesn't have"));
+        assert!(open(&Fake::new(0, vec![(3, 3, "")]), "com.apple.mobilenotes").unwrap_err().contains("已锁定"));
+        assert!(problem(3, 7, "").unwrap().contains("没有这个 App"));
         let refused = Fake::new(0, vec![(3, 9, "")]);
-        assert_eq!(open(&refused, "com.apple.mobilenotes").unwrap_err(), "SpringBoard didn't open it (error 9).");
+        assert_eq!(open(&refused, "com.apple.mobilenotes").unwrap_err(), "SpringBoard 未能打开它（错误 9）。");
         let explained = Fake::new(0, vec![(3, 9, "Application not found\n")]);
-        assert_eq!(
-            open(&explained, "com.apple.mobilenotes").unwrap_err(),
-            "iOS didn't open it: Application not found."
-        );
-        assert!(problem(5, 0, "").unwrap().contains("in time"));
-        assert!(problem(3, -13, "").unwrap().contains("locked"));
+        assert_eq!(open(&explained, "com.apple.mobilenotes").unwrap_err(), "iOS 未能打开它：Application not found。");
+        assert!(problem(5, 0, "").unwrap().contains("没有及时响应"));
+        assert!(problem(3, -13, "").unwrap().contains("已锁定"));
         assert_eq!(problem(2, 0, ""), None);
     }
 }

@@ -41,7 +41,8 @@ pub const FB_DEPTH: usize = 32;
 /// debug=0x8 stay, though a real unit boots without them: they are the whole serial log, which prepare's one-shots read
 /// their markers from (FTL_Open, it_seal, it_keybag), the app's boot stages and Device Console show, and diagnostics
 /// carry a panic in. Dropping them gains nothing measurable.
-pub const DEFAULT_BOOT_ARGS: &str = "serial=3 debug=0x8 amfi_allow_any_signature=1 cs_enforcement_disable=1 enable-hsic=1";
+pub const DEFAULT_BOOT_ARGS: &str =
+    "serial=3 debug=0x8 amfi_allow_any_signature=1 cs_enforcement_disable=1 enable-hsic=1";
 pub const DEFAULT_IBOOT_VERSION: &str = "iBoot-817.29";
 pub const ROOT_MATCHING: &str = "<dict><key>IOProviderClass</key><string>IOMedia</string><key>IOPropertyMatch</key>\
 <dict><key>Partition ID</key><integer>1</integer></dict></dict>";
@@ -77,12 +78,61 @@ fn default_clocks() -> Vec<u32> {
 /// fills the same table. The slots are the same in every A4 DeviceTree (the nodes' clock-ids), so one table serves all
 /// releases.
 const K48_CLOCKS: [u32; 55] = [
-    24_000_000, 1_000_000_000, 0, 1_026_000_000, 0, 0, 0, 1_000_000_000, 0, 1_000_000_000, 200_000_000, 102_600_000,
-    1_026_000_000, 166_666_666, 68_400_000, 200_000_000, 100_000_000, 0, 102_600_000, 51_300_000, 200_000_000,
-    48_857_142, 0, 2_000_000, 342_000_000, 0, 200_000_000, 100_000_000, 200_000_000, 166_666_666, 200_000_000,
-    171_000_000, 100_000_000, 102_600_000, 100_000_000, 100_000_000, 68_400_000, 54_000_000, 0, 68_400_000,
-    342_000_000, 51_300_000, 0, 51_300_000, 0, 0, 12_000_000, 24_000_000, 24_000_000, 24_000_000, 24_000_000,
-    24_000_000, 1_000_000, 1_000_000, 1_000_000,
+    24_000_000,
+    1_000_000_000,
+    0,
+    1_026_000_000,
+    0,
+    0,
+    0,
+    1_000_000_000,
+    0,
+    1_000_000_000,
+    200_000_000,
+    102_600_000,
+    1_026_000_000,
+    166_666_666,
+    68_400_000,
+    200_000_000,
+    100_000_000,
+    0,
+    102_600_000,
+    51_300_000,
+    200_000_000,
+    48_857_142,
+    0,
+    2_000_000,
+    342_000_000,
+    0,
+    200_000_000,
+    100_000_000,
+    200_000_000,
+    166_666_666,
+    200_000_000,
+    171_000_000,
+    100_000_000,
+    102_600_000,
+    100_000_000,
+    100_000_000,
+    68_400_000,
+    54_000_000,
+    0,
+    68_400_000,
+    342_000_000,
+    51_300_000,
+    0,
+    51_300_000,
+    0,
+    0,
+    12_000_000,
+    24_000_000,
+    24_000_000,
+    24_000_000,
+    24_000_000,
+    24_000_000,
+    1_000_000,
+    1_000_000,
+    1_000_000,
 ];
 
 /// A real iPhone 4's on 4.3 (iBoot-1072.58): the iPad's but for its 800 MHz APLL (1, 7, 9), MPLL at 500 MHz (2),
@@ -235,11 +285,20 @@ pub struct Board {
     pub backlight_id: Option<u32>,
 }
 
-const N88_PRODUCT_ID: [u8; 20] =
-    [0x87, 0x84, 0xae, 0x8d, 0x70, 0x66, 0xb0, 0xf0, 0x13, 0x6b, 0xe9, 0x1d, 0xcf, 0xe6, 0x32, 0xa4, 0x36, 0xff, 0xd6, 0xfb];
+const N88_PRODUCT_ID: [u8; 20] = [
+    0x87, 0x84, 0xae, 0x8d, 0x70, 0x66, 0xb0, 0xf0, 0x13, 0x6b, 0xe9, 0x1d, 0xcf, 0xe6, 0x32, 0xa4, 0x36, 0xff, 0xd6,
+    0xfb,
+];
 
 impl Board {
-    fn base(fb_width: usize, fb_height: usize, rotation: u32, scale: u32, board_id: u32, model_number: &'static str) -> Board {
+    fn base(
+        fb_width: usize,
+        fb_height: usize,
+        rotation: u32,
+        scale: u32,
+        board_id: u32,
+        model_number: &'static str,
+    ) -> Board {
         Board {
             fb_width,
             fb_height,
@@ -329,7 +388,12 @@ impl Board {
 
     /// iPod touch 3G (S5L8922): -M n18, model MC008; NOR-less, so it takes the graft.
     pub fn n18() -> Board {
-        Board { bluetooth_hci: true, platform_name: "s5l8922x", chip_id: 0x8922, ..Board::base(320, 480, 0, 1, 0x02, "MC008") }
+        Board {
+            bluetooth_hci: true,
+            platform_name: "s5l8922x",
+            chip_id: 0x8922,
+            ..Board::base(320, 480, 0, 1, 0x02, "MC008")
+        }
     }
 
     /// By the catalog's board name (K48Recipe.a4): K48 for anything else.
@@ -611,7 +675,13 @@ pub fn nvram_image(size: usize) -> Vec<u8> {
     out
 }
 
-fn fill_dt(dt: &mut DeviceTree, memory_map: &[(String, u32, u32)], identity: &UnitIdentity, iboot: &str, root_matching: &str) -> Result<()> {
+fn fill_dt(
+    dt: &mut DeviceTree,
+    memory_map: &[(String, u32, u32)],
+    identity: &UnitIdentity,
+    iboot: &str,
+    root_matching: &str,
+) -> Result<()> {
     let board = Board::of(dt);
     let (root, chosen, macs) = identity_dt(identity, &board)?;
     dt.set("", "platform-name", Value::Str(board.platform_name.into()))?;
@@ -620,10 +690,11 @@ fn fill_dt(dt: &mut DeviceTree, memory_map: &[(String, u32, u32)], identity: &Un
     }
     // debug-enabled 1, where a real unit has 0: the kernel honors the AMFI boot-args (amfi_allow_any_signature,
     // cs_enforcement_disable) only with it, and an n90ap-8C148 boot never lit with it 0.
-    let mut chosen_props: Props = ["debug-enabled", "production-cert", "secure-boot", "gid-aes-key", "uid-aes-key", "system-trusted"]
-        .into_iter()
-        .map(|k| (k, Value::U32(1)))
-        .collect();
+    let mut chosen_props: Props =
+        ["debug-enabled", "production-cert", "secure-boot", "gid-aes-key", "uid-aes-key", "system-trusted"]
+            .into_iter()
+            .map(|k| (k, Value::U32(1)))
+            .collect();
     chosen_props.push(("board-id", Value::U32(board.board_id)));
     chosen_props.push(("chip-id", Value::U32(board.chip_id)));
     chosen_props.extend(chosen);
@@ -722,7 +793,12 @@ fn fill_dt(dt: &mut DeviceTree, memory_map: &[(String, u32, u32)], identity: &Un
     }
     for (want, mac) in &macs {
         let suffix = format!("/{want}");
-        let path = dt.props.keys().find(|p| p.as_str() == *want || p.ends_with(&suffix)).cloned().unwrap_or_else(|| want.to_string());
+        let path = dt
+            .props
+            .keys()
+            .find(|p| p.as_str() == *want || p.ends_with(&suffix))
+            .cloned()
+            .unwrap_or_else(|| want.to_string());
         if dt.contains(&path) {
             dt.set(&path, "local-mac-address", Value::Bytes(mac.clone()))?;
         }
@@ -931,7 +1007,9 @@ fn a6_syscfg(
 ) -> Result<(std::collections::BTreeMap<String, Vec<u8>>, std::collections::BTreeMap<String, Vec<u8>>)> {
     let (root, _, macs) = identity_dt(identity, board)?;
     let mut syscfg = std::collections::BTreeMap::new();
-    for (key, field) in [("MLB#", "mlb-serial-number"), ("Regn", "region-info"), ("Mod#", "model-number"), ("SrNm", "serial-number")] {
+    for (key, field) in
+        [("MLB#", "mlb-serial-number"), ("Regn", "region-info"), ("Mod#", "model-number"), ("SrNm", "serial-number")]
+    {
         if let Some((_, value)) = root.iter().find(|(k, _)| *k == field) {
             syscfg.insert(key.to_string(), value.encoded());
         }
@@ -962,7 +1040,13 @@ pub fn bundle(img: &Image, segments: &[Segment]) -> Vec<u8> {
 
 /// ipad1_kboot.main: kboot.bin's bytes from a decrypted-firmware directory. `kernel_override`: the kernel to boot in
 /// place of kernelcache.mach (a jailbroken device's sandbox-patched one).
-pub fn make(decrypted: &Path, identity: &UnitIdentity, boot_args: &str, ramdisk: Option<&Path>, kernel_override: Option<&[u8]>) -> Result<Vec<u8>> {
+pub fn make(
+    decrypted: &Path,
+    identity: &UnitIdentity,
+    boot_args: &str,
+    ramdisk: Option<&Path>,
+    kernel_override: Option<&[u8]>,
+) -> Result<Vec<u8>> {
     let file = |n: &str| decrypted.join(n);
     let kernel = match kernel_override {
         Some(k) => k.to_vec(),
@@ -977,7 +1061,13 @@ pub fn make(decrypted: &Path, identity: &UnitIdentity, boot_args: &str, ramdisk:
     let img = build(&kernel, &dt, boot_args, identity, &iboot_version(iboot.as_deref()), rd.as_deref())?;
     let board = Board::of(&DeviceTree::new(&dt)?);
     let logo = if file("AppleLogo.bin").exists() {
-        logo_segments(&std::fs::read(file("AppleLogo.bin"))?, board.vram_pa(), board.fb_width, board.fb_height, board.rotation == 270)?
+        logo_segments(
+            &std::fs::read(file("AppleLogo.bin"))?,
+            board.vram_pa(),
+            board.fb_width,
+            board.fb_height,
+            board.rotation == 270,
+        )?
     } else {
         Vec::new()
     };
@@ -985,7 +1075,14 @@ pub fn make(decrypted: &Path, identity: &UnitIdentity, boot_args: &str, ramdisk:
 }
 
 /// `make`, written to `out`.
-pub fn write(decrypted: &Path, out: &Path, identity: &UnitIdentity, boot_args: &str, ramdisk: Option<&Path>, kernel_override: Option<&[u8]>) -> Result<()> {
+pub fn write(
+    decrypted: &Path,
+    out: &Path,
+    identity: &UnitIdentity,
+    boot_args: &str,
+    ramdisk: Option<&Path>,
+    kernel_override: Option<&[u8]>,
+) -> Result<()> {
     std::fs::write(out, make(decrypted, identity, boot_args, ramdisk, kernel_override)?)?;
     Ok(())
 }
@@ -1010,10 +1107,24 @@ pub fn make_rooted(
         Some(p) => Some(std::fs::read(p)?),
         None => None,
     };
-    let img = build_with_root(&kernel, &dt, boot_args, identity, &iboot_version(iboot.as_deref()), rd.as_deref(), root_device)?;
+    let img = build_with_root(
+        &kernel,
+        &dt,
+        boot_args,
+        identity,
+        &iboot_version(iboot.as_deref()),
+        rd.as_deref(),
+        root_device,
+    )?;
     let board = Board::of(&DeviceTree::new(&dt)?);
     let logo = if file("AppleLogo.bin").exists() {
-        logo_segments(&std::fs::read(file("AppleLogo.bin"))?, board.vram_pa(), board.fb_width, board.fb_height, board.rotation == 270)?
+        logo_segments(
+            &std::fs::read(file("AppleLogo.bin"))?,
+            board.vram_pa(),
+            board.fb_width,
+            board.fb_height,
+            board.rotation == 270,
+        )?
     } else {
         Vec::new()
     };
@@ -1141,8 +1252,10 @@ impl<'a> MachO<'a> {
     pub fn boot_args_version(&self) -> u8 {
         let data = self.data;
         let Some(so) = find(data, b"pe_identify_machine: Epoch Mismatch") else { return 2 };
-        let Some(seg) =
-            self.segments.iter().find(|s| s.fileoff as usize <= so && (so as u64) < s.fileoff as u64 + s.filesize as u64)
+        let Some(seg) = self
+            .segments
+            .iter()
+            .find(|s| s.fileoff as usize <= so && (so as u64) < s.fileoff as u64 + s.filesize as u64)
         else {
             return 2;
         };
@@ -1153,7 +1266,8 @@ impl<'a> MachO<'a> {
                 if window.len() <= 2 {
                     continue;
                 }
-                let Some(i) = (0..window.len() - 1).rev().find(|&k| window[k] == 0x40 | n && window[k + 1] == 0x88) else {
+                let Some(i) = (0..window.len() - 1).rev().find(|&k| window[k] == 0x40 | n && window[k + 1] == 0x88)
+                else {
                     continue;
                 };
                 for j in (i + 2)..(i + 10).min(window.len()) {
@@ -1167,7 +1281,8 @@ impl<'a> MachO<'a> {
         // `ldrh rN, [r0, #2]; cmp rN, #V` with that sequence within the next 24 bytes (ipad1_kboot 08a698c2f1).
         let bytes = data;
         let h16 = |o: usize| bytes[o] as u32 | (bytes[o + 1] as u32) << 8;
-        let imm16 = |hw1: u32, hw2: u32| (hw1 & 0xF) << 12 | ((hw1 >> 10) & 1) << 11 | ((hw2 >> 12) & 7) << 8 | (hw2 & 0xFF);
+        let imm16 =
+            |hw1: u32, hw2: u32| (hw1 & 0xF) << 12 | ((hw1 >> 10) & 1) << 11 | ((hw2 >> 12) & 7) << 8 | (hw2 & 0xFF);
         let names_string = |at: usize, seg: &MachSegment| -> bool {
             for o in (at..(at + 24).min(bytes.len().saturating_sub(10))).step_by(2) {
                 let hw1 = h16(o);

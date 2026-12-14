@@ -38,7 +38,7 @@ pub struct Item {
     pub state: State,
     /// The current phase's share done, when known.
     pub progress: Option<f32>,
-    /// "Converting", "Copying · 3.1 of 8.2 MB", "Added to Music", or why it failed.
+    /// "正在转换", "Copying · 3.1 of 8.2 MB", "Added to Music", or why it failed.
     pub status: String,
     /// A failure Retry can't fix (the iOS version doesn't take this kind).
     pub final_failure: bool,
@@ -155,6 +155,16 @@ fn mb(bytes: u64) -> String {
     format!("{:.1}", bytes as f64 / 1e6)
 }
 
+/// A media library's name as the status text shows it.
+fn destination_name(destination: &str) -> &str {
+    match destination {
+        "Music" => "音乐",
+        "Videos" => "视频",
+        "Photos" => "照片",
+        other => other,
+    }
+}
+
 impl Queue {
     fn snapshot(&self) -> Snapshot {
         let shared = self.shared.0.lock().unwrap();
@@ -199,7 +209,7 @@ impl Queue {
                     kind,
                     state: State::Waiting,
                     progress: None,
-                    status: "Waiting".into(),
+                    status: "等待中".into(),
                     final_failure: false,
                 };
                 if let Some(refusal) = self.refusals.get(&kind) {
@@ -271,7 +281,7 @@ impl Queue {
             let mut entry = shared.entries.remove(index);
             entry.cancelled = Arc::new(AtomicBool::new(false));
             entry.item.state = State::Waiting;
-            entry.item.status = "Waiting".into();
+            entry.item.status = "等待中".into();
             entry.item.progress = None;
             shared.entries.push(entry);
         }
@@ -335,7 +345,7 @@ impl Worker {
                 match shared.entries.iter_mut().find(|e| e.item.state == State::Waiting) {
                     Some(e) => {
                         e.item.state = State::Checking;
-                        e.item.status = "Checking".into();
+                        e.item.status = "正在检查".into();
                         e.item.progress = Some(0.0);
                         (e.item.id, e.item.path.clone(), e.item.kind, e.cancelled.clone())
                     }
@@ -399,7 +409,7 @@ impl Worker {
             }
             shared = self.shared.1.wait_timeout(shared, std::time::Duration::from_millis(250)).unwrap().0;
         }
-        shared.link.clone().ok_or_else(|| "Start the device to import, then retry.".to_string())
+        shared.link.clone().ok_or_else(|| "启动设备后才能导入，然后重试。".to_string())
     }
 
     fn import(&self, id: u64, path: &Path, kind: Kind, cancelled: &AtomicBool) -> Result<String, String> {
@@ -418,17 +428,17 @@ impl Worker {
         let mut kind_now = kind;
         // Until iOS has started its services (a device just started), this waits for them.
         self.update(id, |i| {
-            i.status = "Connecting to the device".into();
+            i.status = "正在连接设备".into();
             i.progress = None;
         });
         if !self.steps.staged(&link, &staging, photo)? {
             let out = self.scratch.join(format!("{}-{id}", self.record));
             let _ = std::fs::remove_dir_all(&out);
-            std::fs::create_dir_all(&out).map_err(|e| format!("Couldn't make room for the conversion ({e})."))?;
+            std::fs::create_dir_all(&out).map_err(|e| format!("无法为转换腾出空间（{e}）。"))?;
             let result = (|| {
                 self.update(id, |i| {
                     i.state = State::Converting;
-                    i.status = "Converting".into();
+                    i.status = "正在转换".into();
                     i.progress = Some(0.0);
                 });
                 let prepared = self
@@ -447,14 +457,14 @@ impl Worker {
                     i.name = title;
                     i.kind = prepared.kind;
                     i.state = State::Copying;
-                    i.status = "Copying".into();
+                    i.status = "正在复制".into();
                     i.progress = Some(0.0);
                 });
                 self.steps
                     .stage(&link, &staging, &prepared.files, &mut |sent, total| {
                         self.update(id, |i| {
                             i.progress = Some(if total > 0 { sent as f32 / total as f32 } else { 0.0 });
-                            i.status = format!("Copying · {} of {} MB", mb(sent), mb(total));
+                            i.status = format!("正在复制 · {} / {} MB", mb(sent), mb(total));
                         });
                         !stop()
                     })
@@ -470,20 +480,20 @@ impl Worker {
         let destination = kind_now.destination();
         self.update(id, |i| {
             i.state = State::Adding;
-            i.status = format!("Waiting to add to {destination}");
+            i.status = format!("正在等待添加到 {}", destination_name(destination));
             i.progress = None;
         });
         let _adding = self.adding.lock().unwrap_or_else(|e| e.into_inner());
-        self.update(id, |i| i.status = format!("Adding to {destination}"));
+        self.update(id, |i| i.status = format!("正在添加到 {}", destination_name(destination)));
         let (reply, answer) = std::sync::mpsc::channel();
         self.commits
             .send(CommitRequest { record: self.record.clone(), photo, id: staging, reply })
-            .map_err(|_| "Chestnut is closing.".to_string())?;
+            .map_err(|_| "Chestnut 正在关闭。".to_string())?;
         match answer.recv() {
-            Ok(Ok(Committed::Imported)) => Ok(format!("Added to {destination}")),
-            Ok(Ok(Committed::Already)) => Ok(format!("Already in {destination}")),
+            Ok(Ok(Committed::Imported)) => Ok(format!("已添加到{}", destination_name(destination))),
+            Ok(Ok(Committed::Already)) => Ok(format!("已在{}中", destination_name(destination))),
             Ok(Err(e)) => Err(e),
-            Err(_) => Err("The device stopped before iOS confirmed it; retry to check.".into()),
+            Err(_) => Err("iOS 确认之前设备就停止了；请重试检查。".into()),
         }
     }
 }
@@ -520,7 +530,7 @@ impl Steps for RealSteps {
             if e.kind() == std::io::ErrorKind::Interrupted {
                 "Cancelled.".to_string()
             } else {
-                format!("The file couldn't be read ({e}).")
+                format!("无法读取文件（{e}）。")
             }
         })
     }
@@ -560,7 +570,7 @@ impl Steps for RealSteps {
             use std::os::windows::process::CommandExt;
             command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
         }
-        let mut child = command.spawn().map_err(|e| format!("The converter didn't start ({e})."))?;
+        let mut child = command.spawn().map_err(|e| format!("转换器未能启动（{e}）。"))?;
         let stdout = child.stdout.take().unwrap();
         let mut outcome: Option<Result<Prepared, String>> = None;
         for line in std::io::BufReader::new(stdout).lines().map_while(Result::ok) {
@@ -578,9 +588,7 @@ impl Steps for RealSteps {
             }
         }
         let status = child.wait().map_err(|e| e.to_string())?;
-        outcome.unwrap_or_else(|| {
-            Err(format!("The converter stopped unexpectedly ({status}). The file may be damaged or unsupported."))
-        })
+        outcome.unwrap_or_else(|| Err(format!("转换器意外停止（{status}）。文件可能已损坏或不受支持。")))
     }
 
     fn stage(
@@ -622,7 +630,7 @@ impl Imports {
                 .filter_map(|k| {
                     let why = match firmware {
                         Some(f) => f.media_refusal(k.destination()),
-                        None => Some(format!("Adding {} isn't supported on this iOS yet.", k.noun())),
+                        None => Some(format!("此 iOS 暂不支持添加{}。", destination_name(k.destination()))),
                     };
                     why.map(|w| (k, w))
                 })
@@ -650,14 +658,14 @@ impl Imports {
             .iter()
             .map(|d| match firmware {
                 Some(f) => f.media_refusal(d),
-                None => Some("Adding media isn't supported on this iOS yet.".into()),
+                None => Some("此 iOS 暂不支持添加媒体。".into()),
             })
             .collect::<Option<Vec<_>>>()?;
         let version = firmware.map(|f| f.version.as_str()).unwrap_or_default();
         Some(if version.is_empty() {
             refusals.into_iter().next().unwrap_or_default()
         } else {
-            format!("Adding music, videos and photos isn't supported on iOS {version} yet.")
+            format!("iOS {version} 暂不支持添加音乐、视频和照片。")
         })
     }
 
@@ -732,7 +740,7 @@ impl Imports {
                     self.waiting.push((request.record, request.id, request.reply));
                 }
                 None => {
-                    let _ = request.reply.send(Err("The device stopped; start it and retry.".into()));
+                    let _ = request.reply.send(Err("设备已停止；请启动后重试。".into()));
                 }
             }
         }
@@ -748,7 +756,7 @@ impl Imports {
         self.waiting.retain(|(record, _, reply)| {
             let alive = sessions.iter().any(|s| &s.record_id == record && s.phase.active());
             if !alive {
-                let _ = reply.send(Err("The device stopped before iOS confirmed it; retry to check.".into()));
+                let _ = reply.send(Err("iOS 确认之前设备就停止了；请重试检查。".into()));
             }
             alive
         });
@@ -787,7 +795,7 @@ mod tests {
         ) -> Result<Prepared, String> {
             progress(0.5);
             if self.fail_prepare {
-                return Err("The file couldn't be read.".into());
+                return Err("无法读取文件。".into());
             }
             let kind = media::kind_from_name(path).unwrap();
             std::fs::write(out.join("x"), b"x").unwrap();
@@ -846,8 +854,8 @@ mod tests {
         assert_eq!(snap.skipped, 1, "b.txt");
         assert_eq!(snap.items.len(), 3, "a.mp3, d.m4v, sub/c.jpg; the hidden file is left out");
         assert!(snap.items.iter().all(|i| i.state == State::Done), "{snap:?}");
-        assert!(snap.items.iter().any(|i| i.status == "Added to Photos"));
-        assert!(snap.items.iter().any(|i| i.status == "Added to Music"));
+        assert!(snap.items.iter().any(|i| i.status == "已添加到照片"));
+        assert!(snap.items.iter().any(|i| i.status == "已添加到音乐"));
     }
 
     #[test]
@@ -856,7 +864,7 @@ mod tests {
         imports.add("r", "n72ap", "7E18", &[dir.join("in/a.mp3")]);
         settle(&mut imports, "r", |_| Ok(Committed::Already));
         let snap = imports.snapshot("r");
-        assert_eq!(snap.items[0].status, "Already in Music");
+        assert_eq!(snap.items[0].status, "已在音乐中");
     }
 
     /// Counts the conversions running at once, and those of one staging ID.
@@ -948,7 +956,7 @@ mod tests {
         // The iPhone 5 on iOS 10.3.4 takes nothing.
         imports.add("p", "n42ap", "14G61", &[dir.join("in/a.mp3")]);
         let refused = imports.snapshot("p").items[0].clone();
-        assert!(refused.final_failure && refused.status.contains("isn't supported on iOS 10.3.4"), "{refused:?}");
+        assert!(refused.final_failure && refused.status.contains("不支持添加音乐"), "{refused:?}");
         assert!(Imports::refusal("n42ap", "14G61").is_some());
         assert!(Imports::refusal("n72ap", "7E18").is_none());
     }

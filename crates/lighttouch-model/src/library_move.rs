@@ -47,7 +47,7 @@ impl Choice {
 /// inside, so a later move never has to empty a folder the user keeps other files in.
 pub fn plan(dirs: &DataDirs, picked: &Path) -> Result<Choice, String> {
     if !picked.is_absolute() {
-        return Err(format!("{} isn't a full path", picked.display()));
+        return Err(format!("{} 不是完整路径", picked.display()));
     }
     let target = if is_library(picked) || is_empty(picked) {
         picked.to_path_buf()
@@ -56,17 +56,17 @@ pub fn plan(dirs: &DataDirs, picked: &Path) -> Result<Choice, String> {
         let earlier = picked.join("LightTouch");
         let inside = if is_library(&earlier) { earlier } else { picked.join("Chestnut") };
         if !(is_library(&inside) || is_empty(&inside)) {
-            return Err(format!("{} already has other files in it. Choose an empty folder.", inside.display()));
+            return Err(format!("{} 中已有其他文件。请选择一个空文件夹。", inside.display()));
         }
         inside
     };
     let current = dirs.library();
     let (resolved, here) = (resolved(&target), resolved(&current));
     if resolved == here {
-        return Err("Your devices are already kept there".into());
+        return Err("你的设备已经保存在那里".into());
     }
     if resolved.starts_with(&here) || here.starts_with(&resolved) {
-        return Err("Choose a folder outside the one your devices are in now".into());
+        return Err("请选择你设备当前所在文件夹之外的文件夹".into());
     }
     // A library with no devices (left by "Don't move them") takes a move like an empty folder.
     if is_library(&target) && device_count(&target) > 0 {
@@ -176,11 +176,11 @@ struct Item {
 /// holds its lease, which this takes). On failure or cancel everything is put back as it was.
 pub fn run(m: Move, reporter: &Reporter) -> Result<Finished, String> {
     let started = Instant::now();
-    reporter.report("Checking your devices", 0, 0);
+    reporter.report("正在检查你的设备", 0, 0);
     // The library lock keeps another Chestnut from adding or removing devices meanwhile; the leases keep it from
     // starting one.
     let _library_lock = lock(&m.from.join(LIBRARY_LOCK), true)
-        .map_err(|_| "Another Chestnut window is changing your devices. Try again when it's done.".to_string())?;
+        .map_err(|_| "另一个 Chestnut 窗口正在更改你的设备。请等它完成后再试。".to_string())?;
     let mut leases = leases(&m.from)?;
 
     let mut items: Vec<Item> = Vec::new();
@@ -203,7 +203,7 @@ pub fn run(m: Move, reporter: &Reporter) -> Result<Finished, String> {
     // library left without devices has only empty folders, which make way.
     for item in &items {
         if std::fs::remove_dir(&item.to).is_err() && item.to.exists() {
-            return Err(format!("{} already has Chestnut files in it. Choose an empty folder.", m.to.display()));
+            return Err(format!("{} 中已有 Chestnut 文件。请选择一个空文件夹。", m.to.display()));
         }
     }
     let created_to = !m.to.exists();
@@ -218,7 +218,7 @@ pub fn run(m: Move, reporter: &Reporter) -> Result<Finished, String> {
     settings.library = m.setting();
     if let Err(e) = settings.save(&m.settings_path) {
         undo(&mut items, &m, created_to, &to_downloads);
-        return Err(format!("Couldn't save the new folder in the settings: {e}"));
+        return Err(format!("无法将新文件夹保存到设置中：{e}"));
     }
 
     // The originals of what was copied. Only the library's own entries go, then the folders if that left them empty:
@@ -228,7 +228,7 @@ pub fn run(m: Move, reporter: &Reporter) -> Result<Finished, String> {
     let copied: Vec<&Item> = items.iter().filter(|i| i.copied).collect();
     let total = copied.len() as u64;
     for (n, item) in copied.iter().enumerate() {
-        reporter.report("Removing the old copy", n as u64, total);
+        reporter.report("正在删除旧副本", n as u64, total);
         remove(&item.from);
     }
     let _ = std::fs::remove_dir(&m.from_downloads);
@@ -254,10 +254,9 @@ fn move_items(
     to_downloads: &Path,
     reporter: &Reporter,
 ) -> Result<(), String> {
-    std::fs::create_dir_all(&m.to).map_err(|e| format!("Couldn't create {}: {e}", m.to.display()))?;
+    std::fs::create_dir_all(&m.to).map_err(|e| format!("无法创建 {}：{e}", m.to.display()))?;
     if items.iter().any(|i| i.to.starts_with(to_downloads)) {
-        std::fs::create_dir_all(to_downloads)
-            .map_err(|e| format!("Couldn't create {}: {e}", to_downloads.display()))?;
+        std::fs::create_dir_all(to_downloads).map_err(|e| format!("无法创建 {}：{e}", to_downloads.display()))?;
     }
     // On the same drive a rename moves everything at once. Windows can't rename a folder with a file open in it, the
     // leases included; nothing can start a device in the moment between. A first rename that fails for any reason
@@ -276,7 +275,7 @@ fn move_items(
                     app_log!("renaming {} failed ({e}); copying instead", item.from.display());
                     break;
                 }
-                Err(e) => return Err(format!("Couldn't move {}: {e}", item.from.display())),
+                Err(e) => return Err(format!("无法移动 {}：{e}", item.from.display())),
             }
         }
         if items.iter().any(|i| !i.renamed) {
@@ -291,7 +290,7 @@ fn move_items(
     if let Some(free) = files::free_bytes(&m.to) {
         if free < total + SPARE_BYTES {
             return Err(format!(
-                "There isn't enough free space in {}: your devices need {}, and {} is free",
+                "{} 中的可用空间不足：你的设备需要 {}，而当前可用 {}",
                 m.to.display(),
                 size(total + SPARE_BYTES),
                 size(free)
@@ -304,17 +303,17 @@ fn move_items(
         let item = &mut items[i];
         item.copied = true; // partly, until it returns: removed by `undo` on failure
         files::copy_tree(&item.from, &item.to, &skip, &mut done, &mut |done| {
-            reporter.report("Copying your devices", done.min(total), total)
+            reporter.report("正在复制你的设备", done.min(total), total)
         })
         .map_err(|e| {
             if e.kind() == io::ErrorKind::Interrupted {
                 "Cancelled".to_string()
             } else {
-                format!("Couldn't copy your devices: {e}")
+                format!("无法复制你的设备：{e}")
             }
         })?;
     }
-    reporter.report("Copying your devices", total, total);
+    reporter.report("正在复制你的设备", total, total);
     Ok(())
 }
 
@@ -361,7 +360,7 @@ fn leases(from: &Path) -> Result<Vec<File>, String> {
         match lock(&record.path().join("state").join(LEASE), false) {
             Ok(Some(file)) => leases.push(file),
             Ok(None) => {}
-            Err(_) => return Err("A device is running in another Chestnut window. Stop it first.".into()),
+            Err(_) => return Err("有一台设备正在另一个 Chestnut 窗口中运行。请先停止它。".into()),
         }
     }
     Ok(leases)
@@ -570,7 +569,7 @@ mod tests {
         let held = lock(&dirs.library().join("records/a/state/.lease"), false).unwrap().unwrap();
         let target = root.join("elsewhere");
         let error = run_move(Move::new(&dirs, &Settings::default(), &target)).unwrap_err();
-        assert!(error.contains("running"), "{error}");
+        assert!(error.contains("正在另一个 Chestnut 窗口中运行"), "{error}");
         assert!(dirs.library().join("records/a/record.json").is_file() && !target.exists());
         drop(held);
         std::fs::remove_dir_all(&root).unwrap();

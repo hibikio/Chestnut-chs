@@ -32,9 +32,9 @@ impl Rotation {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Portrait => "Portrait",
-            Self::HomeRight => "Landscape, Home on the right",
-            Self::HomeLeft => "Landscape, Home on the left",
+            Self::Portrait => "竖屏",
+            Self::HomeRight => "横屏，Home 键在右侧",
+            Self::HomeLeft => "横屏，Home 键在左侧",
         }
     }
 

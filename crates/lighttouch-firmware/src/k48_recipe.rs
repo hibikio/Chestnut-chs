@@ -8,15 +8,15 @@
 //! Store: k48nand. The keybag one-shot (4.x) and the seal (one clean halt) each boot once; a failure fails the
 //! preparation.
 use crate::boot::{self, Board as Hardware, DeviceInfo, IPadBoot};
-use crate::create::{filled, Board, Context, Options};
+use crate::create::{Board, Context, Options, filled};
 use crate::error::{Code, Error, Result};
 use crate::fitcheck::{self, Fit};
 use crate::hfs::{Editor, Volume};
+use crate::identity::UnitIdentity;
 use crate::oneshot::{self, Helper, OneShot};
 use crate::system_edits::{self, helpers};
-use crate::identity::UnitIdentity;
 use crate::{files, k48iboot, k48nand, kboot, rootfs_patch, sandbox_patch};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -38,7 +38,10 @@ fn jailbreak_kernel(kernel: &[u8], log: &dyn Fn(&str)) -> Vec<u8> {
     let mut out = kernel.to_vec();
     match sandbox_patch::apply(&out) {
         Ok((patched, found)) => {
-            log(&format!("[sandbox] sb_evaluate patched at 0x{:x} (profile switch 0x{:02x})", found.address, found.switch_bit));
+            log(&format!(
+                "[sandbox] sb_evaluate patched at 0x{:x} (profile switch 0x{:02x})",
+                found.address, found.switch_bit
+            ));
             out = patched;
         }
         Err(e) => log(&format!("[sandbox] left stock: {e}")),
@@ -82,7 +85,8 @@ impl K48Board {
     pub fn new(o: &Options) -> Result<K48Board> {
         let e = &o.entry;
         let recipe = e.recipe.clone().ok_or_else(|| crate::unsupported!("{}: no recipe", e.id))?;
-        let board = Hardware::parse(&e.board).ok_or_else(|| crate::unsupported!("{}: unknown board {}", e.id, e.board))?;
+        let board =
+            Hardware::parse(&e.board).ok_or_else(|| crate::unsupported!("{}: unknown board {}", e.id, e.board))?;
         let kboot_only = board != Hardware::K48;
         let strategy = recipe.boot.clone().unwrap_or_else(|| if kboot_only { "kboot" } else { "iboot" }.to_string());
         if strategy != "iboot" && strategy != "kboot" {
@@ -95,7 +99,8 @@ impl K48Board {
                 board.marketing_name()
             ));
         }
-        let data_protection = recipe.option("writable_nor").unwrap_or_else(|| crate::entry::data_protection(&e.version));
+        let data_protection =
+            recipe.option("writable_nor").unwrap_or_else(|| crate::entry::data_protection(&e.version));
         Ok(K48Board {
             board,
             iboot: strategy == "iboot",
@@ -128,7 +133,8 @@ impl K48Board {
     fn system_options(&self) -> system_edits::Options {
         let mut o = system_edits::Options::new(&self.recipe, &self.version);
         o.bluetooth = kboot::Board::for_board(self.board.name()).bluetooth_hci;
-        o.sms_in_imagent = matches!(self.board, Hardware::N88 | Hardware::N90) && crate::entry::release(&self.version).0 >= 6;
+        o.sms_in_imagent =
+            matches!(self.board, Hardware::N88 | Hardware::N90) && crate::entry::release(&self.version).0 >= 6;
         o
     }
     fn die_id(&self) -> String {
@@ -167,7 +173,11 @@ impl K48Board {
         let piece = "kernelcache at the path iBoot loads";
         match crate::n72_recipe::kernelcache_path(iboot) {
             Ok(path) if path == system_edits::KERNELCACHE_PATH => Fit::new(piece, true, format!("iBoot names /{path}")),
-            Ok(path) => Fit::new(piece, false, format!("iBoot names /{path}, the bake installs /{}", system_edits::KERNELCACHE_PATH)),
+            Ok(path) => Fit::new(
+                piece,
+                false,
+                format!("iBoot names /{path}, the bake installs /{}", system_edits::KERNELCACHE_PATH),
+            ),
             Err(e) => Fit::new(piece, false, e.message),
         }
     }
@@ -185,7 +195,16 @@ impl K48Board {
         };
         let hardware = self.hardware.as_ref().ok_or_else(|| filled("the board's hardware"))?;
         let config = boot::ipad(&d, hardware, &format!("file:{}", serial.display()));
-        oneshot::run(self.helper.as_ref().ok_or_else(|| filled("the helper"))?, &config.argv, serial, stop, None, self.oneshot_timeout, &|l| c.log(l), None)
+        oneshot::run(
+            self.helper.as_ref().ok_or_else(|| filled("the helper"))?,
+            &config.argv,
+            serial,
+            stop,
+            None,
+            self.oneshot_timeout,
+            &|l| c.log(l),
+            None,
+        )
     }
 }
 
@@ -225,7 +244,8 @@ pub fn sibling_ramdisk(sibling: &crate::entry::Entry, ipsw: &Path, work: &Path) 
         .or_else(|| comp.get("RestoreRamDisk"))
         .ok_or_else(|| crate::unsupported!("{}: no ramdisk", sibling.id))?;
     let k = sibling.key_for_path(path)?;
-    let (Some(iv), Some(key)) = (k.iv.as_deref().and_then(crate::entry::from_hex), crate::entry::from_hex(&k.key)) else {
+    let (Some(iv), Some(key)) = (k.iv.as_deref().and_then(crate::entry::from_hex), crate::entry::from_hex(&k.key))
+    else {
         return Err(Error::new(Code::KeyMissing, format!("{}: no IV/key for {}", sibling.id, k.file)));
     };
     let name = path.rsplit('/').next().unwrap_or(path);
@@ -245,7 +265,11 @@ pub fn ramdisk_with_helper(src: &Path, helper: &Path, work: &Path) -> Result<Pat
     if let Some((dir, _)) = KEYBAG_HELPER.rsplit_once('/') {
         ed.mkdirs(dir)?;
     }
-    ed.write(KEYBAG_HELPER, std::fs::read(helper).map_err(|e| crate::internal!("{}: {e}", helper.display()))?, Some(0o755))?;
+    ed.write(
+        KEYBAG_HELPER,
+        std::fs::read(helper).map_err(|e| crate::internal!("{}: {e}", helper.display()))?,
+        Some(0o755),
+    )?;
     ed.commit()?;
     Volume::open(&rd, true)?.set_owner(&[KEYBAG_HELPER], 0, 0, None, None)?;
     Ok(rd)
@@ -274,7 +298,8 @@ impl Board for K48Board {
         .to_string()
     }
     fn boot_step(&self) -> String {
-        if self.iboot { "Writing the identity and boot chain" } else { "Writing the identity and boot image" }.to_string()
+        if self.iboot { "Writing the identity and boot chain" } else { "Writing the identity and boot image" }
+            .to_string()
     }
     fn volumes_step(&self) -> String {
         "Building the system and data volumes".into()
@@ -301,7 +326,12 @@ impl Board for K48Board {
 
     fn check(&mut self, c: &mut Context) -> Result<()> {
         if self.recipe.storage != "16g" || self.recipe.data_size != "partition" {
-            return Err(crate::unsupported!("{}: storage {}, data_size {}", c.e().id, self.recipe.storage, self.recipe.data_size));
+            return Err(crate::unsupported!(
+                "{}: storage {}, data_size {}",
+                c.e().id,
+                self.recipe.storage,
+                self.recipe.data_size
+            ));
         }
         let helper = c.o.helper.clone();
         self.hardware = Some(helper.hardware(self.board)?);
@@ -337,12 +367,17 @@ impl Board for K48Board {
             boot_kernel = Some(jailbreak_kernel(&kernel, &log));
         }
         // both chains add it
-        c.fit.check(fitcheck::device_tree_property(Some(&kernel), "arm-io/usb-complex", "hsic-enabled"), false, "left out")?;
+        c.fit.check(
+            fitcheck::device_tree_property(Some(&kernel), "arm-io/usb-complex", "hsic-enabled"),
+            false,
+            "left out",
+        )?;
         if self.iboot {
             // fsboot: the kernelcache goes where this iBoot loads it from, the path the volumes step installs to
             c.fit.check(Self::kernelcache_fit(&read(&c.dec_file("iBoot.bin")?)?), true, "left out")?;
             let log = |s: &str| c.log(s);
-            self.gid_components = k48iboot::write_boot_files(&c.ipsw()?, c.e(), c.decrypted()?, ident, &args, &c.o.out, &log)?;
+            self.gid_components =
+                k48iboot::write_boot_files(&c.ipsw()?, c.e(), c.decrypted()?, ident, &args, &c.o.out, &log)?;
         } else {
             kboot::write(c.decrypted()?, &c.file("kboot.bin"), ident, &args, None, boot_kernel.as_deref())?;
             if self.kboot_nor() && !self.data_protection {
@@ -365,13 +400,17 @@ impl Board for K48Board {
         let mut kernelcache_img3 = None;
         if self.iboot {
             let comp = crate::ipsw::build_components(&c.ipsw()?, &c.e().board)?;
-            let kc = comp.get("KernelCache").ok_or_else(|| crate::unsupported!("{}: the IPSW names no KernelCache", c.e().id))?;
+            let kc = comp
+                .get("KernelCache")
+                .ok_or_else(|| crate::unsupported!("{}: the IPSW names no KernelCache", c.e().id))?;
             let raw = c.ipsw()?.read(kc)?;
             // A jailbroken iBoot-chain device boots a sandbox- and rootfs-patched kernelcache, re-encrypted with the
             // component's key so iBoot decrypts it as it does the stock one.
             if c.cydia.is_some() {
                 let k = c.e().key_for_path(kc)?;
-                if let (Some(iv), Some(key)) = (k.iv.as_deref().and_then(crate::entry::from_hex), crate::entry::from_hex(&k.key)) {
+                if let (Some(iv), Some(key)) =
+                    (k.iv.as_deref().and_then(crate::entry::from_hex), crate::entry::from_hex(&k.key))
+                {
                     let patched = {
                         let kernel = read(&c.dec_file("kernelcache.mach")?)?;
                         let log = |s: &str| c.log(s);
@@ -428,14 +467,21 @@ impl Board for K48Board {
         let needle = b"metadata-whitening\0";
         let whitening = dt.windows(needle.len()).any(|w| w == needle);
         c.log(&format!("NAND metadata whitening {} (the DT's)", if whitening { "on" } else { "off" }));
-        match (self.s5l8920(), if self.s5l8920() { k48nand::restore_epoch_of(&c.ipsw()?, &c.e().board)? } else { None }) {
+        match (self.s5l8920(), if self.s5l8920() { k48nand::restore_epoch_of(&c.ipsw()?, &c.e().board)? } else { None })
+        {
             (true, Some(scep)) => {
                 epoch = scep; // a store behind it waits for an epoch roll only restored performs
                 c.log(&format!("NAND signature epoch {epoch} (Restore.plist SCEP)"));
             }
             _ => c.log(&format!("NAND signature epoch {epoch} (this kernel's FIL)")),
         }
-        let mut b = k48nand::Build::new(&mbr, k48nand::kernel_version(&kc)?, &built.system, k48nand::DataVolume::Image(built.data.clone()), &c.nand);
+        let mut b = k48nand::Build::new(
+            &mbr,
+            k48nand::kernel_version(&kc)?,
+            &built.system,
+            k48nand::DataVolume::Image(built.data.clone()),
+            &c.nand,
+        );
         b.geometry = self.geometry();
         b.epoch = epoch;
         b.whitening = whitening;
@@ -457,10 +503,20 @@ impl Board for K48Board {
         self.ramdisk = Some(name);
         let rd = ramdisk_with_helper(&source, &c.o.guest_tools.join(helpers::name("it_keybag", "armv7")), &c.work)?;
         let kboot = c.work.join("kboot-restore.bin");
-        kboot::write(c.decrypted()?, &kboot, self.ident.as_ref().ok_or_else(|| filled("the identity"))?, kboot::DEFAULT_BOOT_ARGS, Some(&rd), None)?;
+        kboot::write(
+            c.decrypted()?,
+            &kboot,
+            self.ident.as_ref().ok_or_else(|| filled("the identity"))?,
+            kboot::DEFAULT_BOOT_ARGS,
+            Some(&rd),
+            None,
+        )?;
         let before = read(&nor)?;
         let serial = c.work.join("keybag-1.log");
-        let boot = IPadBoot::Kernel { image: kboot.to_string_lossy().into_owned(), writable_nor: Some(nor.to_string_lossy().into_owned()) };
+        let boot = IPadBoot::Kernel {
+            image: kboot.to_string_lossy().into_owned(),
+            writable_nor: Some(nor.to_string_lossy().into_owned()),
+        };
         let (r, text) = self.oneshot(c, boot, &serial, Some("panic("))?;
         for line in text.lines().filter(|l| l.contains("it_keybag:")) {
             c.log(line);
@@ -473,7 +529,11 @@ impl Board for K48Board {
             return Err(Error { code: Code::OneshotFailed, message: format!("keybag boot: {why}"), piece: None });
         }
         if read(&nor)? == before {
-            return Err(Error { code: Code::OneshotFailed, message: "keybag boot: effaceable was not written to the NOR".into(), piece: None });
+            return Err(Error {
+                code: Code::OneshotFailed,
+                message: "keybag boot: effaceable was not written to the NOR".into(),
+                piece: None,
+            });
         }
         let _ = std::fs::remove_file(&rd);
         let _ = std::fs::remove_file(&kboot);
@@ -515,7 +575,8 @@ impl Board for K48Board {
         let built = self.built.as_ref().ok_or_else(|| filled("the volumes"))?;
         let mbr = self.mbr.as_ref().ok_or_else(|| filled("the MBR"))?;
         let mut outputs = serde_json::Map::new();
-        let files_map: serde_json::Map<String, Value> = c.nand_hashes.iter().map(|(f, h)| (f.clone(), Value::String(h.clone()))).collect();
+        let files_map: serde_json::Map<String, Value> =
+            c.nand_hashes.iter().map(|(f, h)| (f.clone(), Value::String(h.clone()))).collect();
         outputs.insert("nand".into(), json!({"files": files_map}));
         if self.iboot {
             for (k, n) in [("iboot", "iBoot.bin"), ("gid_blobs", "gid-blobs.bin"), ("nor", "nor.bin")] {

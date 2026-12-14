@@ -29,20 +29,20 @@ impl Family {
 fn families(path: &Path) -> Result<Vec<Family>, String> {
     let blob = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
     if blob.len() < 12 || &blob[..8] != b"ITPACK01" || blob.len() as u64 > LIMIT {
-        return Err(format!("{} is not a guest package", path.display()));
+        return Err(format!("{} 不是客户机工具包", path.display()));
     }
     let length = u32::from_le_bytes(blob[8..12].try_into().unwrap()) as usize;
-    let index: Value = serde_json::from_slice(blob.get(12..12 + length).ok_or("truncated guest package")?)
-        .map_err(|e| e.to_string())?;
-    let entries = index["entries"].as_array().ok_or("guest package has no entries")?;
+    let index: Value =
+        serde_json::from_slice(blob.get(12..12 + length).ok_or("客户机工具包已被截断")?).map_err(|e| e.to_string())?;
+    let entries = index["entries"].as_array().ok_or("客户机工具包没有任何条目")?;
     let total: u64 = entries.iter().filter_map(|e| e["size"].as_u64()).sum();
     if total == 0 || total > LIMIT {
-        return Err("guest package exceeds the size limit".into());
+        return Err("客户机工具包超出大小限制".into());
     }
     let mut payload = Vec::with_capacity(total as usize);
     ZlibDecoder::new(&blob[12 + length..]).take(total).read_to_end(&mut payload).map_err(|e| e.to_string())?;
     if payload.len() as u64 != total {
-        return Err("guest package is truncated".into());
+        return Err("客户机工具包已被截断".into());
     }
     let mut offset = 0usize;
     let mut families = Vec::new();

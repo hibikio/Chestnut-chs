@@ -36,16 +36,13 @@ fn expanded_assets(bytes: &[u8]) -> Result<Vec<(String, Vec<u8>)>> {
         .map_err(|e| crate::unsupported!("Missing or invalid Mav5 archive: {e}"))?;
     let mut out = Vec::new();
     for name in PAYLOADS {
-        let mut entry = archive
-            .by_name(name)
-            .map_err(|_| crate::unsupported!("Missing or invalid Mav5 payload: {name}"))?;
+        let mut entry =
+            archive.by_name(name).map_err(|_| crate::unsupported!("Missing or invalid Mav5 payload: {name}"))?;
         if entry.is_dir() || entry.size() == 0 || entry.size() > 64 << 20 {
             return Err(crate::unsupported!("Missing or invalid Mav5 payload: {name}"));
         }
         let mut data = Vec::with_capacity(entry.size() as usize);
-        entry
-            .read_to_end(&mut data)
-            .map_err(|e| crate::unsupported!("Could not read Mav5 payload {name}: {e}"))?;
+        entry.read_to_end(&mut data).map_err(|e| crate::unsupported!("Could not read Mav5 payload {name}: {e}"))?;
         out.push((format!("{MAV5_DIRECTORY}/{name}"), data));
     }
     Ok(out)

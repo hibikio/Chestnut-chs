@@ -158,7 +158,7 @@ struct Collected {
 }
 
 fn write_zip(dest: &Path, entries: impl Iterator<Item = (String, Vec<u8>)>) -> Result<(), String> {
-    let fail = |e: &dyn std::fmt::Display| format!("Couldn't save the logs to {}: {e}", dest.display());
+    let fail = |e: &dyn std::fmt::Display| format!("无法将日志保存到 {}：{e}", dest.display());
     let partial = dest.with_extension("zip.partial");
     let file = std::fs::File::create(&partial).map_err(|e| fail(&e))?;
     let mut zip = zip::ZipWriter::new(file);

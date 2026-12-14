@@ -28,7 +28,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             ui.set_max_width(width);
             if let (Some((group, file, text)), Ok(list)) = (&state.open, &*groups) {
                 ui.horizontal(|ui| {
-                    back = widgets::icon_button(ui, &p, icons::BACK, "All licenses").clicked();
+                    back = widgets::icon_button(ui, &p, icons::BACK, "所有许可").clicked();
                     ui.label(RichText::new(&list[*group].files[*file].path).font(theme::title()));
                 });
                 ui.add_space(10.0);
@@ -44,14 +44,14 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                 return;
             }
             ui.horizontal(|ui| {
-                back = widgets::icon_button(ui, &p, icons::BACK, "Back").clicked();
-                ui.label(RichText::new("Open source licenses").font(theme::headline()));
+                back = widgets::icon_button(ui, &p, icons::BACK, "返回").clicked();
+                ui.label(RichText::new("开源许可").font(theme::headline()));
             });
             let list = match &*groups {
                 Ok(list) if !list.is_empty() => list,
                 Ok(_) => {
                     ui.add_space(14.0);
-                    ui.label(widgets::muted(&p, "This build includes no license notices."));
+                    ui.label(widgets::muted(&p, "此版本不包含许可证声明。"));
                     return;
                 }
                 Err(error) => {
@@ -64,19 +64,19 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                 widgets::section(ui, &p, &group.title);
                 widgets::card(ui, &p, |ui| {
                     if let Some(f) = group.files.iter().position(|f| f.path == "NOTICE.txt") {
-                        widgets::setting_row(ui, &p, icons::INFO, "What's included", "", |ui| {
-                            if widgets::tonal(ui, &p, "Read").clicked() {
+                        widgets::setting_row(ui, &p, icons::INFO, "包含内容", "", |ui| {
+                            if widgets::tonal(ui, &p, "阅读").clicked() {
                                 choose = Some((g, f));
                             }
                         });
                     }
-                    let count = format!("{} license files", group.files.len());
+                    let count = format!("{} 个许可证文件", group.files.len());
                     widgets::setting_row(ui, &p, icons::FILE, &count, "", |ui| {
-                        if widgets::tonal(ui, &p, "Source code").clicked() {
+                        if widgets::tonal(ui, &p, "源代码").clicked() {
                             open_path(std::path::Path::new(&group.source));
                         }
                     });
-                    egui::CollapsingHeader::new("Show files").id_salt(&group.folder).show(ui, |ui| {
+                    egui::CollapsingHeader::new("显示文件").id_salt(&group.folder).show(ui, |ui| {
                         for (f, file) in group.files.iter().enumerate() {
                             if ui.link(&file.path).clicked() {
                                 choose = Some((g, f));

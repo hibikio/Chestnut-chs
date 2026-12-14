@@ -32,10 +32,10 @@ impl Scaling {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Smooth => "Smooth",
-            Self::Sharp => "Sharp",
-            Self::Crisp => "Crisp",
-            Self::PixelPerfect => "Pixel perfect",
+            Self::Smooth => "平滑",
+            Self::Sharp => "锐利",
+            Self::Crisp => "清晰",
+            Self::PixelPerfect => "像素完美",
         }
     }
 
@@ -86,10 +86,10 @@ impl OverlayLevel {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Off => "Off",
+            Self::Off => "关闭",
             Self::Fps => "FPS",
-            Self::Basic => "Basic",
-            Self::Full => "Full",
+            Self::Basic => "基础",
+            Self::Full => "完整",
         }
     }
 }

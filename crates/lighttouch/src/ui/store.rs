@@ -80,11 +80,11 @@ fn header(app: &mut App, ui: &mut Ui, browsing: bool) {
     let p = app.palette;
     let subtitle = match &app.model.store.target {
         Some(t) => format!("{} · iOS {}", short_product_name(&t.product_type), t.ios),
-        None => "No device selected".into(),
+        None => "未选择设备".into(),
     };
     let mut submit = false;
     ui.horizontal(|ui| {
-        if widgets::icon_button(ui, &p, icons::BACK, "Back").clicked() {
+        if widgets::icon_button(ui, &p, icons::BACK, "返回").clicked() {
             let store = &mut app.model.store;
             if store.chosen.is_some() {
                 store.close();
@@ -97,7 +97,7 @@ fn header(app: &mut App, ui: &mut Ui, browsing: bool) {
             }
         }
         ui.vertical(|ui| {
-            ui.label(RichText::new("Legacy Store").font(theme::headline()));
+            ui.label(RichText::new("经典商店").font(theme::headline()));
             ui.label(widgets::muted(&p, subtitle));
         });
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -116,30 +116,28 @@ fn header(app: &mut App, ui: &mut Ui, browsing: bool) {
 
 fn more_menu(app: &mut App, ui: &mut Ui) {
     let connected = app.model.store.guest_ready();
-    let more = widgets::icon_button(ui, &app.palette, icons::MORE, "More");
+    let more = widgets::icon_button(ui, &app.palette, icons::MORE, "更多");
     egui::Popup::menu(&more).show(|ui| {
         ui.set_min_width(200.0);
         if ui
-            .add_enabled(connected, egui::Button::new(widgets::icon_label(icons::FILE, "Install an IPA file…", None)))
+            .add_enabled(connected, egui::Button::new(widgets::icon_label(icons::FILE, "安装 IPA 文件…", None)))
             .clicked()
         {
             if let Some(file) =
-                rfd::FileDialog::new().set_title("Choose an IPA").add_filter("iOS app", &["ipa"]).pick_file()
+                rfd::FileDialog::new().set_title("选择 IPA 文件").add_filter("iOS 应用", &["ipa"]).pick_file()
             {
                 app.model.store.install_file(file);
             }
         }
         let idle = connected && !app.model.store.watching;
-        let why = if app.model.store.watching { "Recording the launch…" } else { "Why did the last app quit?" };
+        let why =
+            if app.model.store.watching { "正在记录启动过程…" } else { "上一个应用为什么退出？" };
         if ui.add_enabled(idle, egui::Button::new(widgets::icon_label(icons::INFO, why, None))).clicked() {
             let logs = app.model.device_logs();
             app.model.store.show_last_crash(logs);
         }
         if ui
-            .add_enabled(
-                idle,
-                egui::Button::new(widgets::icon_label(icons::INFO, "Record the next app launch (30 s)", None)),
-            )
+            .add_enabled(idle, egui::Button::new(widgets::icon_label(icons::INFO, "记录下一次应用启动（30 秒）", None)))
             .clicked()
         {
             let logs = app.model.device_logs();
@@ -167,7 +165,7 @@ fn search_field(app: &mut App, ui: &mut Ui) -> bool {
             ui.label(widgets::icon_text(icons::SEARCH, 16.0).color(p.on_surface_variant));
             let edit = ui.add(
                 egui::TextEdit::singleline(&mut app.model.store.query)
-                    .hint_text("Search apps and games")
+                    .hint_text("搜索应用和游戏")
                     .frame(egui::Frame::NONE)
                     .desired_width(ui.available_width() - 24.0)
                     .align(egui::Align2::LEFT_CENTER)
@@ -197,8 +195,7 @@ pub(super) fn queue_button(app: &mut App, ui: &mut Ui) {
     }
     let busy = items.iter().any(QueueItem::active);
     let failed = !busy && items.iter().any(|i| i.state == QueueState::Failed);
-    let response =
-        widgets::icon_button(ui, &p, icons::DOWNLOAD, if busy { "Installs in progress" } else { "Installs" });
+    let response = widgets::icon_button(ui, &p, icons::DOWNLOAD, if busy { "正在安装" } else { "安装项" });
     let center = response.rect.center();
     if failed {
         ui.painter().circle_filled(response.rect.right_top() + vec2(-6.0, 6.0), 4.0, theme::DANGER);
@@ -242,10 +239,10 @@ pub(super) fn queue_button(app: &mut App, ui: &mut Ui) {
             ui.set_width(320.0);
             ui.horizontal(|ui| {
                 ui.set_min_height(28.0);
-                let title = if busy { "Installing" } else { "Installs" };
+                let title = if busy { "正在安装" } else { "安装项" };
                 ui.label(RichText::new(title).size(14.5).family(theme::semibold()));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if items.iter().any(|i| !i.active()) && widgets::text_button(ui, &p, "Clear finished").clicked() {
+                    if items.iter().any(|i| !i.active()) && widgets::text_button(ui, &p, "清除已完成").clicked() {
                         app.model.store.clear_finished();
                     }
                 });
@@ -271,22 +268,16 @@ pub(super) fn queue_button(app: &mut App, ui: &mut Ui) {
                             });
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 if !item.active()
-                                    && widgets::icon_button_sized(
-                                        ui,
-                                        &p,
-                                        icons::CLOSE,
-                                        "Remove from the list",
-                                        30.0,
-                                        true,
-                                    )
-                                    .clicked()
+                                    && widgets::icon_button_sized(ui, &p, icons::CLOSE, "从列表中移除", 30.0, true)
+                                        .clicked()
                                 {
                                     app.model.store.dismiss(item.id);
                                 }
-                                if item.cancellable() && widgets::text_button(ui, &p, "Cancel").clicked() {
+                                if item.cancellable() && widgets::text_button(ui, &p, "取消").clicked() {
                                     app.model.store.cancel(item.id);
                                 }
-                                if item.state == QueueState::Failed && widgets::text_button(ui, &p, "Retry").clicked() {
+                                if item.state == QueueState::Failed && widgets::text_button(ui, &p, "重试").clicked()
+                                {
                                     app.model.store.retry(item.id);
                                 }
                             });
@@ -305,7 +296,7 @@ pub(super) fn queue_button(app: &mut App, ui: &mut Ui) {
             }
             if items.iter().any(|i| i.committed && i.active()) {
                 ui.add_space(6.0);
-                ui.label(widgets::muted(&p, "Keep the device running until iOS finishes installing.").size(12.0));
+                ui.label(widgets::muted(&p, "请保持设备运行，直到 iOS 安装完成。").size(12.0));
             }
         });
 }
@@ -315,7 +306,7 @@ fn notices(app: &mut App, ui: &mut Ui) {
     let p = app.palette;
     if let Some(crash) = app.model.store.crash.clone() {
         widgets::card(ui, &p, |ui| {
-            let title = if app.model.store.watching { "Recording the launch…" } else { "Why it quit" };
+            let title = if app.model.store.watching { "正在记录启动过程…" } else { "退出原因" };
             ui.label(RichText::new(title).font(theme::title()));
             ui.add_space(6.0);
             egui::ScrollArea::vertical().max_height(320.0).id_salt("crash").show(ui, |ui| {
@@ -324,11 +315,11 @@ fn notices(app: &mut App, ui: &mut Ui) {
             });
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                if widgets::text_button(ui, &p, "Copy").clicked() {
+                if widgets::text_button(ui, &p, "复制").clicked() {
                     ui.ctx().copy_text(crash.clone());
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if widgets::text_button(ui, &p, "Close").clicked() {
+                    if widgets::text_button(ui, &p, "关闭").clicked() {
                         app.model.store.dismiss_crash();
                     }
                 });
@@ -350,7 +341,7 @@ fn error_line(app: &App, ui: &mut Ui, message: &str) -> bool {
     let mut retry = false;
     ui.horizontal(|ui| {
         ui.add(egui::Label::new(RichText::new(message).color(app.palette.error).size(13.0)).wrap());
-        retry = widgets::text_button(ui, &app.palette, "Retry").clicked();
+        retry = widgets::text_button(ui, &app.palette, "重试").clicked();
     });
     retry
 }
@@ -378,7 +369,7 @@ fn device_tab(app: &mut App, ui: &mut Ui) {
     let p = app.palette;
     ui.horizontal(|ui| {
         let on = app.model.store.show_incompatible;
-        if widgets::chip(ui, &p, on, "Include apps that won't run").clicked() {
+        if widgets::chip(ui, &p, on, "包含无法运行的应用").clicked() {
             app.model.store.show_incompatible = !on;
         }
     });
@@ -394,19 +385,9 @@ fn device_tab(app: &mut App, ui: &mut Ui) {
     if rows.is_empty() {
         if !app.model.store.searching && app.model.store.message.is_empty() {
             if app.model.store.results.is_empty() {
-                empty_state(
-                    app,
-                    ui,
-                    "Find apps and games",
-                    "Search the archive of classic iOS apps. Versions that run on this device are picked for you.",
-                );
+                empty_state(app, ui, "查找应用和游戏", "在经典 iOS 应用存档中搜索。会自动挑选适合此设备的版本。");
             } else {
-                empty_state(
-                    app,
-                    ui,
-                    "Nothing here runs on this device",
-                    "Include apps that won't run to see every result.",
-                );
+                empty_state(app, ui, "此设备无法运行任何结果", "开启「包含无法运行的应用」可查看全部结果。");
             }
         }
         return;
@@ -469,12 +450,9 @@ fn listing(app: &mut App, ui: &mut Ui, kind: ListingKind, empty: &str) {
 }
 
 fn featured_tab(app: &mut App, ui: &mut Ui) {
-    ui.label(widgets::muted(
-        &app.palette,
-        "Hand-picked by the archive. Whether a version runs on this device is checked when you open an app.",
-    ));
+    ui.label(widgets::muted(&app.palette, "由存档方精选。版本是否适用于此设备会在打开应用时检查。"));
     ui.add_space(8.0);
-    listing(app, ui, ListingKind::Featured, "No apps found.");
+    listing(app, ui, ListingKind::Featured, "未找到应用。");
 }
 
 fn charts_tab(app: &mut App, ui: &mut Ui) {
@@ -495,11 +473,11 @@ fn charts_tab(app: &mut App, ui: &mut Ui) {
                 app.model.store.pick_chart_device(device);
             }
         }
-        let label = app.model.store.browser.chart_genre.as_ref().map_or("All apps".to_string(), |g| g.name.clone());
+        let label = app.model.store.browser.chart_genre.as_ref().map_or("全部应用".to_string(), |g| g.name.clone());
         let menu = widgets::chip_menu(ui, &p, &label);
         egui::Popup::menu(&menu).show(|ui| {
             egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
-                if ui.button("All apps").clicked() {
+                if ui.button("全部应用").clicked() {
                     app.model.store.pick_chart_genre(None);
                 }
                 for genre in app.model.store.browser.genres.clone().unwrap_or_default() {
@@ -518,7 +496,7 @@ fn charts_tab(app: &mut App, ui: &mut Ui) {
         let busy = app.model.store.browser.chart_loading;
         ui.horizontal(|ui| {
             let earlier = index.is_some_and(|i| i > 0) && !busy;
-            if widgets::icon_button_sized(ui, &p, icons::CARET_LEFT, "Earlier snapshot", 32.0, earlier).clicked() {
+            if widgets::icon_button_sized(ui, &p, icons::CARET_LEFT, "更早的快照", 32.0, earlier).clicked() {
                 app.model.store.shift_chart(-1);
             }
             let date = widgets::chip_menu(ui, &p, &snapshot_date(&chart.date));
@@ -534,7 +512,7 @@ fn charts_tab(app: &mut App, ui: &mut Ui) {
                 });
             });
             let later = index.is_some_and(|i| i + 1 < chart.dates.len()) && !busy;
-            if widgets::icon_button_sized(ui, &p, icons::CARET_RIGHT, "Later snapshot", 32.0, later).clicked() {
+            if widgets::icon_button_sized(ui, &p, icons::CARET_RIGHT, "更晚的快照", 32.0, later).clicked() {
                 app.model.store.shift_chart(1);
             }
         });
@@ -564,17 +542,16 @@ fn charts_tab(app: &mut App, ui: &mut Ui) {
     });
     if chart.rows.iter().any(|r| r.app.is_none()) {
         ui.add_space(8.0);
-        ui.label(widgets::muted(&p, "Titles in grey haven't been preserved in the archive yet.").size(12.5));
+        ui.label(widgets::muted(&p, "灰色的标题尚未被存档保留。").size(12.5));
     }
 }
 
-/// "2010-06-29" as "29 Jun 2010".
+/// "2010-06-29" as "2010年6月29日".
 fn snapshot_date(date: &str) -> String {
-    const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     let parts: Vec<&str> = date.split('-').collect();
     match parts.as_slice() {
         [y, m, d] => match (m.parse::<usize>().ok().filter(|m| (1..=12).contains(m)), d.parse::<u32>()) {
-            (Some(m), Ok(d)) => format!("{d} {} {y}", MONTHS[m - 1]),
+            (Some(m), Ok(d)) => format!("{y}年{m}月{d}日"),
             _ => date.to_string(),
         },
         _ => date.to_string(),
@@ -660,7 +637,7 @@ fn categories_tab(app: &mut App, ui: &mut Ui) {
         }
         Some(category) => {
             let total = app.model.store.browser.category_apps.total;
-            let count = (total > 0).then(|| format!("{total} apps"));
+            let count = (total > 0).then(|| format!("{total} 个应用"));
             section_header(app, ui, &category.name, count.as_deref());
             ui.horizontal_wrapped(|ui| {
                 for (sort, title) in CATEGORY_SORTS {
@@ -671,7 +648,7 @@ fn categories_tab(app: &mut App, ui: &mut Ui) {
                 }
             });
             ui.add_space(8.0);
-            listing(app, ui, ListingKind::Category, "No apps found.");
+            listing(app, ui, ListingKind::Category, "未找到应用。");
         }
     }
 }
@@ -699,7 +676,7 @@ fn collections_tab(app: &mut App, ui: &mut Ui) {
         }
         Some(collection) => {
             section_header(app, ui, &collection.title, collection.subtitle.as_deref());
-            listing(app, ui, ListingKind::Collection, "No apps found.");
+            listing(app, ui, ListingKind::Collection, "未找到应用。");
         }
     }
 }
@@ -709,20 +686,15 @@ fn installed_tab(app: &mut App, ui: &mut Ui) {
     let store = &app.model.store;
     let list = store.installed_apps.list.clone();
     if !store.running() {
-        return empty_state(
-            app,
-            ui,
-            "Start the device to see its apps",
-            "The apps on a device are read from it while it runs.",
-        );
+        return empty_state(app, ui, "启动设备以查看其应用", "设备运行时才能读取其中的应用。");
     }
     if let Some(problem) = store.usb_problem.clone() {
-        return empty_state(app, ui, "Not available", &problem);
+        return empty_state(app, ui, "不可用", &problem);
     }
     if let (Some(error), None) = (store.installed_apps.error.clone(), &list) {
-        empty_state(app, ui, "Couldn't read this device's apps", &error);
+        empty_state(app, ui, "无法读取此设备上的应用", &error);
         ui.vertical_centered(|ui| {
-            if widgets::text_button(ui, &p, "Try again").clicked() {
+            if widgets::text_button(ui, &p, "重试").clicked() {
                 app.model.store.refresh_installed(true);
             }
         });
@@ -730,19 +702,14 @@ fn installed_tab(app: &mut App, ui: &mut Ui) {
     }
     let Some(list) = list else {
         loading(app, ui);
-        ui.label(widgets::muted(&p, "Reading the apps on this device…"));
+        ui.label(widgets::muted(&p, "正在读取此设备上的应用…"));
         return;
     };
     if list.is_empty() {
-        return empty_state(
-            app,
-            ui,
-            "No apps added yet",
-            "Apps you install from the Legacy Store or from an IPA file show up here.",
-        );
+        return empty_state(app, ui, "还没有添加应用", "从经典商店或 IPA 文件安装的应用会显示在这里。");
     }
     if let Some(error) = app.model.store.installed_apps.lookup_error.clone() {
-        if error_line(app, ui, &format!("Couldn't check for newer versions. {error}")) {
+        if error_line(app, ui, &format!("无法检查新版本。{error}")) {
             app.model.store.look_up();
         }
     }
@@ -762,10 +729,10 @@ fn installed_row(app: &mut App, ui: &mut Ui, item: &InstalledApp) -> egui::Respo
     let update = store.installed_apps.update(item);
     let queued = store.queued_bundle(&item.bundle_id).filter(|q| q.active()).cloned();
     let title = app_title(item).to_string();
-    let detail = app_version(item).map_or(item.bundle_id.clone(), |v| format!("Version {v}"));
+    let detail = app_version(item).map_or(item.bundle_id.clone(), |v| format!("版本 {v}"));
     let tag = match (&queued, &update) {
-        (Some(q), _) => Some(if q.state == QueueState::Pending { "In the queue".to_string() } else { q.phase.clone() }),
-        (None, Some(update)) => Some(format!("Version {update} is available")),
+        (Some(q), _) => Some(if q.state == QueueState::Pending { "排队中".to_string() } else { q.phase.clone() }),
+        (None, Some(update)) => Some(format!("版本 {update} 可用")),
         _ => None,
     };
     row_frame(app, ui, |app, ui| {
@@ -794,18 +761,18 @@ fn plain_page(app: &mut App, ui: &mut Ui) {
             ui.add_space(10.0);
             ui.add(egui::Label::new(RichText::new(&title).font(theme::title()).size(19.0)).wrap());
             if let Some(version) = app_version(&item) {
-                ui.label(widgets::muted(&p, format!("Version {version}")));
+                ui.label(widgets::muted(&p, format!("版本 {version}")));
             }
         });
     });
     ui.add_space(12.0);
     widgets::card(ui, &p, |ui| {
-        ui.label(widgets::muted(&p, "Identifier").size(12.5));
+        ui.label(widgets::muted(&p, "标识符").size(12.5));
         ui.label(&item.bundle_id);
         if let (Some(short), Some(build)) = (&item.short_version, &item.version) {
             if short != build {
                 ui.add_space(10.0);
-                ui.label(widgets::muted(&p, "Build").size(12.5));
+                ui.label(widgets::muted(&p, "构建版本").size(12.5));
                 ui.label(build);
             }
         }
@@ -814,19 +781,17 @@ fn plain_page(app: &mut App, ui: &mut Ui) {
     let installed = &app.model.store.installed_apps;
     let lookup = installed.lookups.get(&item.bundle_id);
     let (text, failed) = match (lookup, &installed.lookup_error) {
-        (Some(Lookup::Missing), _) => (
-            "The Legacy Store doesn't have this app, so there is no page for it and no newer version to offer."
-                .to_string(),
-            false,
-        ),
-        (None, Some(error)) => (format!("Couldn't check the Legacy Store: {error}"), true),
-        _ => ("Looking for this app in the Legacy Store…".to_string(), false),
+        (Some(Lookup::Missing), _) => {
+            ("经典商店没有这个应用，因此没有它的页面，也没有可提供的新版本。".to_string(), false)
+        }
+        (None, Some(error)) => (format!("无法查询经典商店：{error}"), true),
+        _ => ("正在经典商店中查找此应用…".to_string(), false),
     };
     ui.add(
         egui::Label::new(RichText::new(text).size(13.0).color(if failed { p.error } else { p.on_surface_variant }))
             .wrap(),
     );
-    if failed && widgets::text_button(ui, &p, "Try again").clicked() {
+    if failed && widgets::text_button(ui, &p, "重试").clicked() {
         app.model.store.look_up();
     }
     ui.add_space(12.0);
@@ -843,7 +808,7 @@ fn remove_button(app: &mut App, ui: &mut Ui, bundle_id: &str, name: &str) {
     let busy = store.removing.as_deref() == Some(bundle_id);
     let enabled =
         store.guest_ready() && store.removing.is_none() && !store.queued_bundle(bundle_id).is_some_and(|q| q.active());
-    let label = if busy { "Removing…" } else { "Remove from device" };
+    let label = if busy { "正在移除…" } else { "从设备移除" };
     if ui.add_enabled(enabled, egui::Button::new(RichText::new(label).color(theme::DANGER)).frame(false)).clicked() {
         app.dialog = Some(Dialog::RemoveApp { bundle_id: bundle_id.to_string(), name: name.to_string() });
     }
@@ -931,7 +896,7 @@ fn result_row(app: &mut App, ui: &mut Ui, row: &StoreApp, rank: Option<u32>) -> 
         painter.text(
             egui::pos2(x, rect.center().y + 9.0),
             Align2::LEFT_CENTER,
-            "Not in the archive",
+            "不在存档中",
             FontId::new(12.0, egui::FontFamily::Proportional),
             p.on_surface_variant.gamma_multiply(0.6),
         );
@@ -943,9 +908,9 @@ fn result_row(app: &mut App, ui: &mut Ui, row: &StoreApp, rank: Option<u32>) -> 
     let tag = match (&problem, &queued, &installed) {
         (Some(problem), _, _) => Some((problem.clone(), p.error)),
         (None, Some(q), _) => {
-            Some((if q.state == QueueState::Pending { "In the queue".to_string() } else { q.phase.clone() }, p.primary))
+            Some((if q.state == QueueState::Pending { "排队中".to_string() } else { q.phase.clone() }, p.primary))
         }
-        (None, None, Some(version)) => Some((format!("Installed {version}"), p.primary)),
+        (None, None, Some(version)) => Some((format!("已安装 {version}"), p.primary)),
         _ => None,
     };
     let details: Vec<String> = [
@@ -955,7 +920,7 @@ fn result_row(app: &mut App, ui: &mut Ui, row: &StoreApp, rank: Option<u32>) -> 
         row.size.filter(|s| *s > 0).map(byte_size),
         row.version_count
             .filter(|n| *n > 0 && row.version.is_none())
-            .map(|n| if n == 1 { "1 version".to_string() } else { format!("{n} versions") }),
+            .map(|n| if n == 1 { "1 个版本".to_string() } else { format!("{n} 个版本") }),
     ]
     .into_iter()
     .flatten()
@@ -1009,7 +974,7 @@ fn details(app: &mut App, ui: &mut Ui) {
                 ui.label(widgets::muted(&p, facts.join(" · ")).size(12.5));
             }
             if let Some(version) = &installed {
-                ui.label(RichText::new(format!("Installed {version}")).color(p.primary).size(12.5));
+                ui.label(RichText::new(format!("已安装 {version}")).color(p.primary).size(12.5));
             }
         });
     });
@@ -1022,13 +987,13 @@ fn details(app: &mut App, ui: &mut Ui) {
     let waiting = installs && store.running() && !store.guest_ready() && !queued;
     ui.horizontal(|ui| {
         let label = if queued {
-            "In the queue"
+            "排队中"
         } else if waiting {
-            "Waiting for iOS…"
+            "正在等待 iOS…"
         } else if installed.is_some() {
-            "Reinstall"
+            "重新安装"
         } else {
-            "Install"
+            "安装"
         };
         if widgets::primary_enabled(ui, &p, label, ready).clicked() {
             app.model.store.install_candidate();
@@ -1041,10 +1006,10 @@ fn details(app: &mut App, ui: &mut Ui) {
             ui.add(egui::Label::new(RichText::new(problem).color(p.error)).wrap());
         } else if store.selected.is_some() && store.candidate.is_none() {
             widgets::spinner(ui, &p, 18.0);
-            ui.label(widgets::muted(&p, "Checking this version…"));
+            ui.label(widgets::muted(&p, "正在检查此版本…"));
         } else if let Some(copy) = selected {
             let size = copy.size.map(|s| format!(" · {}", byte_size(s))).unwrap_or_default();
-            ui.label(widgets::muted(&p, format!("Version {}{size}", copy.version)));
+            ui.label(widgets::muted(&p, format!("版本 {}{size}", copy.version)));
         }
     });
     let store = &app.model.store;
@@ -1052,28 +1017,25 @@ fn details(app: &mut App, ui: &mut Ui) {
         store.copies.iter().flatten().find(|c| Some(c.ipa_id) == store.selected).map(|c| c.version.clone());
     if let (Some(have), Some(want)) = (&installed, &chosen_version) {
         if store::older(want, have) {
-            ui.label(
-                widgets::muted(&p, format!("Version {have} is installed. An older version may not read its data."))
-                    .size(12.5),
-            );
+            ui.label(widgets::muted(&p, format!("已安装版本 {have}。较旧的版本可能无法读取其数据。")).size(12.5));
         }
     }
     if installs && !store.running() {
-        ui.label(widgets::muted(&p, "Start the device to install.").size(12.5));
+        ui.label(widgets::muted(&p, "启动设备后才能安装。").size(12.5));
     }
     if installed.is_some() {
         remove_button(app, ui, &chosen.bundle_id, &chosen.name);
     }
-    widgets::section(ui, &p, "Versions that run on this device");
+    widgets::section(ui, &p, "适用于此设备的版本");
     match app.model.store.copies.clone() {
         None => {
             ui.horizontal(|ui| {
                 widgets::spinner(ui, &p, 18.0);
-                ui.label(widgets::muted(&p, "Loading versions…"));
+                ui.label(widgets::muted(&p, "正在加载版本…"));
             });
         }
         Some(copies) if copies.is_empty() => {
-            ui.label(widgets::muted(&p, "None found."));
+            ui.label(widgets::muted(&p, "未找到。"));
         }
         Some(copies) => {
             widgets::card(ui, &p, |ui| {
@@ -1091,12 +1053,14 @@ fn details(app: &mut App, ui: &mut Ui) {
                     }
                     let painter = ui.painter();
                     let title =
-                        if twin { format!("{} · copy {}", copy.version, copy.ipa_id) } else { copy.version.clone() };
-                    let subtitle: Vec<String> =
-                        [copy.size.map(byte_size), copy.minimum_os.as_ref().map(|m| format!("iOS {m} or later"))]
-                            .into_iter()
-                            .flatten()
-                            .collect();
+                        if twin { format!("{} · 副本 {}", copy.version, copy.ipa_id) } else { copy.version.clone() };
+                    let subtitle: Vec<String> = [
+                        copy.size.map(byte_size),
+                        copy.minimum_os.as_ref().map(|m| format!("需要 iOS {m} 或更高版本")),
+                    ]
+                    .into_iter()
+                    .flatten()
+                    .collect();
                     let text_color = if selected { p.on_primary_container } else { p.on_surface };
                     painter.text(
                         rect.left_center() + vec2(36.0, -8.0),

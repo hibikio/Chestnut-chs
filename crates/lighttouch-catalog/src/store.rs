@@ -108,22 +108,22 @@ impl StoreApp {
         let text = if reason == "armv6_slice_contains_armv7_code"
             || (reason.starts_with("no_") && reason.ends_with("_slice"))
         {
-            "Needs a newer processor"
+            "需要更新的处理器"
         } else if let Some(v) = reason.strip_prefix("requires_ios_") {
-            return Some(format!("Requires iOS {v}"));
+            return Some(format!("需要 iOS {v}"));
         } else if reason.starts_with("capability:!")
             || reason.ends_with("device_family")
             || reason == "family_not_requested"
         {
-            "Not made for this device"
+            "不是为此设备制作的"
         } else if reason.starts_with("capability:") {
-            "Needs hardware this device doesn't have"
+            "需要此设备没有的硬件"
         } else {
             match reason {
-                "encrypted" => "Encrypted, so it can't run in Chestnut",
-                "unavailable" => "Download no longer available",
-                "not_analyzed" => "Not checked for compatibility yet",
-                _ => "Not compatible with this device",
+                "encrypted" => "已加密，无法在 Chestnut 中运行",
+                "unavailable" => "下载已不可用",
+                "not_analyzed" => "尚未检查兼容性",
+                _ => "与此设备不兼容",
             }
         };
         Some(text.to_string())
@@ -201,14 +201,13 @@ fn request(
     allowed: Option<fn(&str) -> bool>,
 ) -> Result<ureq::http::Response<ureq::Body>, StoreError> {
     if https_host(url).is_none() {
-        return fail("The catalog supplied an invalid HTTPS address.");
+        return fail("目录提供了无效的 HTTPS 地址。");
     }
     let mut tries = if patient { 2 } else { 1 };
     loop {
         tries -= 1;
         let _permit = throttle::enter(patient).map_err(|left| StoreError::Status(429, throttle::slow_down(left)))?;
-        let reach =
-            |e: ureq::Error| StoreError::Failed(format!("Couldn't reach Legacy Store. Check your connection. ({e})"));
+        let reach = |e: ureq::Error| StoreError::Failed(format!("无法连接 Legacy Store。请检查网络连接。（{e}）"));
         let response = match allowed {
             None => agent(Duration::from_secs(30)).get(url).call().map_err(reach)?,
             Some(allowed) => {
@@ -228,9 +227,7 @@ fn request(
                         }
                         _ => {
                             let to = https_host(location).unwrap_or_else(|| location.chars().take(80).collect());
-                            return fail(format!(
-                                "Legacy Store sent the download to {to:?}, which Chestnut doesn't accept."
-                            ));
+                            return fail(format!("Legacy Store 将下载重定向到了 {to:?}，Chestnut 不接受该地址。"));
                         }
                     }
                 }
@@ -248,11 +245,9 @@ fn request(
         let body = response.into_body().with_config().limit(4096).read_to_string().unwrap_or_default();
         let message = match (status, pause) {
             (_, Some(left)) => throttle::slow_down(left),
-            (400, _) if body.contains("device must be one of") => {
-                "Legacy Store doesn't support this device yet.".into()
-            }
-            (503, _) => "The Internet Archive is busy; try again later.".into(),
-            _ => format!("Legacy Store couldn't answer the request (HTTP {status})."),
+            (400, _) if body.contains("device must be one of") => "Legacy Store 尚不支持此设备。".into(),
+            (503, _) => "Internet Archive 繁忙，请稍后重试。".into(),
+            _ => format!("Legacy Store 无法应答该请求（HTTP {status}）。"),
         };
         return Err(StoreError::Status(status, message));
     }
@@ -285,9 +280,9 @@ fn fetch(url: &str, cached: bool) -> Result<Value, StoreError> {
         .with_config()
         .limit(JSON_LIMIT)
         .read_to_string()
-        .map_err(|_| StoreError::Failed("Legacy Store sent a response that's too large or unreadable.".into()))?;
-    let value: Value = serde_json::from_str(&text)
-        .map_err(|_| StoreError::Failed("Legacy Store sent an unreadable response.".into()))?;
+        .map_err(|_| StoreError::Failed("Legacy Store 发来的响应过大或无法读取。".into()))?;
+    let value: Value =
+        serde_json::from_str(&text).map_err(|_| StoreError::Failed("Legacy Store 发来的响应无法读取。".into()))?;
     if cached {
         let mut responses = RESPONSES.lock().unwrap();
         responses.retain(|(u, at, _)| u != url && at.elapsed() < CACHE_TIME);
@@ -313,13 +308,13 @@ fn apps(query: &[(&str, &str)], target: &Target) -> Result<Vec<StoreApp>, StoreE
     query.push(("os", &target.ios));
     let value = json("/api/emulator/apps", &query)?;
     let list = value.get("apps").and_then(Value::as_array).filter(|l| l.len() <= 500);
-    let Some(list) = list else { return fail("Legacy Store sent an unreadable app list.") };
+    let Some(list) = list else { return fail("Legacy Store 发来的应用列表无法读取。") };
     list.iter()
         .map(|entry| {
             serde_json::from_value::<StoreApp>(entry.clone())
                 .ok()
                 .filter(|a| a.ipa_id > 0 && !a.name.is_empty() && !a.download_url.is_empty())
-                .ok_or_else(|| StoreError::Failed("Legacy Store sent an unreadable app entry.".into()))
+                .ok_or_else(|| StoreError::Failed("Legacy Store 发来的应用条目无法读取。".into()))
         })
         .collect()
 }
@@ -338,9 +333,9 @@ pub fn search(query: &str, target: &Target) -> Result<Vec<StoreApp>, StoreError>
 pub fn compatible_copy(ipa_id: i64, target: &Target) -> Result<StoreApp, StoreError> {
     let id = ipa_id.to_string();
     let found = apps(&[("ipa_id", &id)], target)?;
-    let [app] = found.as_slice() else { return fail("This copy is no longer available.") };
+    let [app] = found.as_slice() else { return fail("此副本已不可用。") };
     if app.ipa_id != ipa_id {
-        return fail("This copy is no longer available.");
+        return fail("此副本已不可用。");
     }
     if let Some(problem) = app.incompatibility() {
         return fail(problem);
@@ -374,10 +369,10 @@ pub fn app_key(app: &StoreApp) -> Option<String> {
 /// Every archived copy of the app that could run on the guest, newest first. The copy the search row named is
 /// always kept so the picker can show it selected, unless it is broken.
 pub fn versions(app: &StoreApp, target: &Target) -> Result<Vec<StoreCopy>, StoreError> {
-    let Some(key) = app_key(app) else { return fail("This app has no catalog identifier.") };
+    let Some(key) = app_key(app) else { return fail("此 App 没有目录标识符。") };
     let value = json_cached(&format!("/api/v1/apps/{key}/versions"), &[])?;
     let Some(data) = value.get("data").and_then(Value::as_array) else {
-        return fail("Legacy Store sent unreadable version information.");
+        return fail("Legacy Store 发来的版本信息无法读取。");
     };
     Ok(runnable_copies(data, app.ipa_id, target))
 }
@@ -419,32 +414,32 @@ fn check_copy(details: &Value, app: &StoreApp, target: &Target) -> Result<(), St
     if text(details, "ipa_id") != Some(app.ipa_id.to_string())
         || text(details, "bundle_id").unwrap_or_default() != app.bundle_id
     {
-        return fail("The archived copy no longer matches this app.");
+        return fail("存档副本已与此 App 不再匹配。");
     }
     if details.get("available").and_then(Value::as_bool) != Some(true) {
-        return fail("This archived download is no longer available.");
+        return fail("此存档下载已不可用。");
     }
     let Some(binary) = details.get("binary").filter(|b| b.is_object()) else {
-        return fail("This copy hasn't been checked for compatibility.");
+        return fail("此副本尚未检查兼容性。");
     };
     if binary.get("install_status").and_then(Value::as_str) != Some("installable") {
-        return fail("This copy is encrypted or hasn't been classified as installable.");
+        return fail("此副本已加密，或尚未被归类为可安装。");
     }
     if !architectures_run(binary.get("architectures"), target)
         || (target.arch == "armv6" && binary.get("armv7_code").and_then(Value::as_bool) == Some(true))
     {
-        return fail("This copy needs a newer processor than this device has.");
+        return fail("此副本需要比此设备更新的处理器。");
     }
     if let Some(families) = binary.get("device_family_macho").and_then(Value::as_array) {
         let families: Vec<String> =
             families.iter().map(|f| f.as_str().map(str::to_string).unwrap_or_else(|| f.to_string())).collect();
         if !families.is_empty() && !families.contains(&target.family) {
-            return fail("This copy isn't made for this device.");
+            return fail("此副本不是为此设备制作的。");
         }
     }
     for minimum in [app.min_os.clone(), text(binary, "macho_min_os")].into_iter().flatten() {
         if requires_newer(&minimum, target) {
-            return fail(format!("Requires iOS {minimum}; this device runs iOS {}.", target.ios));
+            return fail(format!("需要 iOS {minimum}；此设备运行 iOS {}。", target.ios));
         }
     }
     Ok(())
@@ -460,25 +455,25 @@ pub fn download(
 ) -> Result<PathBuf, StoreError> {
     let current = compatible_copy(app.ipa_id, target)?;
     if current.bundle_id != app.bundle_id {
-        return fail("The archived copy no longer matches this app.");
+        return fail("存档副本已与此 App 不再匹配。");
     }
     let details = json(&format!("/api/v1/copies/{}", current.ipa_id), &[])?;
     check_copy(&details, &current, target)?;
     let checksum = text(&details, "md5");
     if checksum.as_ref().is_some_and(|c| c.len() != 32 || !c.bytes().all(|b| b.is_ascii_hexdigit())) {
-        return fail("The archive supplied an invalid file checksum.");
+        return fail("存档提供的文件校验和无效。");
     }
     let size = details.get("size").and_then(Value::as_u64);
     if size.is_some_and(|s| s == 0 || s > DOWNLOAD_LIMIT) {
-        return fail("The archive supplied an invalid file size.");
+        return fail("存档提供的文件大小无效。");
     }
     let dir = scratch.join(format!("store-{}-{}", current.ipa_id, std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).map_err(|e| StoreError::Failed(format!("Couldn't create a download folder: {e}")))?;
+    std::fs::create_dir_all(&dir).map_err(|e| StoreError::Failed(format!("无法创建下载文件夹：{e}")))?;
     let result = (|| {
         let partial = dir.join("download.partial");
         if !accepts_download(&current.download_url) {
-            return fail("Legacy Store named a download Chestnut doesn't accept.");
+            return fail("Legacy Store 指定的下载地址 Chestnut 不接受。");
         }
         let response = request(&current.download_url, false, Some(accepts_download))?;
         let mut body = response.into_body().into_reader();
@@ -487,13 +482,13 @@ pub fn download(
         let mut buffer = vec![0u8; 1 << 16];
         let mut count = 0u64;
         loop {
-            let read = body.read(&mut buffer).map_err(|e| StoreError::Failed(format!("Download failed: {e}")))?;
+            let read = body.read(&mut buffer).map_err(|e| StoreError::Failed(format!("下载失败：{e}")))?;
             if read == 0 {
                 break;
             }
             count += read as u64;
             if count > DOWNLOAD_LIMIT || size.is_some_and(|s| count > s) {
-                return fail("The download is larger than the archive says it is.");
+                return fail("下载内容比存档标明的大小更大。");
             }
             out.write_all(&buffer[..read]).map_err(|e| StoreError::Failed(e.to_string()))?;
             digest.consume(&buffer[..read]);
@@ -503,11 +498,11 @@ pub fn download(
         }
         out.sync_all().map_err(|e| StoreError::Failed(e.to_string()))?;
         if count == 0 || size.is_some_and(|s| count != s) {
-            return fail("The download is incomplete or differs from the archive's size.");
+            return fail("下载不完整，或与存档的大小不符。");
         }
         if let Some(checksum) = &checksum {
             if format!("{:x}", digest.finalize()) != checksum.to_lowercase() {
-                return fail("The downloaded IPA failed its checksum check.");
+                return fail("下载的 IPA 未通过校验和检查。");
             }
         }
         let ipa = dir.join("App.ipa");
@@ -627,28 +622,28 @@ pub struct Known {
 
 /// The charts the website offers, as the API names them (slug, title).
 pub const CHART_TYPES: &[(&str, &str)] = &[
-    ("top-free", "Top Free"),
-    ("top-paid", "Top Paid"),
-    ("top-grossing", "Top Grossing"),
-    ("new-noteworthy", "New & Noteworthy"),
-    ("new-free", "New Free"),
-    ("new-paid", "New Paid"),
+    ("top-free", "免费榜"),
+    ("top-paid", "付费榜"),
+    ("top-grossing", "畅销榜"),
+    ("new-noteworthy", "新品推荐"),
+    ("new-free", "新品免费"),
+    ("new-paid", "新品付费"),
 ];
 
 /// How the app lists can be ordered (the API's sort values).
 pub const CATEGORY_SORTS: &[(&str, &str)] =
-    &[("versions", "Most archived"), ("newest", "Newest"), ("first_date", "Oldest"), ("name", "A to Z")];
+    &[("versions", "存档最多"), ("newest", "最新"), ("first_date", "最早"), ("name", "A 到 Z")];
 
 fn rows(list: Option<&Value>, what: &str) -> Result<Vec<StoreApp>, StoreError> {
     let Some(list) = list.and_then(Value::as_array).filter(|l| l.len() <= 500) else {
-        return fail(format!("Legacy Store sent an unreadable {what}."));
+        return fail(format!("Legacy Store 发来的{what}无法读取。"));
     };
     list.iter()
         .map(|entry| {
             serde_json::from_value::<StoreApp>(entry.clone())
                 .ok()
                 .filter(|a| !a.name.is_empty())
-                .ok_or_else(|| StoreError::Failed("Legacy Store sent an unreadable app entry.".into()))
+                .ok_or_else(|| StoreError::Failed("Legacy Store 发来的应用条目无法读取。".into()))
         })
         .collect()
 }
@@ -657,7 +652,7 @@ fn rows(list: Option<&Value>, what: &str) -> Result<Vec<StoreApp>, StoreError> {
 pub fn genres() -> Result<Vec<Genre>, StoreError> {
     let value = json_cached("/api/v1/genres", &[])?;
     let Some(data) = value.get("data").and_then(Value::as_array) else {
-        return fail("Legacy Store sent an unreadable category list.");
+        return fail("Legacy Store 发来的分类列表无法读取。");
     };
     let mut list: Vec<Genre> = data
         .iter()
@@ -681,11 +676,11 @@ pub fn genre_apps(genre: &str, sort: &str) -> Result<Page, StoreError> {
 /// followed.
 pub fn page(address: &str) -> Result<Page, StoreError> {
     if !address.starts_with(&format!("{BASE}/")) {
-        return fail("The catalog supplied an unexpected address.");
+        return fail("目录提供了意外的地址。");
     }
     let body = fetch(address, true)?;
     Ok(Page {
-        rows: rows(body.get("data"), "app list")?,
+        rows: rows(body.get("data"), "应用列表")?,
         total: body.get("total").and_then(Value::as_u64).unwrap_or(0),
         next: text(&body, "next_url"),
     })
@@ -694,7 +689,7 @@ pub fn page(address: &str) -> Result<Page, StoreError> {
 pub fn collections() -> Result<Vec<Collection>, StoreError> {
     let value = json_cached("/api/v1/collections", &[])?;
     let Some(data) = value.get("data").and_then(Value::as_array) else {
-        return fail("Legacy Store sent an unreadable collection list.");
+        return fail("Legacy Store 发来的合集列表无法读取。");
     };
     Ok(data
         .iter()
@@ -712,7 +707,7 @@ pub fn collections() -> Result<Vec<Collection>, StoreError> {
 pub fn collection(slug: &str) -> Result<Page, StoreError> {
     let value = json_cached(&format!("/api/v1/collections/{}", encode(slug)), &[])?;
     let Some(members) = value.get("members").and_then(Value::as_array) else {
-        return fail("Legacy Store sent an unreadable collection.");
+        return fail("Legacy Store 发来的合集无法读取。");
     };
     let mut apps = Vec::new();
     for member in members.iter().take(500) {
@@ -722,7 +717,7 @@ pub fn collection(slug: &str) -> Result<Page, StoreError> {
                 let mut app: StoreApp = serde_json::from_value(app.clone())
                     .ok()
                     .filter(|a: &StoreApp| !a.name.is_empty())
-                    .ok_or_else(|| StoreError::Failed("Legacy Store sent an unreadable app entry.".into()))?;
+                    .ok_or_else(|| StoreError::Failed("Legacy Store 发来的应用条目无法读取。".into()))?;
                 app.label = label.or(app.label);
                 apps.push(app);
             }
@@ -749,11 +744,11 @@ pub fn chart(kind: &str, device: &str, genre: Option<&str>, date: Option<&str>) 
     }
     let body = json_cached("/api/v1/charts", &query).map_err(|e| match e {
         // Most type, category and device combinations were never captured.
-        StoreError::Status(404, _) => StoreError::Status(404, "No chart was archived for this selection.".into()),
+        StoreError::Status(404, _) => StoreError::Status(404, "此选择没有已存档的榜单。".into()),
         other => other,
     })?;
     let Some(positions) = body.get("positions").and_then(Value::as_array) else {
-        return fail("Legacy Store sent an unreadable chart.");
+        return fail("Legacy Store 发来的榜单无法读取。");
     };
     let dates = body
         .get("available_dates")
@@ -783,7 +778,7 @@ pub fn chart(kind: &str, device: &str, genre: Option<&str>, date: Option<&str>) 
 
 /// Category, first release and developer, beyond the listing row.
 pub fn app_info(app: &StoreApp) -> Result<AppInfo, StoreError> {
-    let Some(key) = app_key(app) else { return fail("This app has no catalog identifier.") };
+    let Some(key) = app_key(app) else { return fail("此 App 没有目录标识符。") };
     let body = json_cached(&format!("/api/v1/apps/{key}"), &[])?;
     Ok(AppInfo {
         developer: text(&body, "developer"),

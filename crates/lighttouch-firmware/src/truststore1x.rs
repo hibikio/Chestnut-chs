@@ -169,9 +169,16 @@ mod tests {
     #[test]
     fn the_empty_settings_are_the_stock_rows() {
         let text = std::str::from_utf8(EMPTY_SETTINGS).unwrap();
-        assert!(text.starts_with("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple Computer//"));
+        assert!(
+            text.starts_with(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple Computer//"
+            )
+        );
         assert!(text.ends_with("<array/>\n</plist>\n"));
-        assert_eq!(plist::Value::from_reader(std::io::Cursor::new(EMPTY_SETTINGS)).unwrap(), plist::Value::Array(vec![]));
+        assert_eq!(
+            plist::Value::from_reader(std::io::Cursor::new(EMPTY_SETTINGS)).unwrap(),
+            plist::Value::Array(vec![])
+        );
     }
 
     /// addsAnAnchorRowAsTheStockRowsAre, inside a volume: one row per certificate, the stock rows' columns.

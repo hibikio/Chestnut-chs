@@ -53,10 +53,15 @@ pub fn freed_space_returns_at_stop(board: &str, build: &str) -> bool {
 
 /// The Storage section's note; `host` is "this computer" or "your phone".
 pub fn storage_note(board: &str, build: &str, host: &str) -> String {
+    let host = match host {
+        "this computer" => "这台电脑",
+        "your phone" => "你的手机",
+        other => other,
+    };
     if freed_space_returns_at_stop(board, build) {
-        format!("Space iOS frees is given back to {host} when you stop the device.")
+        format!("停止设备时，iOS 释放的空间会归还给{host}。")
     } else {
-        format!("Space iOS frees is not given back to {host} yet, so a device's changes only grow.")
+        format!("iOS 释放的空间目前还不会归还给{host}，所以设备的改动只会不断增加。")
     }
 }
 
@@ -187,7 +192,7 @@ mod tests {
         assert!(!freed_space_returns_at_stop("n72ap", "8C148"));
         assert!(!freed_space_returns_at_stop("n42ap", "14G61"));
         assert!(!freed_space_returns_at_stop("n88ap", "7E18"));
-        assert!(storage_note("n42ap", "14G61", "this computer").contains("not given back to this computer"));
+        assert!(storage_note("n42ap", "14G61", "this computer").contains("不会归还给这台电脑"));
     }
 
     #[test]

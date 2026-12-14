@@ -70,8 +70,7 @@ impl Ipsw {
     pub fn stream<T>(&self, member: &str, body: impl FnOnce(&mut dyn Read) -> Result<T>) -> Result<T> {
         let mut archive = self.archive()?;
         let name = self.file_name();
-        let mut entry =
-            archive.by_name(member).map_err(|_| crate::unsupported!("{name}: no member {member}"))?;
+        let mut entry = archive.by_name(member).map_err(|_| crate::unsupported!("{name}: no member {member}"))?;
         body(&mut entry).map_err(|e| {
             if e.code == crate::error::Code::Internal && e.message.contains("Invalid checksum") {
                 crate::unsupported!("{name}: could not read {member}: {}", e.message)
@@ -111,7 +110,9 @@ fn string(d: &Dictionary, key: &str) -> Option<String> {
 }
 
 fn integer(v: &Value) -> Option<i64> {
-    v.as_signed_integer().or_else(|| v.as_unsigned_integer().map(|u| u as i64)).or_else(|| v.as_real().map(|r| r as i64))
+    v.as_signed_integer()
+        .or_else(|| v.as_unsigned_integer().map(|u| u as i64))
+        .or_else(|| v.as_real().map(|r| r as i64))
 }
 
 impl RestoreInfo {
@@ -126,8 +127,13 @@ impl RestoreInfo {
         let product_type = string(p, "ProductType").ok_or_else(missing)?;
         let product_build_version = string(p, "ProductBuildVersion").ok_or_else(missing)?;
         let product_version = string(p, "ProductVersion").ok_or_else(missing)?;
-        let maps: Vec<&Dictionary> =
-            p.get("DeviceMap").and_then(Value::as_array).ok_or_else(missing)?.iter().filter_map(Value::as_dictionary).collect();
+        let maps: Vec<&Dictionary> = p
+            .get("DeviceMap")
+            .and_then(Value::as_array)
+            .ok_or_else(missing)?
+            .iter()
+            .filter_map(Value::as_dictionary)
+            .collect();
         // 1.x lists the platform's DFU-only "s5l8900xall" first; the device's own board follows
         let map = maps
             .iter()
@@ -213,7 +219,9 @@ pub fn build_components(ipsw: &Ipsw, board: &str) -> Result<BTreeMap<String, Str
     let mut missing: Vec<&String> = comp.values().filter(|p| !names.contains(*p)).collect();
     missing.sort();
     if !missing.is_empty() {
-        return Err(crate::unsupported!("no BuildManifest.plist, and Restore.plist-derived paths are missing: {missing:?}"));
+        return Err(crate::unsupported!(
+            "no BuildManifest.plist, and Restore.plist-derived paths are missing: {missing:?}"
+        ));
     }
     Ok(comp)
 }
@@ -239,9 +247,11 @@ pub fn components_from_build_manifest(data: &[u8], board: &str) -> Result<BTreeM
         .find(|bi| info(bi, "RestoreBehavior").as_deref() != Some("Update"))
         .or(ids.first())
         .ok_or_else(|| crate::unsupported!("BuildManifest.plist has no {board} identity"))?;
-    let manifest = dict(first, "Manifest").ok_or_else(|| crate::unsupported!("BuildManifest.plist has no {board} identity"))?;
+    let manifest =
+        dict(first, "Manifest").ok_or_else(|| crate::unsupported!("BuildManifest.plist has no {board} identity"))?;
     let path = |v: &Value| v.as_dictionary().and_then(|d| dict(d, "Info")).and_then(|i| string(i, "Path"));
-    let mut comp: BTreeMap<String, String> = manifest.iter().filter_map(|(k, v)| path(v).map(|p| (k.clone(), p))).collect();
+    let mut comp: BTreeMap<String, String> =
+        manifest.iter().filter_map(|(k, v)| path(v).map(|p| (k.clone(), p))).collect();
     for bi in ids.iter().filter(|bi| info(bi, "RestoreBehavior").as_deref() == Some("Update")) {
         if let Some(rd) = dict(bi, "Manifest").and_then(|m| m.get("RestoreRamDisk")).and_then(path) {
             comp.insert("UpdateRamDisk".into(), rd);

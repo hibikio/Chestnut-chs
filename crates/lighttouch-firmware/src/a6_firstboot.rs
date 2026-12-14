@@ -148,8 +148,9 @@ fn binary_plist(d: &plist::Dictionary) -> Result<Vec<u8>> {
 /// `A6FirstBoot.install`: patched migrators + the two SystemGroup metadata records, and the
 /// `first-boot-preparation.json` provenance object.
 pub fn install(system: &Path, data: &Path, activation_plan: &[u8], seed: Option<&str>) -> Result<Vec<u8>> {
-    let s_version = plistedit::read(&Editor::open_read_only(system)?, "System/Library/CoreServices/SystemVersion.plist")?
-        .and_then(|d| d.get("ProductBuildVersion").and_then(Value::as_string).map(str::to_string));
+    let s_version =
+        plistedit::read(&Editor::open_read_only(system)?, "System/Library/CoreServices/SystemVersion.plist")?
+            .and_then(|d| d.get("ProductBuildVersion").and_then(Value::as_string).map(str::to_string));
     let plan = plist::Value::from_reader(std::io::Cursor::new(activation_plan))
         .ok()
         .and_then(|v| v.into_dictionary())

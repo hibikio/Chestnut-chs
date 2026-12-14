@@ -12,7 +12,7 @@
 use crate::boot::{self, Board as Hardware};
 use crate::devicetree::{DeviceTree, Value};
 use crate::error::{Code, Error, Result};
-use crate::k48_recipe::{ramdisk_with_helper, KEYBAG_DONE};
+use crate::k48_recipe::{KEYBAG_DONE, ramdisk_with_helper};
 use crate::oneshot::{self, Helper};
 use std::collections::BTreeMap;
 use std::io::{Read, Write};
@@ -20,9 +20,9 @@ use std::io::{Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 #[cfg(unix)]
 use std::os::unix::net::UnixStream;
+use std::path::Path;
 #[cfg(unix)]
 use std::path::PathBuf;
-use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -278,7 +278,9 @@ impl Drop for Stub {
         {
             let Stub::Unix(p) = self;
             let _ = std::fs::remove_file(&*p);
-            if let Some(dir) = p.parent().filter(|d| d.file_name().is_some_and(|n| n.to_string_lossy().starts_with("lt-gdb-"))) {
+            if let Some(dir) =
+                p.parent().filter(|d| d.file_name().is_some_and(|n| n.to_string_lossy().starts_with("lt-gdb-")))
+            {
                 let _ = std::fs::remove_dir(dir);
             }
         }
@@ -364,7 +366,12 @@ impl GdbRemote {
         if g.len() < 128 {
             return Err(failed("short register reply"));
         }
-        Ok((0..16).map(|i| { let b = unhex(&g[i * 8..i * 8 + 8]); u32::from_le_bytes([b[0], b[1], b[2], b[3]]) }).collect())
+        Ok((0..16)
+            .map(|i| {
+                let b = unhex(&g[i * 8..i * 8 + 8]);
+                u32::from_le_bytes([b[0], b[1], b[2], b[3]])
+            })
+            .collect())
     }
 
     pub fn read(&mut self, address: u32, count: usize) -> Result<Vec<u8>> {
@@ -373,7 +380,10 @@ impl GdbRemote {
             let k = (count - out.len()).min(0x800);
             let r = self.command(&format!("m{:x},{k:x}", address + out.len() as u32))?.into_bytes();
             if r.len() != 2 * k {
-                return Err(failed(format!("gdb read at 0x{address:x}: {}", String::from_utf8_lossy(&r[..r.len().min(8)]))));
+                return Err(failed(format!(
+                    "gdb read at 0x{address:x}: {}",
+                    String::from_utf8_lossy(&r[..r.len().min(8)])
+                )));
             }
             out.extend(unhex(&r));
         }
@@ -401,7 +411,15 @@ impl GdbRemote {
 }
 
 fn unhex(s: &[u8]) -> Vec<u8> {
-    let v = |c: u8| if c >= b'a' { c - 87 } else if c >= b'A' { c - 55 } else { c - 48 };
+    let v = |c: u8| {
+        if c >= b'a' {
+            c - 87
+        } else if c >= b'A' {
+            c - 55
+        } else {
+            c - 48
+        }
+    };
     s.chunks_exact(2).map(|p| v(p[0]) << 4 | v(p[1])).collect()
 }
 

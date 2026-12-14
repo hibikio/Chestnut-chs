@@ -3,9 +3,9 @@
 //! file offsets (an unslid linkedit), so an image's symbols and sections read straight out of the cache file.
 //! Port of imgtools/appsync_cachepatch.py and ipad1_rootfs.cache_images/image_strings.
 use crate::error::Result;
+use crate::macho::{LC_SEGMENT, LC_SYMTAB, c_bytes, hex, hex_bytes, latin1, le16, le32, le64};
 use sha1::{Digest, Sha1};
 use sha2::Sha256;
-use crate::macho::{c_bytes, hex, hex_bytes, latin1, le16, le32, le64, LC_SEGMENT, LC_SYMTAB};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Mapping {
@@ -405,7 +405,6 @@ pub mod app_sync_cache_patch {
         }
         Ok((va, foff, cur))
     }
-
 }
 
 #[cfg(test)]

@@ -1,0 +1,17 @@
+{
+  "crates/lighttouch/src/ui/setup.rs": {
+    "Welcome to Chestnut": "欢迎使用 Chestnut",
+    "Classic iPod touch and iPhone software, running on your computer.": "经典的 iPod touch 与 iPhone 系统，在你的电脑上运行。",
+    "To start you need an iOS version for it to run. Chestnut downloads one from Apple's archive and prepares it for you, or uses an IPSW you already have.": "开始前需要一个可运行的系统。Chestnut 会从 Apple 的存档中下载并为你准备好，也可以直接使用你已有的 IPSW 文件。",
+    "Get started": "开始使用",
+    "Import a device from another computer or phone…": "从其他电脑或手机导入设备…",
+    "Your device": "你的设备",
+    "{name} is ready": "{name} 已就绪",
+    "The first start takes longer while iOS sets itself up.": "首次启动会稍慢，因为 iOS 需要先完成初始化。",
+    "Details": "详情",
+    "Saving logs…": "正在保存日志…",
+    "Save logs": "保存日志",
+    "Start it now": "立即启动",
+    "Not now": "以后再说"
+  }
+}

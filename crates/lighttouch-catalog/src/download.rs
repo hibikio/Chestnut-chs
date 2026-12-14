@@ -94,8 +94,7 @@ fn ipsw_me_url(firmware: &Firmware) -> Option<String> {
 
 /// Download `firmware`'s IPSW into `dir` (or reuse a matching copy there). Returns the file's path.
 pub fn download_ipsw(firmware: &Firmware, dir: &Path, progress: &mut Progress<'_>) -> Result<PathBuf, DownloadError> {
-    let source =
-        firmware.source.as_ref().ok_or_else(|| DownloadError::Failed("no download for this version".into()))?;
+    let source = firmware.source.as_ref().ok_or_else(|| DownloadError::Failed("此版本没有可用的下载".into()))?;
     fs::create_dir_all(dir).map_err(|e| DownloadError::Failed(format!("{}: {e}", dir.display())))?;
     let target = dir.join(firmware.file_name());
     if target.metadata().is_ok_and(|m| m.len() == source.bytes) {
@@ -105,7 +104,7 @@ pub fn download_ipsw(firmware: &Firmware, dir: &Path, progress: &mut Progress<'_
         let _ = fs::remove_file(&target);
     }
     let partial = dir.join(format!("{}.partial", firmware.file_name()));
-    let mut failure = String::from("no download link worked");
+    let mut failure = String::from("所有下载链接都失败了");
     for url in ipsw_candidates(firmware) {
         // Which server, as Android shows it: "Downloading from updates.cdn-apple.com".
         let from = host(&url).to_string();
@@ -126,10 +125,10 @@ pub fn download_ipsw(firmware: &Firmware, dir: &Path, progress: &mut Progress<'_
         }
         if sha1_file(&partial, progress)? != source.sha1.to_lowercase() {
             let _ = fs::remove_file(&partial);
-            failure = format!("{}: the download didn't match the expected file", host(&url));
+            failure = format!("{}：下载的文件与预期文件不符", host(&url));
             continue;
         }
-        fs::rename(&partial, &target).map_err(|e| DownloadError::Failed(format!("save the IPSW: {e}")))?;
+        fs::rename(&partial, &target).map_err(|e| DownloadError::Failed(format!("保存 IPSW 失败：{e}")))?;
         return Ok(target);
     }
     Err(DownloadError::Failed(failure))
@@ -176,12 +175,12 @@ fn fetch_resumable(url: &str, partial: &Path, expected: u64, progress: &mut Prog
             Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
             Err(e) => return Err(DownloadError::Failed(e.to_string())),
         };
-        file.write_all(&buffer[..n]).map_err(|e| DownloadError::Failed(format!("write the download: {e}")))?;
+        file.write_all(&buffer[..n]).map_err(|e| DownloadError::Failed(format!("写入下载内容失败：{e}")))?;
         have += n as u64;
         if have > expected {
             drop(file);
             let _ = fs::remove_file(partial);
-            return Err(DownloadError::Failed("the download is larger than expected".into()));
+            return Err(DownloadError::Failed("下载内容比预期更大".into()));
         }
         if have - last >= (1 << 20) || have == expected {
             last = have;
@@ -192,7 +191,7 @@ fn fetch_resumable(url: &str, partial: &Path, expected: u64, progress: &mut Prog
     }
     file.sync_all().map_err(|e| DownloadError::Failed(e.to_string()))?;
     if have != expected {
-        return Err(DownloadError::Failed(format!("the download stopped at {have} of {expected} bytes")));
+        return Err(DownloadError::Failed(format!("下载在 {have}/{expected} 字节处中断")));
     }
     Ok(())
 }
@@ -219,17 +218,17 @@ pub fn sha1_file(path: &Path, progress: &mut Progress<'_>) -> Result<String, Dow
 
 /// Check that a user-chosen IPSW is `firmware`'s exact file. On the desktop it is used where it is, not copied.
 pub fn verify_ipsw(firmware: &Firmware, path: &Path, progress: &mut Progress<'_>) -> Result<(), DownloadError> {
-    let expected = firmware.source.as_ref().ok_or_else(|| DownloadError::Failed("unknown firmware file".into()))?;
+    let expected = firmware.source.as_ref().ok_or_else(|| DownloadError::Failed("未知的固件文件".into()))?;
     let size = path.metadata().map_err(|e| DownloadError::Failed(e.to_string()))?.len();
     if size != expected.bytes {
         return Err(DownloadError::Failed(format!(
-            "That isn't the {} IPSW for iOS {}.",
+            "这不是 {} 的 IPSW（iOS {}）。",
             firmware.device_name(),
             firmware.label()
         )));
     }
     if sha1_file(path, progress)? != expected.sha1.to_lowercase() {
-        return Err(DownloadError::Failed("That file doesn't match the expected IPSW.".into()));
+        return Err(DownloadError::Failed("该文件与预期的 IPSW 不符。".into()));
     }
     Ok(())
 }
@@ -310,7 +309,7 @@ impl Bootrom {
                 let bytes =
                     response.body_mut().with_config().limit(1 << 20).read_to_vec().map_err(|e| e.to_string())?;
                 if !self.matches(&bytes) {
-                    return Err("the file did not match".into());
+                    return Err("文件不匹配".into());
                 }
                 Ok(bytes)
             })();

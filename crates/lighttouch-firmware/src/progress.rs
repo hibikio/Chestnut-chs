@@ -20,12 +20,27 @@ use std::time::{Duration, Instant};
 #[derive(Debug, Clone, PartialEq)]
 pub enum Event {
     /// `seconds`: each step's expected duration, for weighting the overall bar (omitted when empty).
-    Begin { steps: usize, seconds: Vec<f64> },
-    Step { index: usize, name: String },
-    Progress { fraction: f64, detail: Option<String> },
+    Begin {
+        steps: usize,
+        seconds: Vec<f64>,
+    },
+    Step {
+        index: usize,
+        name: String,
+    },
+    Progress {
+        fraction: f64,
+        detail: Option<String>,
+    },
     Warning(String),
-    Done { lock: String },
-    Error { code: String, message: String, piece: Option<String> },
+    Done {
+        lock: String,
+    },
+    Error {
+        code: String,
+        message: String,
+        piece: Option<String>,
+    },
 }
 
 /// A number as Foundation's JSONSerialization writes it: whole values without a fraction.
@@ -50,7 +65,9 @@ impl Event {
                 f.push(("steps", steps.to_string()));
                 f
             }
-            Event::Step { index, name } => vec![("event", string("step")), ("index", index.to_string()), ("name", string(name))],
+            Event::Step { index, name } => {
+                vec![("event", string("step")), ("index", index.to_string()), ("name", string(name))]
+            }
             Event::Progress { fraction, detail } => {
                 let mut f = Vec::new();
                 if let Some(d) = detail {
@@ -121,59 +138,93 @@ impl StepPlan {
             // The iPhone 5's 10.x first start (N42), which prints none of the 7.x lines: most of it is iOS setting
             // itself up with little on the console. 14G61 on a Ryzen 7 3700X, 2026-11-22 (GL dirty checks batched):
             // backboardd 20 s, the cameras 240 s, USB 273 s, SpringBoard 500 s, the agent's shutdown 532 s, done 552 s.
-            (SEAL_STEP, 10..) => StepPlan::new(552.0, "First start: loading iOS", vec![
-                m(seal, "FTL_Open", 3.0, "First start: opening the flash"),
-                m(seal, "Process backboardd (", 20.0, "First start: setting up iOS"),
-                m(seal, "ISP_LoadFirmware", 240.0, "First start: setting up iOS"),
-                m(seal, "AppleSynopsysOTGDevice - Configuration", 273.0, "First start: setting up iOS"),
-                m(seal, "Process SpringBoard (", 500.0, "First start: starting the Home screen"),
-                m(seal, "System shutdown initiated", 532.0, "First start: shutting down"),
-            ]),
-            (SEAL_STEP, 7..) => StepPlan::new(331.0, "First start: loading iOS", vec![
-                m(seal, "FTL_Open", 4.0, "First start: opening the flash"),
-                m(seal, "launchd[1] has started", 8.0, "First start: starting iOS"),
-                m(seal, "AirPort: Link Up", 60.0, "First start: starting iOS"),
-                m(seal, "SpringBoard[", 204.0, "First start: starting the Home screen"),
-                m(seal, "lockdown says", 239.0, "First start: starting the Home screen"),
-                m(seal, "it_seal:", 328.0, "First start: shutting down"),
-            ]),
-            (SEAL_STEP, 6) => StepPlan::new(128.0, "First start: loading iOS", vec![
-                m(seal, "FTL_Open", 4.0, "First start: opening the flash"),
-                m(seal, "launchd[1] has started", 9.0, "First start: starting iOS"),
-                m(seal, "AirPort: Link Up", 42.0, "First start: starting iOS"),
-                m(seal, "it_prefs:", 68.0, "First start: setting up iOS"),
-                m(seal, "it_seal:", 125.0, "First start: shutting down"),
-            ]),
-            (SEAL_STEP, 5) => StepPlan::new(95.0, "First start: loading iOS", vec![
-                m(seal, "FTL_Open", 1.0, "First start: opening the flash"),
-                m(seal, "launchd[1] has started", 2.0, "First start: starting iOS"),
-                m(seal, "it_prefs:", 21.0, "First start: setting up iOS"),
-                m(seal, "it_seal:", 87.0, "First start: shutting down"),
-            ]),
-            (SEAL_STEP, _) => StepPlan::new(68.0, "First start: loading iOS", vec![
-                m(seal, "CXT is not valid", 1.0, "First start: indexing the flash"),
-                m(seal, "FTL_Open", 6.0, "First start: opening the flash"),
-                m(seal, "launchd[1] has started", 19.0, "First start: starting iOS"),
-                m(seal, "SpringBoard[", 30.0, "First start: starting the Home screen"),
-                m(seal, "it_prefs:", 41.0, "First start: starting the Home screen"),
-                m(seal, "it_seal:", 65.0, "First start: shutting down"),
-            ]),
-            ("Creating the data-protection keybag", 6) => StepPlan::new(49.0, "Encryption setup: starting", vec![
-                m("keybag-", "FTL_Open", 6.0, "Encryption setup: opening the flash"),
-                m("keybag-", "it_keybag:", 23.0, "Encryption setup: creating the keybag"),
-            ]),
-            ("Creating the data-protection keybag", _) => StepPlan::new(6.0, "Encryption setup: starting", vec![
-                m("keybag-", "FTL_Open", 2.0, "Encryption setup: opening the flash"),
-                m("keybag-", "it_keybag:", 4.0, "Encryption setup: creating the keybag"),
-            ]),
-            ("Booting the restore ramdisk", _) => StepPlan::new(40.0, "Encryption setup: starting", vec![
-                m("keybag.log", "FTL_Open", 10.0, "Encryption setup: opening the flash"),
-                m("keybag.log", "it_keybag:", 30.0, "Encryption setup: creating the keybag"),
-            ]),
+            (SEAL_STEP, 10..) => StepPlan::new(
+                552.0,
+                "First start: loading iOS",
+                vec![
+                    m(seal, "FTL_Open", 3.0, "First start: opening the flash"),
+                    m(seal, "Process backboardd (", 20.0, "First start: setting up iOS"),
+                    m(seal, "ISP_LoadFirmware", 240.0, "First start: setting up iOS"),
+                    m(seal, "AppleSynopsysOTGDevice - Configuration", 273.0, "First start: setting up iOS"),
+                    m(seal, "Process SpringBoard (", 500.0, "First start: starting the Home screen"),
+                    m(seal, "System shutdown initiated", 532.0, "First start: shutting down"),
+                ],
+            ),
+            (SEAL_STEP, 7..) => StepPlan::new(
+                331.0,
+                "First start: loading iOS",
+                vec![
+                    m(seal, "FTL_Open", 4.0, "First start: opening the flash"),
+                    m(seal, "launchd[1] has started", 8.0, "First start: starting iOS"),
+                    m(seal, "AirPort: Link Up", 60.0, "First start: starting iOS"),
+                    m(seal, "SpringBoard[", 204.0, "First start: starting the Home screen"),
+                    m(seal, "lockdown says", 239.0, "First start: starting the Home screen"),
+                    m(seal, "it_seal:", 328.0, "First start: shutting down"),
+                ],
+            ),
+            (SEAL_STEP, 6) => StepPlan::new(
+                128.0,
+                "First start: loading iOS",
+                vec![
+                    m(seal, "FTL_Open", 4.0, "First start: opening the flash"),
+                    m(seal, "launchd[1] has started", 9.0, "First start: starting iOS"),
+                    m(seal, "AirPort: Link Up", 42.0, "First start: starting iOS"),
+                    m(seal, "it_prefs:", 68.0, "First start: setting up iOS"),
+                    m(seal, "it_seal:", 125.0, "First start: shutting down"),
+                ],
+            ),
+            (SEAL_STEP, 5) => StepPlan::new(
+                95.0,
+                "First start: loading iOS",
+                vec![
+                    m(seal, "FTL_Open", 1.0, "First start: opening the flash"),
+                    m(seal, "launchd[1] has started", 2.0, "First start: starting iOS"),
+                    m(seal, "it_prefs:", 21.0, "First start: setting up iOS"),
+                    m(seal, "it_seal:", 87.0, "First start: shutting down"),
+                ],
+            ),
+            (SEAL_STEP, _) => StepPlan::new(
+                68.0,
+                "First start: loading iOS",
+                vec![
+                    m(seal, "CXT is not valid", 1.0, "First start: indexing the flash"),
+                    m(seal, "FTL_Open", 6.0, "First start: opening the flash"),
+                    m(seal, "launchd[1] has started", 19.0, "First start: starting iOS"),
+                    m(seal, "SpringBoard[", 30.0, "First start: starting the Home screen"),
+                    m(seal, "it_prefs:", 41.0, "First start: starting the Home screen"),
+                    m(seal, "it_seal:", 65.0, "First start: shutting down"),
+                ],
+            ),
+            ("Creating the data-protection keybag", 6) => StepPlan::new(
+                49.0,
+                "Encryption setup: starting",
+                vec![
+                    m("keybag-", "FTL_Open", 6.0, "Encryption setup: opening the flash"),
+                    m("keybag-", "it_keybag:", 23.0, "Encryption setup: creating the keybag"),
+                ],
+            ),
+            ("Creating the data-protection keybag", _) => StepPlan::new(
+                6.0,
+                "Encryption setup: starting",
+                vec![
+                    m("keybag-", "FTL_Open", 2.0, "Encryption setup: opening the flash"),
+                    m("keybag-", "it_keybag:", 4.0, "Encryption setup: creating the keybag"),
+                ],
+            ),
+            ("Booting the restore ramdisk", _) => StepPlan::new(
+                40.0,
+                "Encryption setup: starting",
+                vec![
+                    m("keybag.log", "FTL_Open", 10.0, "Encryption setup: opening the flash"),
+                    m("keybag.log", "it_keybag:", 30.0, "Encryption setup: creating the keybag"),
+                ],
+            ),
             ("Verifying the IPSW", _) => StepPlan::new(2.0, "Checking the IPSW’s checksum", vec![]),
             ("Decrypting the firmware", _) => StepPlan::new(5.0, "Decrypting the firmware", vec![]),
             ("Writing the identity and boot image", _) => StepPlan::new(1.0, "Writing the boot image", vec![]),
-            ("Building the system and data volumes", _) => StepPlan::new(12.0, "Building the system and data volumes", vec![]),
+            ("Building the system and data volumes", _) => {
+                StepPlan::new(12.0, "Building the system and data volumes", vec![])
+            }
             ("Writing the NAND", _) => StepPlan::new(8.0, "Writing the flash image", vec![]),
             // The iPhone 5's restore boot (N42): 14G61 on a Ryzen 7 3700X, 2026-11-22: the stream's writes start when the
             // restore job's 120 s delay ends (144 s into the step), the keybag at 212 s, done 221 s.
@@ -186,7 +237,9 @@ impl StepPlan {
                 ],
             ),
             ("Writing the lock", _) => StepPlan::new(4.0, "Packing the prepared flash", vec![]),
-            ("Writing the identity, NOR and boot files", _) => StepPlan::new(2.0, "Writing the NOR and boot files", vec![]),
+            ("Writing the identity, NOR and boot files", _) => {
+                StepPlan::new(2.0, "Writing the NOR and boot files", vec![])
+            }
             ("Building the system volume", _) => StepPlan::new(20.0, "Building the system volume", vec![]),
             _ => StepPlan::new(10.0, name, vec![]),
         }
@@ -209,7 +262,8 @@ impl StepPlan {
         let x = (elapsed - since).max(0.0);
         let gap = (to - from).max(0.0);
         let (knee, tail) = (0.8 * gap, 0.19 * gap);
-        let t = from + if x <= knee || tail <= 0.0 { x.min(knee) } else { knee + tail * (1.0 - (-(x - knee) / tail).exp()) };
+        let t = from
+            + if x <= knee || tail <= 0.0 { x.min(knee) } else { knee + tail * (1.0 - (-(x - knee) / tail).exp()) };
         (t / self.seconds).min(0.99)
     }
 }
@@ -329,7 +383,10 @@ impl StepProgress {
         };
         let f = s.last.max(estimate.min(0.99));
         s.last = f;
-        (self.emit)(Event::Progress { fraction: (f * 1000.0).round() / 1000.0, detail: Some(Self::detail(&s.text, s.started)) });
+        (self.emit)(Event::Progress {
+            fraction: (f * 1000.0).round() / 1000.0,
+            detail: Some(Self::detail(&s.text, s.started)),
+        });
     }
 }
 
@@ -399,7 +456,10 @@ mod tests {
             Event::Progress { fraction: 0.664, detail: Some("First start: setting up iOS — 61 s".into()) }.json(),
             r#"{"detail":"First start: setting up iOS — 61 s","event":"progress","fraction":0.664}"#
         );
-        assert_eq!(Event::Done { lock: "device.lock.json".into() }.json(), r#"{"event":"done","lock":"device.lock.json"}"#);
+        assert_eq!(
+            Event::Done { lock: "device.lock.json".into() }.json(),
+            r#"{"event":"done","lock":"device.lock.json"}"#
+        );
         assert_eq!(
             Event::Error { code: "internal".into(), message: "a/b".into(), piece: None }.json(),
             r#"{"code":"internal","event":"error","message":"a/b"}"#

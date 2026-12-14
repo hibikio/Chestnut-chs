@@ -123,26 +123,104 @@ pub fn icu_identifier(tag: &str) -> String {
 /// keyboard choice for a firmware without its own defaults (before 5.x) uses this, and both sides of that comparison
 /// go through it, so a missing entry still groups a language's keyboards together.
 const LIKELY: &[(&str, &str, &str)] = &[
-    ("af", "Latn", "ZA"), ("am", "Ethi", "ET"), ("ar", "Arab", "EG"), ("as", "Beng", "IN"), ("az", "Latn", "AZ"),
-    ("be", "Cyrl", "BY"), ("bg", "Cyrl", "BG"), ("bn", "Beng", "BD"), ("bo", "Tibt", "CN"), ("br", "Latn", "FR"),
-    ("bs", "Latn", "BA"), ("ca", "Latn", "ES"), ("chr", "Cher", "US"), ("cs", "Latn", "CZ"), ("cy", "Latn", "GB"),
-    ("da", "Latn", "DK"), ("de", "Latn", "DE"), ("dz", "Tibt", "BT"), ("el", "Grek", "GR"), ("en", "Latn", "US"),
-    ("eo", "Latn", "001"), ("es", "Latn", "ES"), ("et", "Latn", "EE"), ("eu", "Latn", "ES"), ("fa", "Arab", "IR"),
-    ("fi", "Latn", "FI"), ("fil", "Latn", "PH"), ("fo", "Latn", "FO"), ("fr", "Latn", "FR"), ("ga", "Latn", "IE"),
-    ("gd", "Latn", "GB"), ("gl", "Latn", "ES"), ("gu", "Gujr", "IN"), ("haw", "Latn", "US"), ("he", "Hebr", "IL"),
-    ("hi", "Deva", "IN"), ("hr", "Latn", "HR"), ("hu", "Latn", "HU"), ("hy", "Armn", "AM"), ("id", "Latn", "ID"),
-    ("is", "Latn", "IS"), ("it", "Latn", "IT"), ("iu", "Cans", "CA"), ("ja", "Jpan", "JP"), ("ka", "Geor", "GE"),
-    ("kk", "Cyrl", "KZ"), ("km", "Khmr", "KH"), ("kn", "Knda", "IN"), ("ko", "Kore", "KR"), ("ku", "Latn", "TR"),
-    ("ky", "Cyrl", "KG"), ("lb", "Latn", "LU"), ("lo", "Laoo", "LA"), ("lt", "Latn", "LT"), ("lv", "Latn", "LV"),
-    ("mi", "Latn", "NZ"), ("mk", "Cyrl", "MK"), ("ml", "Mlym", "IN"), ("mn", "Cyrl", "MN"), ("mr", "Deva", "IN"),
-    ("ms", "Latn", "MY"), ("mt", "Latn", "MT"), ("my", "Mymr", "MM"), ("nb", "Latn", "NO"), ("ne", "Deva", "NP"),
-    ("nl", "Latn", "NL"), ("nn", "Latn", "NO"), ("no", "Latn", "NO"), ("or", "Orya", "IN"), ("pa", "Guru", "IN"),
-    ("pl", "Latn", "PL"), ("ps", "Arab", "AF"), ("pt", "Latn", "BR"), ("ro", "Latn", "RO"), ("ru", "Cyrl", "RU"),
-    ("sa", "Deva", "IN"), ("si", "Sinh", "LK"), ("sk", "Latn", "SK"), ("sl", "Latn", "SI"), ("sq", "Latn", "AL"),
-    ("sr", "Cyrl", "RS"), ("sv", "Latn", "SE"), ("sw", "Latn", "TZ"), ("ta", "Taml", "IN"), ("te", "Telu", "IN"),
-    ("tg", "Cyrl", "TJ"), ("th", "Thai", "TH"), ("tk", "Latn", "TM"), ("to", "Latn", "TO"), ("tr", "Latn", "TR"),
-    ("ug", "Arab", "CN"), ("uk", "Cyrl", "UA"), ("ur", "Arab", "PK"), ("uz", "Latn", "UZ"), ("vi", "Latn", "VN"),
-    ("yue", "Hant", "HK"), ("zh", "Hans", "CN"), ("zu", "Latn", "ZA"),
+    ("af", "Latn", "ZA"),
+    ("am", "Ethi", "ET"),
+    ("ar", "Arab", "EG"),
+    ("as", "Beng", "IN"),
+    ("az", "Latn", "AZ"),
+    ("be", "Cyrl", "BY"),
+    ("bg", "Cyrl", "BG"),
+    ("bn", "Beng", "BD"),
+    ("bo", "Tibt", "CN"),
+    ("br", "Latn", "FR"),
+    ("bs", "Latn", "BA"),
+    ("ca", "Latn", "ES"),
+    ("chr", "Cher", "US"),
+    ("cs", "Latn", "CZ"),
+    ("cy", "Latn", "GB"),
+    ("da", "Latn", "DK"),
+    ("de", "Latn", "DE"),
+    ("dz", "Tibt", "BT"),
+    ("el", "Grek", "GR"),
+    ("en", "Latn", "US"),
+    ("eo", "Latn", "001"),
+    ("es", "Latn", "ES"),
+    ("et", "Latn", "EE"),
+    ("eu", "Latn", "ES"),
+    ("fa", "Arab", "IR"),
+    ("fi", "Latn", "FI"),
+    ("fil", "Latn", "PH"),
+    ("fo", "Latn", "FO"),
+    ("fr", "Latn", "FR"),
+    ("ga", "Latn", "IE"),
+    ("gd", "Latn", "GB"),
+    ("gl", "Latn", "ES"),
+    ("gu", "Gujr", "IN"),
+    ("haw", "Latn", "US"),
+    ("he", "Hebr", "IL"),
+    ("hi", "Deva", "IN"),
+    ("hr", "Latn", "HR"),
+    ("hu", "Latn", "HU"),
+    ("hy", "Armn", "AM"),
+    ("id", "Latn", "ID"),
+    ("is", "Latn", "IS"),
+    ("it", "Latn", "IT"),
+    ("iu", "Cans", "CA"),
+    ("ja", "Jpan", "JP"),
+    ("ka", "Geor", "GE"),
+    ("kk", "Cyrl", "KZ"),
+    ("km", "Khmr", "KH"),
+    ("kn", "Knda", "IN"),
+    ("ko", "Kore", "KR"),
+    ("ku", "Latn", "TR"),
+    ("ky", "Cyrl", "KG"),
+    ("lb", "Latn", "LU"),
+    ("lo", "Laoo", "LA"),
+    ("lt", "Latn", "LT"),
+    ("lv", "Latn", "LV"),
+    ("mi", "Latn", "NZ"),
+    ("mk", "Cyrl", "MK"),
+    ("ml", "Mlym", "IN"),
+    ("mn", "Cyrl", "MN"),
+    ("mr", "Deva", "IN"),
+    ("ms", "Latn", "MY"),
+    ("mt", "Latn", "MT"),
+    ("my", "Mymr", "MM"),
+    ("nb", "Latn", "NO"),
+    ("ne", "Deva", "NP"),
+    ("nl", "Latn", "NL"),
+    ("nn", "Latn", "NO"),
+    ("no", "Latn", "NO"),
+    ("or", "Orya", "IN"),
+    ("pa", "Guru", "IN"),
+    ("pl", "Latn", "PL"),
+    ("ps", "Arab", "AF"),
+    ("pt", "Latn", "BR"),
+    ("ro", "Latn", "RO"),
+    ("ru", "Cyrl", "RU"),
+    ("sa", "Deva", "IN"),
+    ("si", "Sinh", "LK"),
+    ("sk", "Latn", "SK"),
+    ("sl", "Latn", "SI"),
+    ("sq", "Latn", "AL"),
+    ("sr", "Cyrl", "RS"),
+    ("sv", "Latn", "SE"),
+    ("sw", "Latn", "TZ"),
+    ("ta", "Taml", "IN"),
+    ("te", "Telu", "IN"),
+    ("tg", "Cyrl", "TJ"),
+    ("th", "Thai", "TH"),
+    ("tk", "Latn", "TM"),
+    ("to", "Latn", "TO"),
+    ("tr", "Latn", "TR"),
+    ("ug", "Arab", "CN"),
+    ("uk", "Cyrl", "UA"),
+    ("ur", "Arab", "PK"),
+    ("uz", "Latn", "UZ"),
+    ("vi", "Latn", "VN"),
+    ("yue", "Hant", "HK"),
+    ("zh", "Hans", "CN"),
+    ("zu", "Latn", "ZA"),
 ];
 
 /// The language with its script and region filled in as ICU's maximalIdentifier fills them ("en" to en-Latn-US,
@@ -433,7 +511,10 @@ pub fn finished_setup_for(
                 }
             }
             buddy_local = plistedit::dictionary([("LocationServicesPresented", t())]);
-            off = plistedit::dictionary([("LocationServicesEnabled", (if location_services_enabled { 1 } else { 0 }).into())]);
+            off = plistedit::dictionary([(
+                "LocationServicesEnabled",
+                (if location_services_enabled { 1 } else { 0 }).into(),
+            )]);
             ark = plistedit::dictionary([
                 ("com.apple.purplebuddy-SetupState", "SetupUsingAssistant".into()),
                 ("com.apple.mobile.user_preferences-UserSetLanguage", t()),
@@ -502,11 +583,7 @@ pub fn finished_setup_for(
             }
             buddy_local = local;
             off = plistedit::dictionary([(
-                if (8..=10).contains(&major) {
-                    "LocationServicesEnabledIn8.0"
-                } else {
-                    "LocationServicesEnabledIn7.0"
-                },
+                if (8..=10).contains(&major) { "LocationServicesEnabledIn8.0" } else { "LocationServicesEnabledIn7.0" },
                 (if location_services_enabled { 1 } else { 0 }).into(),
             )]);
             ark = plistedit::dictionary([
@@ -554,7 +631,14 @@ pub fn finished_setup(major: u32, language: &str, locale: &str, now: i64) -> Vec
 
 /// Setup Assistant's finished state for iOS `major` (5, 6, 7) in `language`/`locale`, dated `now` (Unix seconds):
 /// `finished_setup` merged into the plists already there (new ones XML), as Setup's walk leaves it.
-pub fn seed_finished_setup(data: &mut Editor, var_root: &str, major: u32, language: &str, locale: &str, now: i64) -> Result<()> {
+pub fn seed_finished_setup(
+    data: &mut Editor,
+    var_root: &str,
+    major: u32,
+    language: &str,
+    locale: &str,
+    now: i64,
+) -> Result<()> {
     for (rel, keys) in finished_setup(major, language, locale, now) {
         plistedit::seed(data, &join(var_root, &rel), |d| {
             for (k, v) in keys {
@@ -657,8 +741,8 @@ pub(crate) mod tests {
     #[test]
     fn device_language_is_the_first_preferred_one_the_firmware_has() {
         let v114 = v(&[
-            "en", "fr", "de", "ja", "nl", "it", "es", "pt-PT", "da", "fi", "nb", "sv", "ko", "zh-Hans", "zh-Hant", "ru",
-            "pl",
+            "en", "fr", "de", "ja", "nl", "it", "es", "pt-PT", "da", "fi", "nb", "sv", "ko", "zh-Hans", "zh-Hant",
+            "ru", "pl",
         ]);
         let mut v313: Vec<String> = v114.iter().filter(|l| *l != "pt-PT").cloned().collect();
         v313.extend(v(&["pt", "pt-PT", "tr", "uk", "ar", "hr", "cs", "el", "he", "ro", "sk", "th", "id", "ms"]));
@@ -736,8 +820,14 @@ pub(crate) mod tests {
         ed.write(
             "usr/share/icu/icudt42l.dat",
             icu_data(&[
-                "icudt42l/res_index.res", "icudt42l/en.res", "icudt42l/en_US.res", "icudt42l/uk.res",
-                "icudt42l/uk_UA.res", "icudt42l/sr_Latn_RS.res", "icudt42l/coll/hi_IN.res", "icudt42l/cnvalias.icu",
+                "icudt42l/res_index.res",
+                "icudt42l/en.res",
+                "icudt42l/en_US.res",
+                "icudt42l/uk.res",
+                "icudt42l/uk_UA.res",
+                "icudt42l/sr_Latn_RS.res",
+                "icudt42l/coll/hi_IN.res",
+                "icudt42l/cnvalias.icu",
             ]),
             None,
         )
@@ -806,22 +896,45 @@ pub(crate) mod tests {
                 continue;
             }
             let mut buddy = set(&[
-                "SetupDone", "SetupFinishedAllSteps", "RestoreChoice", "PBTCPresented", "PBDiagnosticsPresented",
-                "WiFiPresented", "Language", "Locale",
+                "SetupDone",
+                "SetupFinishedAllSteps",
+                "RestoreChoice",
+                "PBTCPresented",
+                "PBDiagnosticsPresented",
+                "WiFiPresented",
+                "Language",
+                "Locale",
             ]);
             buddy.extend(match major {
                 5 => set(&["AppleIDPresented"]),
                 6 => set(&["AppleIDPB3Presented", "SetupVersion"]),
-                _ => set(&["AppleIDPB5Presented", "PasscodePresented", "SetupVersion", "SetupState", "AppleIDForceUpgrade"]),
+                _ => set(&[
+                    "AppleIDPB5Presented",
+                    "PasscodePresented",
+                    "SetupVersion",
+                    "SetupState",
+                    "AppleIDForceUpgrade",
+                ]),
             });
             assert_eq!(keys(PURPLE_BUDDY), buddy, "{major}");
             let b = get_plist(&ed, PURPLE_BUDDY);
             let version = b.get("SetupVersion").and_then(Value::as_signed_integer);
-            assert_eq!(version, match major { 6 => Some(3), 7 => Some(5), _ => None });
+            assert_eq!(
+                version,
+                match major {
+                    6 => Some(3),
+                    7 => Some(5),
+                    _ => None,
+                }
+            );
             assert_eq!(b.get("Locale").and_then(Value::as_string), Some("fr_CA"));
             assert_eq!(
                 keys(PURPLE_BUDDY_LOCAL),
-                if major == 7 { set(&["LocationServices2Presented", "CloudConfigPresented"]) } else { set(&["LocationServicesPresented"]) }
+                if major == 7 {
+                    set(&["LocationServices2Presented", "CloudConfigPresented"])
+                } else {
+                    set(&["LocationServicesPresented"])
+                }
             );
             let off = if major == 7 { "LocationServicesEnabledIn7.0" } else { "LocationServicesEnabled" };
             for name in ["com.apple.locationd.plist", "com.apple.locationd.notbackedup.plist"] {
@@ -829,7 +942,10 @@ pub(crate) mod tests {
                 assert_eq!(p.get(off).and_then(Value::as_signed_integer), Some(0), "{name}: Location Services off");
             }
             let cloud = get_plist(&ed, "mobile/Library/ConfigurationProfiles/CloudConfigurationDetails.plist");
-            assert_eq!(cloud.get("CloudConfigurationUIComplete").and_then(Value::as_boolean), if major == 7 { Some(true) } else { None });
+            assert_eq!(
+                cloud.get("CloudConfigurationUIComplete").and_then(Value::as_boolean),
+                if major == 7 { Some(true) } else { None }
+            );
             assert_eq!(
                 keys(&format!("{mobile}com.apple.mobile.user_preferences.plist")),
                 if major == 7 { set(&["UserSetLanguage", "UserSetLocale"]) } else { set(&[]) }
@@ -840,7 +956,11 @@ pub(crate) mod tests {
             assert_eq!(
                 keys(DATA_ARK),
                 if major == 7 {
-                    set(&["-ActivationStateAcknowledged", "com.apple.mobile.chaperone-NotSoFresh", "-FirstPurpleBuddyCompletion"])
+                    set(&[
+                        "-ActivationStateAcknowledged",
+                        "com.apple.mobile.chaperone-NotSoFresh",
+                        "-FirstPurpleBuddyCompletion",
+                    ])
                 } else {
                     set(&[
                         "com.apple.purplebuddy-SetupState",
@@ -851,7 +971,10 @@ pub(crate) mod tests {
             );
             if major == 7 {
                 let ark = get_plist(&ed, DATA_ARK);
-                assert_eq!(ark.get("-FirstPurpleBuddyCompletion").and_then(Value::as_signed_integer), Some(1_700_000_000));
+                assert_eq!(
+                    ark.get("-FirstPurpleBuddyCompletion").and_then(Value::as_signed_integer),
+                    Some(1_700_000_000)
+                );
             }
         }
     }

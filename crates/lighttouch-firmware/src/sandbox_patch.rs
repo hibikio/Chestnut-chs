@@ -87,7 +87,8 @@ pub fn locate(kernel: &[u8]) -> std::result::Result<Found, PatchError> {
     let img = Image::new(kernel)?;
     let klo = img.sandbox_kext_load_addr().ok_or(PatchError::NoSandboxKext)?;
     let (taddr, tsize) = img.kext_text(klo).ok_or(PatchError::NoKextText)?;
-    let saddr = crate::kboot::find(kernel, b"bad opcode\0").and_then(|so| img.off_to_addr(so)).ok_or(PatchError::NoString)?;
+    let saddr =
+        crate::kboot::find(kernel, b"bad opcode\0").and_then(|so| img.off_to_addr(so)).ok_or(PatchError::NoString)?;
     let switch_addr = crate::kboot::find(kernel, SWITCH_MESSAGE).and_then(|so| img.off_to_addr(so));
     let toff = img.addr_to_off(taddr).ok_or(PatchError::NoKextText)?;
     let tsize = tsize as usize;
@@ -163,7 +164,11 @@ pub fn locate(kernel: &[u8]) -> std::result::Result<Found, PatchError> {
     // The hook's flag test sits just before the message's literal load (4.x/5.x: `tst.w; it eq; ldreq`) or just after
     // its `add rD, pc` (6.x/7.x); every reference must agree on one bit.
     let mut bits = switch_refs.iter().filter_map(|&r| {
-        flag_tests.iter().filter(|&&(a, _)| a + 12 >= r && a <= r + 8).min_by_key(|&&(a, _)| a.abs_diff(r)).map(|&(_, b)| b)
+        flag_tests
+            .iter()
+            .filter(|&&(a, _)| a + 12 >= r && a <= r + 8)
+            .min_by_key(|&&(a, _)| a.abs_diff(r))
+            .map(|&(_, b)| b)
     });
     let switch_bit = bits.next().ok_or(PatchError::NoSwitchCheck)?;
     if bits.any(|b| b != switch_bit) {
@@ -183,7 +188,15 @@ fn literal(img: &Image, la: u32, target: Option<u32>, at: u32, refs: &mut Vec<u3
     }
 }
 
-fn reference(img: &Image, la: u32, saddr: u32, rt: i32, at: u32, reg_word: &mut HashMap<i32, u32>, refs: &mut Vec<u32>) {
+fn reference(
+    img: &Image,
+    la: u32,
+    saddr: u32,
+    rt: i32,
+    at: u32,
+    reg_word: &mut HashMap<i32, u32>,
+    refs: &mut Vec<u32>,
+) {
     let Some(lo) = img.addr_to_off(la) else { return };
     if lo + 4 > img.bytes.len() {
         return;
@@ -305,9 +318,12 @@ fn aes_cbc_encrypt(buf: &[u8], iv: &[u8], key: &[u8]) -> Result<Vec<u8>> {
     let mut out = buf.to_vec();
     let n = out.len();
     let ok = match key.len() {
-        16 => cbc::Encryptor::<aes::Aes128>::new_from_slices(key, iv).map(|c| c.encrypt_padded_mut::<NoPadding>(&mut out, n).map(|_| ())),
-        24 => cbc::Encryptor::<aes::Aes192>::new_from_slices(key, iv).map(|c| c.encrypt_padded_mut::<NoPadding>(&mut out, n).map(|_| ())),
-        32 => cbc::Encryptor::<aes::Aes256>::new_from_slices(key, iv).map(|c| c.encrypt_padded_mut::<NoPadding>(&mut out, n).map(|_| ())),
+        16 => cbc::Encryptor::<aes::Aes128>::new_from_slices(key, iv)
+            .map(|c| c.encrypt_padded_mut::<NoPadding>(&mut out, n).map(|_| ())),
+        24 => cbc::Encryptor::<aes::Aes192>::new_from_slices(key, iv)
+            .map(|c| c.encrypt_padded_mut::<NoPadding>(&mut out, n).map(|_| ())),
+        32 => cbc::Encryptor::<aes::Aes256>::new_from_slices(key, iv)
+            .map(|c| c.encrypt_padded_mut::<NoPadding>(&mut out, n).map(|_| ())),
         _ => return Err(crate::unsupported!("AES: key {} B, iv {} B, data {} B", key.len(), iv.len(), buf.len())),
     };
     match ok {
@@ -352,7 +368,13 @@ impl<'a> Image<'a> {
                     if so + 68 > off + size {
                         break;
                     }
-                    sects.push((cstr(b, so, 16), cstr(b, so + 16, 16), le32(b, so + 32), le32(b, so + 36), le32(b, so + 40)));
+                    sects.push((
+                        cstr(b, so, 16),
+                        cstr(b, so + 16, 16),
+                        le32(b, so + 32),
+                        le32(b, so + 36),
+                        le32(b, so + 40),
+                    ));
                     so += 68;
                 }
             }
@@ -371,7 +393,9 @@ impl<'a> Image<'a> {
     fn addr_to_off(&self, a: u32) -> Option<usize> {
         self.segs
             .iter()
-            .find(|&&(vmaddr, vmsize, _, filesize)| a >= vmaddr && a < vmaddr.wrapping_add(vmsize) && a.wrapping_sub(vmaddr) < filesize)
+            .find(|&&(vmaddr, vmsize, _, filesize)| {
+                a >= vmaddr && a < vmaddr.wrapping_add(vmsize) && a.wrapping_sub(vmaddr) < filesize
+            })
             .map(|&(vmaddr, _, fileoff, _)| (fileoff.wrapping_add(a.wrapping_sub(vmaddr))) as usize)
     }
 
@@ -565,9 +589,15 @@ mod tests {
                     let o = img.addr_to_off(found.address).unwrap();
                     let bytes = patch(found.switch_bit);
                     assert_eq!(&patched[o..o + bytes.len()], &bytes);
-                    let changed: Vec<usize> = kernel.iter().zip(&patched).enumerate().filter(|(_, (a, b))| a != b).map(|(i, _)| i).collect();
+                    let changed: Vec<usize> =
+                        kernel.iter().zip(&patched).enumerate().filter(|(_, (a, b))| a != b).map(|(i, _)| i).collect();
                     assert!(changed.iter().all(|&i| (o..o + bytes.len()).contains(&i)));
-                    eprintln!("{}: sb_evaluate 0x{:x}, switch bit 0x{:02x}", entry.display(), found.address, found.switch_bit);
+                    eprintln!(
+                        "{}: sb_evaluate 0x{:x}, switch bit 0x{:02x}",
+                        entry.display(),
+                        found.address,
+                        found.switch_bit
+                    );
                     ok += 1;
                 }
                 Err(PatchError::NoSandboxKext) | Err(PatchError::NoString) => {} // iOS before the prelinked kext

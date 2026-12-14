@@ -85,7 +85,8 @@ pub fn resolve(
     fs::create_dir_all(&parent)?;
     let key = identity.digest();
     let result = parent.join(&key);
-    let lock = File::options().create(true).truncate(false).read(true).write(true).open(parent.join(format!("{key}.lock")))?;
+    let lock =
+        File::options().create(true).truncate(false).read(true).write(true).open(parent.join(format!("{key}.lock")))?;
     lock.lock()?;
     if let Ok(data) = fs::read(result.join("manifest.json")) {
         if let Ok(manifest) = serde_json::from_slice::<Manifest>(&data) {
@@ -103,7 +104,11 @@ pub fn resolve(
             }
         }
     }
-    let unique = format!("{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos());
+    let unique = format!(
+        "{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos()
+    );
     let staged = parent.join(format!(".{key}-{unique}.tmp"));
     fs::create_dir(&staged)?;
     let outcome = (|| -> Result<PathBuf> {
@@ -118,7 +123,10 @@ pub fn resolve(
         if files.is_empty() {
             return Err(crate::internal!("decrypt cache: no outputs"));
         }
-        fs::write(staged.join("manifest.json"), serde_json::to_vec(&Manifest { files, identity: identity.clone() }).expect("manifest serializes"))?;
+        fs::write(
+            staged.join("manifest.json"),
+            serde_json::to_vec(&Manifest { files, identity: identity.clone() }).expect("manifest serializes"),
+        )?;
         // An invalid result is quarantined only after its replacement is ready.
         let old = parent.join(format!(".{key}-{unique}.old"));
         let had_old = result.exists();

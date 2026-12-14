@@ -248,10 +248,8 @@ pub fn metadata_pages(fs_pages: usize, fil_id: u32, banks: usize, bbt_map: bool)
         }
         pages.insert(location_vpn(1 + i, banks), record(&d, &cxt_spare(0x46, i, 0xFFFF_FFFF)));
     }
-    pages.insert(
-        location_vpn(superblock(banks) - 1, banks),
-        record(&ftl_meta(banks), &cxt_spare(0x43, 0, 0xFFFF_FFFE)),
-    );
+    pages
+        .insert(location_vpn(superblock(banks) - 1, banks), record(&ftl_meta(banks), &cxt_spare(0x43, 0, 0xFFFF_FFFE)));
     for (lba, d) in partition_pages(fs_pages).iter().enumerate() {
         pages.insert(location_lpn(lba, banks), record(d, &data_spare(lba)));
     }

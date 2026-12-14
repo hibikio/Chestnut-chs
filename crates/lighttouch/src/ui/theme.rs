@@ -124,15 +124,21 @@ pub fn install_fonts(ctx: &egui::Context) {
     add("inter-semibold", include_bytes!("../../assets/fonts/Inter-SemiBold.ttf"));
     add("phosphor", include_bytes!("../../assets/fonts/Phosphor.ttf"));
     add("phosphor-fill", include_bytes!("../../assets/fonts/Phosphor-Fill.ttf"));
+    // Chinese labels need a face with CJK glyphs; Inter and Hack have none, so it comes right after them.
+    add("noto-sc", include_bytes!("../../assets/fonts/NotoSansSC-Regular.ttf"));
+    let cjk = "noto-sc".to_string();
     let fallback: Vec<String> = fonts.families[&FontFamily::Proportional].clone();
     let family = |primary: &str| -> Vec<String> {
-        let mut list = vec![primary.to_string()];
+        let mut list = vec![primary.to_string(), cjk.clone()];
         list.extend(fallback.iter().cloned());
         list
     };
     fonts.families.insert(FontFamily::Proportional, family("inter"));
     fonts.families.insert(medium(), family("inter-medium"));
     fonts.families.insert(semibold(), family("inter-semibold"));
+    let mut mono = fonts.families[&FontFamily::Monospace].clone();
+    mono.push(cjk.clone());
+    fonts.families.insert(FontFamily::Monospace, mono);
     fonts.families.insert(icons(), vec!["phosphor".into()]);
     fonts.families.insert(icons_fill(), vec!["phosphor-fill".into()]);
     ctx.set_fonts(fonts);

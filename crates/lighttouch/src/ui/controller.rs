@@ -67,7 +67,7 @@ struct KeyMap {
 }
 
 /// The directions keys are asked for, in that order.
-const KEY_DIRECTIONS: [&str; 4] = ["Up", "Right", "Down", "Left"];
+const KEY_DIRECTIONS: [&str; 4] = ["上", "右", "下", "左"];
 
 /// Waiting for the input to bind: which binding and which of its inputs.
 #[derive(Clone)]
@@ -447,7 +447,7 @@ fn edit_banner(app: &mut App, ui: &mut Ui, screen: Rect) {
     let screen = screen.intersect(ui.clip_rect());
     let area = Rect::from_center_size(pos2(screen.center().x, screen.top() + 28.0), vec2(screen.width(), 32.0));
     ui.scope_builder(egui::UiBuilder::new().max_rect(area).layout(egui::Layout::top_down(egui::Align::Center)), |ui| {
-        if pill_button(ui, &p, "Done", true).clicked() {
+        if pill_button(ui, &p, "完成", true).clicked() {
             app.model.gamepads.editing = false;
         }
     });
@@ -477,7 +477,7 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
     }
     app.model.gamepads.start();
     let builder = egui::ViewportBuilder::default()
-        .with_title("Controls")
+        .with_title("控制")
         .with_app_id("org.lighttouch.LightTouch")
         .with_inner_size([1240.0, 780.0])
         .with_min_inner_size([900.0, 600.0]);
@@ -591,15 +591,15 @@ fn header(app: &mut App, ui: &mut Ui) {
             }
             ui.add_space(4.0);
             let has = app.model.gamepads.active.is_some();
-            if widgets::icon_button_sized(ui, &p, icons::PLUS, "New preset", 34.0, true).clicked() {
+            if widgets::icon_button_sized(ui, &p, icons::PLUS, "新建预设", 34.0, true).clicked() {
                 new_preset(app);
             }
-            if widgets::icon_button_sized(ui, &p, COPY, "Duplicate", 34.0, has).clicked() {
+            if widgets::icon_button_sized(ui, &p, COPY, "复制", 34.0, has).clicked() {
                 let copy = app.model.gamepads.active_preset().cloned();
                 app.model.gamepads.add(copy, app.model.session.as_mut());
                 remember_active(app);
             }
-            if widgets::icon_button_sized(ui, &p, icons::PENCIL, "Rename", 34.0, has).clicked() {
+            if widgets::icon_button_sized(ui, &p, icons::PENCIL, "重命名", 34.0, has).clicked() {
                 app.controller.rename = app.model.gamepads.active_name();
             }
             more_menu(app, ui);
@@ -647,12 +647,12 @@ fn preset_menu(app: &mut App, ui: &mut Ui) {
     let p = app.palette;
     let none = app.model.gamepads.presets.is_empty();
     let name = app.model.gamepads.active_name();
-    let label = name.clone().unwrap_or_else(|| if none { "No presets yet".into() } else { "Off".into() });
-    let r = picker(ui, &p, &label, name.is_none()).on_hover_text("The preset in use");
+    let label = name.clone().unwrap_or_else(|| if none { "还没有预设".into() } else { "关闭".into() });
+    let r = picker(ui, &p, &label, name.is_none()).on_hover_text("正在使用的预设");
     egui::Popup::menu(&r).width(PICKER_WIDTH).show(|ui| {
         ui.set_min_width(PICKER_WIDTH - 12.0);
         let mut pick = None;
-        if ui.selectable_label(app.model.gamepads.active.is_none(), "Off").clicked() {
+        if ui.selectable_label(app.model.gamepads.active.is_none(), "关闭").clicked() {
             pick = Some(None);
         }
         if !none {
@@ -664,7 +664,7 @@ fn preset_menu(app: &mut App, ui: &mut Ui) {
             }
         }
         ui.separator();
-        if ui.button(widgets::icon_label(icons::PLUS, "New preset", None)).clicked() {
+        if ui.button(widgets::icon_label(icons::PLUS, "新建预设", None)).clicked() {
             new_preset(app);
         }
         if let Some(index) = pick {
@@ -677,36 +677,36 @@ fn preset_menu(app: &mut App, ui: &mut Ui) {
 
 fn more_menu(app: &mut App, ui: &mut Ui) {
     let p = app.palette;
-    let r = widgets::icon_button_sized(ui, &p, icons::MORE, "More", 34.0, true);
+    let r = widgets::icon_button_sized(ui, &p, icons::MORE, "更多", 34.0, true);
     egui::Popup::menu(&r).show(|ui| {
         ui.set_min_width(180.0);
         let has = app.model.gamepads.active.is_some();
-        if ui.button(widgets::icon_label(icons::DOWNLOAD, "Import…", None)).clicked() {
-            if let Some(file) = rfd::FileDialog::new().add_filter("Controller preset", &["json"]).pick_file() {
+        if ui.button(widgets::icon_label(icons::DOWNLOAD, "导入…", None)).clicked() {
+            if let Some(file) = rfd::FileDialog::new().add_filter("手柄预设", &["json"]).pick_file() {
                 match lighttouch_model::gamepad::preset::Store::import(&file) {
                     Ok(preset) => {
                         app.model.gamepads.add(Some(preset), app.model.session.as_mut());
                         remember_active(app);
                     }
-                    Err(e) => app.model.error = Some(format!("Couldn't import: {e}")),
+                    Err(e) => app.model.error = Some(format!("无法导入：{e}")),
                 }
             }
         }
-        if ui.add_enabled(has, egui::Button::new(widgets::icon_label(icons::FILE, "Export…", None))).clicked() {
+        if ui.add_enabled(has, egui::Button::new(widgets::icon_label(icons::FILE, "导出…", None))).clicked() {
             if let Some(preset) = app.model.gamepads.active_preset().cloned() {
                 if let Some(file) = rfd::FileDialog::new()
-                    .add_filter("Controller preset", &["json"])
+                    .add_filter("手柄预设", &["json"])
                     .set_file_name(format!("{}.json", preset.name))
                     .save_file()
                 {
                     if let Err(e) = lighttouch_model::gamepad::preset::Store::export(&preset, &file) {
-                        app.model.error = Some(format!("Couldn't export: {e}"));
+                        app.model.error = Some(format!("无法导出：{e}"));
                     }
                 }
             }
         }
         ui.separator();
-        let delete = egui::Button::new(widgets::icon_label(icons::TRASH, "Delete preset", Some(theme::DANGER)));
+        let delete = egui::Button::new(widgets::icon_label(icons::TRASH, "删除预设", Some(theme::DANGER)));
         if ui.add_enabled(has, delete).clicked() {
             if let Some(i) = app.model.gamepads.active {
                 app.model.gamepads.remove(i, app.model.session.as_mut());
@@ -720,28 +720,22 @@ fn more_menu(app: &mut App, ui: &mut Ui) {
 fn controllers_card(app: &mut App, ui: &mut Ui) {
     let p = app.palette;
     let pads = app.model.gamepads.pads();
-    widgets::section(ui, &p, "Controllers");
+    widgets::section(ui, &p, "手柄");
     widgets::card(ui, &p, |ui| match &pads.backend {
         Backend::Unavailable(why) => {
             ui.horizontal_wrapped(|ui| {
                 ui.label(widgets::icon_text(icons::WARNING, 18.0).color(theme::WARNING));
-                ui.label(RichText::new("Controllers need SDL2").size(14.5));
+                ui.label(RichText::new("手柄功能需要 SDL2").size(14.5));
             });
             ui.label(widgets::muted(&p, sdl_hint()).size(12.5));
             ui.label(widgets::muted(&p, why.as_str()).size(11.5));
         }
         Backend::Starting => {
-            ui.label(widgets::muted(&p, "Looking for controllers…"));
+            ui.label(widgets::muted(&p, "正在查找手柄…"));
         }
         Backend::Ready if pads.pads.is_empty() => {
-            ui.label(RichText::new("No controller connected").size(14.5));
-            ui.label(
-                widgets::muted(
-                    &p,
-                    "Connect one by USB or Bluetooth; it shows here. Keyboard bindings work without one.",
-                )
-                .size(12.5),
-            );
+            ui.label(RichText::new("未连接手柄").size(14.5));
+            ui.label(widgets::muted(&p, "用 USB 或蓝牙连接一个即可显示在这里。没有手柄也能使用键盘绑定。").size(12.5));
         }
         Backend::Ready => {
             for pad in &pads.pads {
@@ -752,10 +746,10 @@ fn controllers_card(app: &mut App, ui: &mut Ui) {
                         ui.spacing_mut().item_spacing.y = 2.0;
                         ui.add(egui::Label::new(RichText::new(&pad.name).size(14.0)).truncate());
                         let motion = match pad.sensors {
-                            Sensors::Live => "Motion sensors",
-                            Sensors::Quiet => "Motion sensors aren't reporting; trying again",
-                            Sensors::None if pad.motion_note.is_some() => "Motion sensors not reachable",
-                            Sensors::None => "No motion sensors",
+                            Sensors::Live => "运动传感器",
+                            Sensors::Quiet => "运动传感器没有响应，正在重试",
+                            Sensors::None if pad.motion_note.is_some() => "无法访问运动传感器",
+                            Sensors::None => "没有运动传感器",
                         };
                         let color = if pad.sensors == Sensors::Quiet { theme::WARNING } else { p.on_surface_variant };
                         ui.label(RichText::new(motion).size(12.0).color(color));
@@ -786,9 +780,9 @@ fn access_row(c: &mut ControllerUi, p: &theme::Palette, ui: &mut Ui) {
     ui.add_space(6.0);
     ui.horizontal(|ui| {
         if !done {
-            let label = if running { "Waiting for your password…" } else { "Allow access" };
+            let label = if running { "等待输入密码…" } else { "允许访问" };
             if widgets::tonal_enabled(ui, p, label, !running)
-                .on_hover_text("Adds one udev rule so Chestnut can read the motion sensors; asks for your password")
+                .on_hover_text("添加一条 udev 规则，让 Chestnut 能读取运动传感器；需要输入密码")
                 .clicked()
             {
                 let (tx, rx) = std::sync::mpsc::channel();
@@ -801,19 +795,13 @@ fn access_row(c: &mut ControllerUi, p: &theme::Palette, ui: &mut Ui) {
                 c.access_result = None;
             }
         }
-        if widgets::icon_button_sized(ui, p, icons::QUESTION, "Why this needs your password", 30.0, true).clicked() {
+        if widgets::icon_button_sized(ui, p, icons::QUESTION, "为什么需要密码", 30.0, true).clicked() {
             c.access_help = true;
         }
     });
     match &c.access_result {
         Some(Ok(())) => {
-            ui.label(
-                widgets::muted(
-                    p,
-                    "Done. Turn the controller off and on again, or reconnect it, for motion to come through",
-                )
-                .size(12.0),
-            );
+            ui.label(widgets::muted(p, "完成。请关闭再打开手柄，或重新连接，运动数据才会生效").size(12.0));
         }
         Some(Err(e)) => {
             ui.add(egui::Label::new(RichText::new(e).size(12.0).color(theme::warning(&p))).wrap());
@@ -840,7 +828,7 @@ fn access_help(app: &mut App, ui: &mut Ui) {
         ui.set_width(560.0);
         ui.label(widgets::icon_text(MOTION, 26.0).color(p.primary));
         ui.add_space(6.0);
-        ui.label(RichText::new("Motion sensors on Linux").font(theme::title()));
+        ui.label(RichText::new("Linux 上的运动传感器").font(theme::title()));
         ui.add_space(8.0);
         let para = |ui: &mut Ui, text: &str| {
             ui.add(egui::Label::new(RichText::new(text).size(13.0)).wrap());
@@ -848,17 +836,12 @@ fn access_help(app: &mut App, ui: &mut Ui) {
         };
         para(
             ui,
-            "Chestnut reads controllers through SDL, which gets a Switch or PlayStation controller's motion sensors \
-             from device files that Linux lets only the administrator open unless a rule allows more. Steam installs \
-             such a rule; this computer has none that covers this controller.",
+            "Chestnut 通过 SDL 读取手柄，SDL 会从设备文件读取 Switch 或 PlayStation 手柄的运动传感器数据。除非有规则放行，Linux 只允许管理员打开这些文件。Steam 会安装这样的规则，而这台电脑上没有能覆盖此手柄的规则。",
         );
         para(
             ui,
             &format!(
-                "Allow access adds one file, {}, which lets whoever is signed in at this computer open Nintendo and \
-                 Sony controllers, as Steam's rule does. No other file is changed. Writing it needs your password, \
-                 which your system asks for. /etc is kept across updates, including on Fedora Silverblue, Bluefin, \
-                 Bazzite and other atomic systems. Delete the file to undo it.",
+                "「允许访问」只会添加一个文件 {}，让在这台电脑上登录的用户可以打开任天堂和索尼手柄，效果与 Steam 的规则相同。不会改动其他文件。写入该文件需要密码，由系统询问。/etc 在系统更新后仍会保留，包括 Fedora Silverblue、Bluefin、Bazzite 等原子系统。删除该文件即可撤销。",
                 linux_access::RULES_PATH
             ),
         );
@@ -866,7 +849,7 @@ fn access_help(app: &mut App, ui: &mut Ui) {
             ui.horizontal(|ui| {
                 ui.label(widgets::muted(&p, title).size(12.5));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if widgets::text_button(ui, &p, "Copy").clicked() {
+                    if widgets::text_button(ui, &p, "复制").clicked() {
                         ui.ctx().copy_text(text.clone());
                     }
                 });
@@ -884,12 +867,12 @@ fn access_help(app: &mut App, ui: &mut Ui) {
             ui.add_space(8.0);
         };
         egui::ScrollArea::vertical().max_height(400.0).show(ui, |ui| {
-            code(ui, "To do it yourself, in a terminal:", linux_access::install_commands());
-            code(ui, "To undo it:", linux_access::remove_commands());
+            code(ui, "要手动操作，请在终端中运行：", linux_access::install_commands());
+            code(ui, "要撤销：", linux_access::remove_commands());
         });
-        para(ui, "Then turn the controller off and on again, or reconnect it.");
+        para(ui, "然后关闭再打开手柄，或重新连接。");
         widgets::dialog_buttons(ui, |ui| {
-            if widgets::tonal(ui, &p, "Close").clicked() {
+            if widgets::tonal(ui, &p, "关闭").clicked() {
                 close = true;
             }
         });
@@ -901,16 +884,16 @@ fn access_help(app: &mut App, ui: &mut Ui) {
 
 fn sdl_hint() -> &'static str {
     if cfg!(target_os = "linux") {
-        "Install your distribution's SDL2 package (libsdl2) and reopen this window. Keyboard bindings work without it."
+        "安装你所用发行版的 SDL2 软件包（libsdl2），然后重新打开此窗口。没有它也能使用键盘绑定。"
     } else {
-        "Chestnut couldn't load SDL2. Keyboard bindings work without it."
+        "Chestnut 无法加载 SDL2。没有它也能使用键盘绑定。"
     }
 }
 
 fn live_card(app: &mut App, ui: &mut Ui) {
     let p = app.palette;
     let pads = app.model.gamepads.pads();
-    widgets::section(ui, &p, "Live input");
+    widgets::section(ui, &p, "实时输入");
     widgets::card(ui, &p, |ui| {
         let pad = pads.pads.first();
         let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 160.0), Sense::hover());
@@ -933,7 +916,7 @@ fn live_card(app: &mut App, ui: &mut Ui) {
         if !held.is_empty() {
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui| {
-                ui.label(widgets::muted(&p, "Keys").size(12.0));
+                ui.label(widgets::muted(&p, "按键").size(12.0));
                 for k in held {
                     widgets::key_cap(ui, &p, &lighttouch_model::gamepad::preset::key_label(&k));
                 }
@@ -1038,7 +1021,7 @@ fn draw_pad(painter: &egui::Painter, p: &theme::Palette, rect: Rect, pad: Option
         painter.text(
             body.center(),
             Align2::CENTER_CENTER,
-            "No controller",
+            "没有手柄",
             FontId::new(13.0, theme::medium()),
             p.on_surface_variant,
         );
@@ -1051,8 +1034,8 @@ fn motion_bars(ui: &mut Ui, p: &theme::Palette, pad: &Pad) {
     let (Some(accel), Some(gyro)) = (pad.accel, pad.gyro.or(Some([0.0; 3]))) else {
         let text = match (pad.sensors, &pad.motion_note) {
             (Sensors::None, Some(note)) => note.as_str(),
-            (Sensors::None, None) => "This controller has no motion sensors",
-            _ => "Waiting for the motion sensors",
+            (Sensors::None, None) => "此手柄没有运动传感器",
+            _ => "正在等待运动传感器",
         };
         ui.add(egui::Label::new(widgets::muted(p, text).size(12.0)).wrap());
         return;
@@ -1105,19 +1088,18 @@ fn motion_bars(ui: &mut Ui, p: &theme::Palette, pad: &Pad) {
     };
     row(
         ui,
-        "Lean",
-        "How far the controller leans from level: left or right, and its far edge up or down. Level reads in the \
-         middle.",
+        "倾斜",
+        "手柄相对水平面倾斜多少：左右方向，以及远端向上或向下。水平时读数为中间值。",
         &[
-            (format!("side {:+.0}°", roll.to_degrees()), roll.to_degrees() as f32, 90.0),
-            (format!("tip {:+.0}°", pitch.to_degrees()), pitch.to_degrees() as f32, 90.0),
+            (format!("左右 {:+.0}°", roll.to_degrees()), roll.to_degrees() as f32, 90.0),
+            (format!("前后 {:+.0}°", pitch.to_degrees()), pitch.to_degrees() as f32, 90.0),
         ],
     );
     ui.add_space(6.0);
     row(
         ui,
-        "Turn",
-        "The gyroscope: how fast it turns about each axis",
+        "转动",
+        "陀螺仪：绕各轴转动的快慢",
         &[("x".into(), gyro[0], 6.0), ("y".into(), gyro[1], 6.0), ("z".into(), gyro[2], 6.0)],
     );
 }
@@ -1125,11 +1107,11 @@ fn motion_bars(ui: &mut Ui, p: &theme::Palette, pad: &Pad) {
 fn options_card(app: &mut App, ui: &mut Ui) {
     let p = app.palette;
     let Some(index) = app.model.gamepads.active else { return };
-    widgets::section(ui, &p, "Options");
+    widgets::section(ui, &p, "选项");
     let mut preset = app.model.gamepads.presets[index].clone();
     let mut background = app.model.settings.controller_background;
     widgets::card(ui, &p, |ui| {
-        widgets::setting_row(ui, &p, EYE, "Show spots", "Draw where each input touches while you play", |ui| {
+        widgets::setting_row(ui, &p, EYE, "显示触点", "游戏中显示每个输入的触点位置", |ui| {
             widgets::switch(ui, &p, &mut preset.show_spots);
         });
         // The options column is narrow: the slider goes under its title.
@@ -1139,9 +1121,9 @@ fn options_card(app: &mut App, ui: &mut Ui) {
             ui.add_space(6.0);
             ui.vertical(|ui| {
                 ui.add_space(6.0);
-                ui.label(RichText::new("Stick dead zone").size(14.5));
+                ui.label(RichText::new("摇杆死区").size(14.5));
                 number_slider(ui, 170.0, percent(egui::Slider::new(&mut preset.deadzone, 0.0..=0.5)))
-                    .on_hover_text("How far a stick must be pushed before it counts");
+                    .on_hover_text("摇杆推动多远才生效");
                 ui.add_space(6.0);
             });
         });
@@ -1149,8 +1131,8 @@ fn options_card(app: &mut App, ui: &mut Ui) {
             ui,
             &p,
             icons::MONITOR,
-            "In the background",
-            "Keep acting when another window is in front",
+            "窗口在后台时",
+            "其他窗口在前台时仍保持输入",
             |ui| {
                 widgets::switch(ui, &p, &mut background);
             },
@@ -1178,12 +1160,12 @@ fn front_app_row(app: &mut App, ui: &mut Ui, preset: &mut Preset) {
     }
     let front = app.model.gamepads.front_app(app.model.session.as_ref()).filter(|(b, _)| b != "com.apple.springboard");
     let subtitle = if preset.apps.is_empty() {
-        "Switch to this preset when its game is in front".to_string()
+        "该游戏在前台时切换到此预设".to_string()
     } else {
-        format!("On for {}", preset.apps.join(", "))
+        format!("对 {} 开启", preset.apps.join(", "))
     };
     // The button goes under the text: a game's name is long for this column.
-    widgets::setting_row(ui, &p, icons::PHONE, "Games", &subtitle, |_| {});
+    widgets::setting_row(ui, &p, icons::PHONE, "游戏", &subtitle, |_| {});
     let indent = 2.0 + 20.0 + 6.0 + ui.spacing().item_spacing.x;
     let button = |ui: &mut Ui, label: &str| {
         ui.horizontal(|ui| {
@@ -1194,7 +1176,7 @@ fn front_app_row(app: &mut App, ui: &mut Ui, preset: &mut Preset) {
     };
     if let Some((bundle, name)) = front {
         let linked = preset.apps.contains(&bundle);
-        let label = if linked { format!("Unlink {name}") } else { format!("Use for {name}") };
+        let label = if linked { format!("取消关联 {name}") } else { format!("用于 {name}") };
         if button(ui, &label) {
             if linked {
                 preset.apps.retain(|a| a != &bundle);
@@ -1202,7 +1184,7 @@ fn front_app_row(app: &mut App, ui: &mut Ui, preset: &mut Preset) {
                 preset.apps.push(bundle);
             }
         }
-    } else if !preset.apps.is_empty() && button(ui, "Clear") {
+    } else if !preset.apps.is_empty() && button(ui, "清除") {
         preset.apps.clear();
     }
 }
@@ -1216,22 +1198,21 @@ fn bindings(app: &mut App, ui: &mut Ui) {
         let none = app.model.gamepads.presets.is_empty();
         widgets::card(ui, &p, |ui| {
             if none {
-                ui.label(RichText::new("No presets yet").size(14.5));
+                ui.label(RichText::new("还没有预设").size(14.5));
                 ui.label(
                     widgets::muted(
                         &p,
-                        "A preset says what each button, stick and key does on the device: tap a spot, steer a \
-                         pointer, tilt and more. Make one for each game.",
+                        "预设定义设备上每个按钮、摇杆和按键的作用：点按某处、操控指针、倾斜等。可以为每个游戏各建一个。",
                     )
                     .size(12.5),
                 );
                 ui.add_space(8.0);
-                if widgets::tonal(ui, &p, "New preset").clicked() {
+                if widgets::tonal(ui, &p, "新建预设").clicked() {
                     new_preset(app);
                 }
             } else {
-                ui.label(RichText::new("Bindings are off").size(14.5));
-                ui.label(widgets::muted(&p, "Pick a preset above to use it, or make a new one.").size(12.5));
+                ui.label(RichText::new("绑定已关闭").size(14.5));
+                ui.label(widgets::muted(&p, "在上方选择一个预设即可使用，或新建一个。").size(12.5));
             }
         });
         return;
@@ -1244,14 +1225,8 @@ fn bindings(app: &mut App, ui: &mut Ui) {
     let mut set_level = false;
     widgets::card(ui, &p, |ui| {
         if preset.bindings.is_empty() {
-            ui.label(RichText::new("No bindings yet").size(14.5));
-            ui.label(
-                widgets::muted(
-                    &p,
-                    "Use Add binding: a tap, a joystick, a pointer you steer with a stick, tilt and more.",
-                )
-                .size(12.5),
-            );
+            ui.label(RichText::new("还没有绑定").size(14.5));
+            ui.label(widgets::muted(&p, "使用「添加绑定」：点按、虚拟摇杆、用摇杆操控的指针、倾斜等。").size(12.5));
         }
         let count = preset.bindings.len();
         for (i, binding) in preset.bindings.iter_mut().enumerate() {
@@ -1332,7 +1307,7 @@ fn bindings(app: &mut App, ui: &mut Ui) {
     }
 }
 
-/// "Bindings", with editing the layout (moving the spots on the screen) and adding a binding beside it. Returns the binding picked to add.
+/// "绑定", with editing the layout (moving the spots on the screen) and adding a binding beside it. Returns the binding picked to add.
 fn bindings_header(app: &mut App, ui: &mut Ui) -> Option<Action> {
     let p = app.palette;
     let has = app.model.gamepads.active.is_some();
@@ -1341,12 +1316,12 @@ fn bindings_header(app: &mut App, ui: &mut Ui) -> Option<Action> {
     ui.add_space(4.0);
     ui.horizontal(|ui| {
         ui.set_min_height(30.0);
-        ui.label(RichText::new("Bindings").font(theme::label()).color(p.primary));
+        ui.label(RichText::new("绑定").font(theme::label()).color(p.primary));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if !has {
                 return;
             }
-            let add = widgets::chip_menu(ui, &p, "Add binding");
+            let add = widgets::chip_menu(ui, &p, "添加绑定");
             egui::Popup::menu(&add).show(|ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 for make in templates() {
@@ -1358,12 +1333,12 @@ fn bindings_header(app: &mut App, ui: &mut Ui) -> Option<Action> {
             });
             let editing = app.model.gamepads.editing;
             let running = app.model.session.as_ref().is_some_and(|s| s.phase.active());
-            let label = if editing { "Done" } else { "Edit layout" };
+            let label = if editing { "完成" } else { "编辑布局" };
             let r = ui
                 .add_enabled_ui(running || editing, |ui| pill_button(ui, &p, label, editing))
                 .inner
-                .on_hover_text("Move each binding's spot on the device's screen")
-                .on_disabled_hover_text("Start the device to edit the layout");
+                .on_hover_text("在设备屏幕上移动每个绑定的触点")
+                .on_disabled_hover_text("启动设备后才能编辑布局");
             if r.clicked() {
                 app.model.gamepads.editing = !editing;
                 app.model.gamepads.release(app.model.session.as_mut());
@@ -1390,15 +1365,15 @@ fn action_icon(action: &Action) -> &'static str {
 /// What a kind of binding is for, in a line: under its name in Add binding, and atop its settings.
 fn about(action: &Action) -> &'static str {
     match action {
-        Action::Tap { .. } => "Puts a finger on a spot of the screen (drag the spot into place in Edit layout)",
-        Action::Swipe { .. } => "Swipes across the screen with each press (drag its ends in Edit layout)",
-        Action::Joystick { .. } => "Works a game's on-screen joystick: a finger rests on it and follows your stick",
-        Action::Look { .. } => "Turns a game's camera, the way a finger dragged across the screen does",
-        Action::Pointer { .. } => "Steers a pointer around the screen with a stick, and touches where it points",
-        Action::Flick { .. } => "Flicking the stick swipes the screen that way",
-        Action::Tilt { .. } => "Leans the device as the stick is pushed, for games you steer by tilting",
-        Action::Motion { .. } => "Tilts the device as you tilt the controller (one with motion sensors)",
-        Action::Device { .. } => "Presses one of the device's own buttons: Home, Sleep/Wake or the volume",
+        Action::Tap { .. } => "在屏幕某处放下一根手指（在「编辑布局」中拖动触点就位）",
+        Action::Swipe { .. } => "每次按下都滑动屏幕（在「编辑布局」中拖动两端）",
+        Action::Joystick { .. } => "操控游戏内虚拟摇杆：手指放在其上并跟随你的摇杆",
+        Action::Look { .. } => "转动游戏镜头，如同手指在屏幕上拖动",
+        Action::Pointer { .. } => "用摇杆在屏幕上移动指针，并在指针处触摸",
+        Action::Flick { .. } => "快速拨动摇杆即朝该方向滑动屏幕",
+        Action::Tilt { .. } => "推摇杆时倾斜设备，适用于靠倾斜操控的游戏",
+        Action::Motion { .. } => "随你倾斜手柄而倾斜设备（需手柄带运动传感器）",
+        Action::Device { .. } => "按下设备自身的按钮：Home、睡眠/唤醒或音量",
     }
 }
 
@@ -1467,7 +1442,7 @@ fn unset() -> Input {
 
 fn input_text(input: &Input, kind: PadKind) -> String {
     match input {
-        Input::Key(k) if k.is_empty() => "Not set".into(),
+        Input::Key(k) if k.is_empty() => "未设置".into(),
         i => i.label(kind),
     }
 }
@@ -1475,45 +1450,45 @@ fn input_text(input: &Input, kind: PadKind) -> String {
 /// When a stick binding's finger is down, for its summary.
 fn press_text(press: &Press, kind: PadKind) -> String {
     match press {
-        Press::Pushed => "touching while pushed".into(),
-        Press::Hold { input } => format!("touching while {} is held", input_text(input, kind)),
-        Press::Toggle { input } => format!("{} toggles the finger", input_text(input, kind)),
+        Press::Pushed => "推动时触摸".into(),
+        Press::Hold { input } => format!("按住 {} 时触摸", input_text(input, kind)),
+        Press::Toggle { input } => format!("{} 切换手指", input_text(input, kind)),
     }
 }
 
 fn summary(binding: &Binding, kind: PadKind) -> String {
-    let with = binding.with.as_ref().map(|w| format!("Hold {} · ", w.label(kind))).unwrap_or_default();
+    let with = binding.with.as_ref().map(|w| format!("按住 {} · ", w.label(kind))).unwrap_or_default();
     let s = match &binding.action {
         Action::Tap { mode, .. } => match mode {
-            TapMode::Hold => "Touches while held".into(),
-            TapMode::Toggle => "Press to touch, press again to lift".into(),
-            TapMode::Repeat => "Taps over and over while held".into(),
+            TapMode::Hold => "按住时触摸".into(),
+            TapMode::Toggle => "按一下触摸，再按一下抬起".into(),
+            TapMode::Repeat => "按住时反复点按".into(),
         },
-        Action::Swipe { ms, .. } => format!("Swipes in {ms} ms"),
+        Action::Swipe { ms, .. } => format!("{ms} 毫秒内滑动"),
         Action::Joystick { stick, press, tap, .. } => {
-            let tap = tap.as_ref().map(|t| format!(", {} taps it", input_text(t, kind))).unwrap_or_default();
-            format!("{} drags an on-screen stick, {}{tap}", stick.label(), press_text(press, kind))
+            let tap = tap.as_ref().map(|t| format!("，{} 点按它", input_text(t, kind))).unwrap_or_default();
+            format!("{} 拖动屏幕摇杆，{}{tap}", stick.label(), press_text(press, kind))
         }
         Action::Look { stick, press, tap, mouse, .. } => {
-            let tap = tap.as_ref().map(|t| format!(", {} taps", input_text(t, kind))).unwrap_or_default();
-            let press = if *press == Press::Pushed { String::new() } else { format!(", {}", press_text(press, kind)) };
-            let mouse = if *mouse { " (and the mouse)" } else { "" };
-            format!("{}{mouse} looks around{press}{tap}", stick.label())
+            let tap = tap.as_ref().map(|t| format!("，{} 点按", input_text(t, kind))).unwrap_or_default();
+            let press = if *press == Press::Pushed { String::new() } else { format!("，{}", press_text(press, kind)) };
+            let mouse = if *mouse { "（以及鼠标）" } else { "" };
+            format!("{}{mouse} 转动视角{press}{tap}", stick.label())
         }
         Action::Pointer { stick, touch, toggle, style, .. } => {
-            let how = if *style == PointerStyle::Centered { "returns to center" } else { "stays where it's left" };
-            let touches = if *toggle { "toggles the touch" } else { "touches" };
-            format!("{} points ({how}), {} {touches}", stick.label(), input_text(touch, kind))
+            let how = if *style == PointerStyle::Centered { "回到中心" } else { "停在原地" };
+            let touches = if *toggle { "切换触摸" } else { "触摸" };
+            format!("{} 移动指针（{how}），{} {touches}", stick.label(), input_text(touch, kind))
         }
-        Action::Flick { stick, .. } => format!("{} flicks swipe", stick.label()),
+        Action::Flick { stick, .. } => format!("{} 快速滑动", stick.label()),
         Action::Tilt { stick, rest, set_level, .. } => {
             let rest =
-                if *rest == Rest::Upright { String::new() } else { format!(" from {}", rest.label().to_lowercase()) };
-            let set = set_level.as_ref().map(|i| format!(", {} sets level", input_text(i, kind))).unwrap_or_default();
-            format!("{} leans the device{rest}{set}", stick.label())
+                if *rest == Rest::Upright { String::new() } else { format!(" 从{}", rest.label().to_lowercase()) };
+            let set = set_level.as_ref().map(|i| format!("，{} 设为水平", input_text(i, kind))).unwrap_or_default();
+            format!("{} 倾斜设备{rest}{set}", stick.label())
         }
-        Action::Motion { .. } => "The controller's motion tilts the device".into(),
-        Action::Device { button, .. } => format!("Presses {}", button.label()),
+        Action::Motion { .. } => "手柄的运动使设备倾斜".into(),
+        Action::Device { button, .. } => format!("按下{}", button.label()),
     };
     format!("{with}{s}")
 }
@@ -1548,19 +1523,12 @@ fn binding_row(
                 ui.label(RichText::new(summary(binding, kind)).size(12.5).color(p.on_surface_variant));
             });
             let trailing = ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if widgets::icon_button_sized(ui, p, icons::TRASH, "Remove", 32.0, true).clicked() {
+                if widgets::icon_button_sized(ui, p, icons::TRASH, "移除", 32.0, true).clicked() {
                     *remove = Some(i);
                 }
                 let caret = if expanded { icons::CARET_DOWN } else { icons::CARET_RIGHT };
-                if widgets::icon_button_sized(
-                    ui,
-                    p,
-                    caret,
-                    if expanded { "Hide settings" } else { "Settings" },
-                    32.0,
-                    true,
-                )
-                .clicked()
+                if widgets::icon_button_sized(ui, p, caret, if expanded { "隐藏设置" } else { "设置" }, 32.0, true)
+                    .clicked()
                 {
                     *open = if expanded { None } else { Some(i) };
                 }
@@ -1571,8 +1539,7 @@ fn binding_row(
                         }
                     }
                     Action::Pointer { touch, .. } => {
-                        if input_cap(ui, p, &input_text(touch, kind), &cap_hover("Touches where the pointer is"))
-                            .clicked()
+                        if input_cap(ui, p, &input_text(touch, kind), &cap_hover("在指针所在处触摸")).clicked()
                         {
                             *capture = Some((i, Slot::Touch));
                         }
@@ -1581,9 +1548,7 @@ fn binding_row(
                     | Action::Look { stick, .. }
                     | Action::Flick { stick, .. }
                     | Action::Tilt { stick, .. } => {
-                        if input_cap(ui, p, &stick.label(), "Click, then move a stick or press a direction key")
-                            .clicked()
-                        {
+                        if input_cap(ui, p, &stick.label(), "点击后移动摇杆或按方向键").clicked() {
                             *capture = Some((i, Slot::Stick));
                         }
                     }
@@ -1612,11 +1577,11 @@ fn binding_row(
 }
 
 /// What clicking an input's cap does.
-const CAP_HINT: &str = "Click, then press the button or key to use";
+const CAP_HINT: &str = "点击后按下要使用的按钮或按键";
 
 /// A clickable key cap: the input bound, and click to bind another. `hover` says what it's for and how to change it.
 fn input_cap(ui: &mut Ui, p: &theme::Palette, text: &str, hover: &str) -> egui::Response {
-    let unset = text == "Not set";
+    let unset = text == "未设置";
     let color = if unset { theme::WARNING } else { p.on_surface };
     ui.add(
         egui::Button::new(RichText::new(text).font(FontId::new(13.0, theme::medium())).color(color))
@@ -1659,7 +1624,7 @@ fn percent(slider: egui::Slider) -> egui::Slider {
 /// A setting's row: its name (hover it for what it does) and its controls.
 type Row<'a> = dyn Fn(&mut Ui, &str, &str, &mut dyn FnMut(&mut Ui)) + 'a;
 
-/// An optional input (a binding's tap, Free the mouse, Only while holding): its cap, "Nothing" when there's none, and
+/// An optional input (a binding's tap, Free the mouse, Only while holding): its cap, "无" when there's none, and
 /// Clear.
 #[allow(clippy::too_many_arguments)]
 fn optional_input(
@@ -1673,18 +1638,18 @@ fn optional_input(
     capture: &mut dyn FnMut(),
 ) {
     row(ui, title, tip, &mut |ui| {
-        let text = input.as_ref().map_or("Nothing".to_string(), |t| input_text(t, kind));
+        let text = input.as_ref().map_or("无".to_string(), |t| input_text(t, kind));
         if input_cap(ui, p, &text, &cap_hover(tip)).clicked() {
             capture();
         }
-        if input.is_some() && widgets::text_button(ui, p, "Clear").on_hover_text("Bind nothing").clicked() {
+        if input.is_some() && widgets::text_button(ui, p, "清除").on_hover_text("不绑定").clicked() {
             *input = None;
         }
     });
 }
 
-const WITH_TIP: &str = "The binding works only while this is held too, so one button can do two things";
-const SHOWN_TIP: &str = "Draw its spot, area and finger on the screen while playing (Edit layout always shows them)";
+const WITH_TIP: &str = "仅在同时按住此输入时绑定才生效，这样一个按钮可以做两件事";
+const SHOWN_TIP: &str = "游玩时在屏幕上显示它的触点、区域和手指（「编辑布局」中始终显示）";
 
 #[allow(clippy::too_many_arguments)]
 fn binding_settings(
@@ -1719,23 +1684,23 @@ fn binding_settings(
     let mut more = Vec::new();
     match &mut binding.action {
         Action::Tap { mode, .. } => {
-            row(ui, "Touches", "How the finger touches the spot while its button is pressed", &mut |ui| {
+            row(ui, "触摸", "按下按钮时手指如何触摸该点", &mut |ui| {
                 widgets::segmented_tips(
                     ui,
                     p,
                     mode,
                     &[
-                        (TapMode::Hold, "While held", "Touches while the button is held"),
-                        (TapMode::Toggle, "Toggle", "A press touches, the next lifts the finger"),
-                        (TapMode::Repeat, "Repeatedly", "Taps over and over while the button is held"),
+                        (TapMode::Hold, "按住时", "按住按钮时触摸"),
+                        (TapMode::Toggle, "切换", "按一下触摸，再按一下抬起"),
+                        (TapMode::Repeat, "重复", "按住按钮时反复点按"),
                     ],
                 );
             });
         }
         Action::Swipe { ms, .. } => {
-            let tip = "How long each swipe takes: quicker is a flick, slower a drag";
-            row(ui, "Duration", tip, &mut |ui| {
-                number_slider(ui, SLIDER, egui::Slider::new(ms, 40..=800).suffix(" ms")).on_hover_text(tip);
+            let tip = "每次滑动持续多久：越快越像轻扫，越慢越像拖动";
+            row(ui, "持续时间", tip, &mut |ui| {
+                number_slider(ui, SLIDER, egui::Slider::new(ms, 40..=800).suffix(" 毫秒")).on_hover_text(tip);
             });
         }
         Action::Joystick { stick, radius, press, tap, tap_lift, speed, .. } => {
@@ -1744,14 +1709,12 @@ fn binding_settings(
                 *capture = Some((i, Slot::Keys));
             }
             follow_stick(&was, stick, press);
-            let tip = "How far the finger moves from the stick's center at a full push, as a share of the screen's \
-                       shorter side";
-            row(ui, "Reach", tip, &mut |ui| {
+            let tip = "推到底时手指离开摇杆中心的距离，占屏幕短边的比例";
+            row(ui, "范围", tip, &mut |ui| {
                 number_slider(ui, SLIDER, percent(egui::Slider::new(radius, 0.04..=0.5))).on_hover_text(tip);
             });
-            let tip = "How fast the finger follows the stick: at 1, across the whole reach in 50 ms. Slow it for a game \
-                       whose stick loses a finger that moves too fast (a D-pad, keys or a quick flick)";
-            row(ui, "Speed", tip, &mut |ui| {
+            let tip = "手指跟随摇杆的快慢：设为 1 时，50 毫秒走完整个范围。若游戏会丢失移动过快的手指（方向键、按键或快速轻扫），可调慢。";
+            row(ui, "速度", tip, &mut |ui| {
                 number_slider(ui, SLIDER, egui::Slider::new(speed, 0.1..=2.0).logarithmic(true).max_decimals(2))
                     .on_hover_text(tip);
             });
@@ -1761,9 +1724,8 @@ fn binding_settings(
                 ui,
                 p,
                 &row,
-                "Tap with",
-                "For games that fire with a tap on the stick: lifts the finger and touches the stick's center while \
-                 held, then lands again",
+                "用其点按",
+                "适用于按住摇杆时点按开火的游戏：抬起手指并触摸摇杆中心，随后再落下",
                 tap,
                 kind,
                 &mut || *capture = Some((i, Slot::Tap)),
@@ -1779,8 +1741,8 @@ fn binding_settings(
                 *capture = Some((i, Slot::Keys));
             }
             follow_stick(&was, stick, press);
-            let tip = "How fast the view turns at a full push (pushed a little, it turns gently); 1 is the usual";
-            row(ui, "Speed", tip, &mut |ui| {
+            let tip = "推到底时视角转动多快（轻推会缓慢转动）；1 为常规速度";
+            row(ui, "速度", tip, &mut |ui| {
                 // Shown so a new binding's speed reads 1 (presets keep screen widths a second).
                 let was = *speed / LOOK_SPEED;
                 let mut shown = was;
@@ -1789,8 +1751,8 @@ fn binding_settings(
                     *speed = shown * LOOK_SPEED;
                 }
             });
-            let tip = "Pushing up looks down, as in a plane";
-            row(ui, "Invert up and down", tip, &mut |ui| {
+            let tip = "向上推时视角向下，如同飞行摇杆";
+            row(ui, "上下反转", tip, &mut |ui| {
                 widgets::switch(ui, p, invert_y).on_hover_text(tip);
             });
             gap(ui);
@@ -1799,16 +1761,15 @@ fn binding_settings(
                 ui,
                 p,
                 &row,
-                "Tap with",
-                "For games that fire with a tap: lifts the look finger and touches the area while held",
+                "用其点按",
+                "适用于点按开火：按住时抬起视角手指并触摸该区域",
                 tap,
                 kind,
                 &mut || *capture = Some((i, Slot::Tap)),
             );
             gap(ui);
-            let tip = "Click the game's screen to lock the mouse to it: moving it looks around, and its buttons bind \
-                       like keys. Escape lets go";
-            row(ui, "Mouse looks", tip, &mut |ui| {
+            let tip = "点击游戏画面即可把鼠标锁定在其上：移动鼠标转动视角，鼠标按键像键盘一样可绑定。按 Esc 释放。";
+            row(ui, "鼠标控制视角", tip, &mut |ui| {
                 let was = *mouse;
                 widgets::switch(ui, p, mouse).on_hover_text(tip);
                 // Turned on with nothing to fire: the left button taps, as in a shooter; Ctrl frees the mouse for
@@ -1821,8 +1782,8 @@ fn binding_settings(
                 }
             });
             if *mouse {
-                let tip = "How far the view turns as the mouse moves; 1 is the usual";
-                row(ui, "Mouse speed", tip, &mut |ui| {
+                let tip = "鼠标移动时视角转动幅度；1 为常规";
+                row(ui, "鼠标速度", tip, &mut |ui| {
                     number_slider(
                         ui,
                         SLIDER,
@@ -1834,8 +1795,8 @@ fn binding_settings(
                     ui,
                     p,
                     &row,
-                    "Free the mouse",
-                    "Hold it to use the mouse as a finger instead, to tap and swipe the game's buttons and menus",
+                    "释放鼠标",
+                    "按住后可将鼠标当作手指，点按或滑动游戏按钮和菜单",
                     free,
                     kind,
                     &mut || *capture = Some((i, Slot::Free)),
@@ -1851,8 +1812,8 @@ fn binding_settings(
             if stick_row(ui, p, &row, stick) {
                 *capture = Some((i, Slot::Keys));
             }
-            let tip = "How far each swipe goes, as a share of the screen's shorter side";
-            row(ui, "Swipe length", tip, &mut |ui| {
+            let tip = "每次滑动的距离，占屏幕短边的比例";
+            row(ui, "滑动长度", tip, &mut |ui| {
                 number_slider(ui, SLIDER, percent(egui::Slider::new(length, 0.05..=0.8))).on_hover_text(tip);
             });
             more.push(More::Shown);
@@ -1861,7 +1822,7 @@ fn binding_settings(
             if stick_row(ui, p, &row, stick) {
                 *capture = Some((i, Slot::Keys));
             }
-            row(ui, "When let go", "Where the pointer goes when the stick is let go", &mut |ui| {
+            row(ui, "松开后", "松开摇杆后指针的去向", &mut |ui| {
                 widgets::segmented_tips(
                     ui,
                     p,
@@ -1869,35 +1830,29 @@ fn binding_settings(
                     &[
                         (
                             PointerStyle::Centered,
-                            "Returns to center",
-                            "The stick points from the area's center, and the pointer goes back there when it's let \
-                             go: like aiming a remote at the screen",
+                            "回到中心",
+                            "摇杆从区域中心指向某处，松开后指针回到中心：像用遥控器对准屏幕",
                         ),
-                        (
-                            PointerStyle::Cursor,
-                            "Stays put",
-                            "Like a mouse: the stick moves the pointer, and it stays where it's left",
-                        ),
+                        (PointerStyle::Cursor, "停在原地", "像鼠标一样：摇杆移动指针，松开后停在原处"),
                     ],
                 );
             });
             if *style == PointerStyle::Cursor {
-                let tip = "How fast the pointer moves at a full push, in screen widths a second";
-                row(ui, "Speed", tip, &mut |ui| {
+                let tip = "推到底时指针移动多快，单位为每秒屏幕宽度";
+                row(ui, "速度", tip, &mut |ui| {
                     number_slider(ui, SLIDER, egui::Slider::new(speed, 0.2..=3.0).max_decimals(2)).on_hover_text(tip);
                 });
             } else {
                 // All the way right: no glide, the pointer jumps to where the stick points.
                 const INSTANT: f32 = 12.0;
-                let tip = "How fast the pointer glides to where the stick points and back, in screen widths a second \
-                           (all the way right: at once)";
-                row(ui, "Speed", tip, &mut |ui| {
+                let tip = "指针滑向摇杆指向处再返回的快慢，单位为每秒屏幕宽度（一直推到最右：立即）";
+                row(ui, "速度", tip, &mut |ui| {
                     let mut v = follow.unwrap_or(INSTANT);
                     let slider = egui::Slider::new(&mut v, 0.5..=INSTANT)
                         .logarithmic(true)
                         .custom_formatter(|v, _| {
                             if v >= INSTANT as f64 {
-                                "At once".into()
+                                "立即".into()
                             } else {
                                 format!("{}", (v * 100.0).round() / 100.0)
                             }
@@ -1911,8 +1866,8 @@ fn binding_settings(
                 });
             }
             gap(ui);
-            let tip = "Touches the screen where the pointer is";
-            row(ui, "Touch with", tip, &mut |ui| {
+            let tip = "在指针位置触摸屏幕";
+            row(ui, "用其触摸", tip, &mut |ui| {
                 if input_cap(ui, p, &input_text(touch, kind), &cap_hover(tip)).clicked() {
                     *capture = Some((i, Slot::Touch));
                 }
@@ -1920,10 +1875,7 @@ fn binding_settings(
                     ui,
                     p,
                     toggle,
-                    &[
-                        (false, "While held", "Touches while the button is held"),
-                        (true, "Toggle", "A press touches, the next lifts the finger"),
-                    ],
+                    &[(false, "按住时", "按住按钮时触摸"), (true, "切换", "按一下触摸，再按一下抬起")],
                 );
             });
             more.push(More::Area { half, center, whole: true });
@@ -1933,13 +1885,12 @@ fn binding_settings(
             if stick_row(ui, p, &row, stick) {
                 *capture = Some((i, Slot::Keys));
             }
-            let tip = "How far the device leans at a full push";
-            row(ui, "Strength", tip, &mut |ui| {
+            let tip = "推到底时设备倾斜多少";
+            row(ui, "力度", tip, &mut |ui| {
                 number_slider(ui, SLIDER, percent(egui::Slider::new(strength, 0.2..=1.0))).on_hover_text(tip);
             });
-            let tip = "How the device rests when the stick is let go, as the screen is shown; the stick leans it from \
-                       there";
-            row(ui, "Rests", tip, &mut |ui| {
+            let tip = "松开摇杆后设备如何静止（以屏幕显示的方向为准）；摇杆会从该姿态开始倾斜";
+            row(ui, "静止姿态", tip, &mut |ui| {
                 egui::ComboBox::from_id_salt(("tilt-rest", i))
                     .selected_text(rest.label())
                     .width(170.0)
@@ -1955,34 +1906,34 @@ fn binding_settings(
                 ui,
                 p,
                 &row,
-                "Set level with",
-                "Lean the device with the stick to where the game looks level, then press it: the device rests there \
-                 when the stick is let go. Pressed with the stick let go, it rests as chosen above again",
+                "设为水平的按键",
+                "用摇杆把设备倾斜到游戏看起来水平的位置，然后按下：松开摇杆后设备就停在该姿态。松开状态下按下，则恢复为上面选择的姿态",
                 set_level,
                 kind,
                 &mut || *capture = Some((i, Slot::Level)),
             );
         }
         Action::Motion { sensitivity } => {
-            let tip = "How far the device tilts as the controller tilts; 1× is the same amount";
-            row(ui, "Sensitivity", tip, &mut |ui| {
+            let tip = "手柄倾斜时设备倾斜多少；1× 表示相同幅度";
+            row(ui, "灵敏度", tip, &mut |ui| {
                 number_slider(ui, SLIDER, egui::Slider::new(sensitivity, 0.3..=3.0).max_decimals(2).suffix("×"))
                     .on_hover_text(tip);
             });
-            let tip = "Hold the controller the way you play, then click Set level: held that way, the device lies flat on a table. Without it, the controller lying flat is level";
-            row(ui, "Level", tip, &mut |ui| {
+            let tip =
+                "按你游玩时的握法拿住手柄，然后点「设为水平」：以该握法，设备平放在桌面上。不设置时，手柄平放即为水平";
+            row(ui, "水平", tip, &mut |ui| {
                 let can = lean.is_some();
-                if widgets::tonal_enabled(ui, p, "Set level", can).on_hover_text(tip).clicked() {
+                if widgets::tonal_enabled(ui, p, "设为水平", can).on_hover_text(tip).clicked() {
                     *set_level = true;
                 }
                 if !can {
-                    ui.label(widgets::muted(p, "Needs a controller with motion sensors").size(12.0));
+                    ui.label(widgets::muted(p, "需要带运动传感器的手柄").size(12.0));
                 }
             });
         }
         Action::Device { button, .. } => {
-            row(ui, "Presses", "Which of the device's buttons it presses", &mut |ui| {
-                let r = widgets::chip_menu(ui, p, button.label()).on_hover_text("Pick the device's button");
+            row(ui, "按下", "按下设备上的哪个按钮", &mut |ui| {
+                let r = widgets::chip_menu(ui, p, button.label()).on_hover_text("选择设备按钮");
                 egui::Popup::menu(&r).show(|ui| {
                     ui.set_min_width(160.0);
                     for b in DeviceButton::ALL {
@@ -1997,7 +1948,7 @@ fn binding_settings(
     let mut with_capture = || *capture = Some((i, Slot::With));
     if more.is_empty() {
         // Nothing else to fold away: no fold for one row.
-        optional_input(ui, p, &row, "Only while holding", WITH_TIP, &mut binding.with, kind, &mut with_capture);
+        optional_input(ui, p, &row, "仅在按住时", WITH_TIP, &mut binding.with, kind, &mut with_capture);
         return;
     }
     // More options, open or closed, and what's set in it.
@@ -2005,17 +1956,17 @@ fn binding_settings(
     let mut open = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
     let mut set = Vec::new();
     if let Some(w) = &binding.with {
-        set.push(format!("only while holding {}", w.label(kind)));
+        set.push(format!("仅在按住 {} 时", w.label(kind)));
     }
     for item in &more {
         if let More::TapLift(ms) = item
             && **ms != TAP_LIFT_MS
         {
-            set.push(format!("tap lift {ms} ms"));
+            set.push(format!("抬指 {ms} 毫秒"));
         }
     }
     if binding.hidden {
-        set.push("not shown on screen".to_string());
+        set.push("不在屏幕上显示".to_string());
     }
     gap(ui);
     ui.horizontal(|ui| {
@@ -2032,11 +1983,11 @@ fn binding_settings(
             0.0,
             format(FontId::new(13.0, theme::icons())),
         );
-        job.append("More options", 6.0, format(FontId::new(13.0, theme::medium())));
+        job.append("更多选项", 6.0, format(FontId::new(13.0, theme::medium())));
         let r = ui
             .add(egui::Button::new(job).frame(false).min_size(vec2(0.0, 28.0)))
             .on_hover_cursor(egui::CursorIcon::PointingHand)
-            .on_hover_text("Where it shows on the screen, and making it work only while another button is held");
+            .on_hover_text("它在屏幕上的位置，以及让它仅在按住另一个按钮时生效");
         if r.clicked() {
             open = !open;
             ui.data_mut(|d| d.insert_temp(id, open));
@@ -2053,32 +2004,30 @@ fn binding_settings(
     for item in more {
         match item {
             More::Area { half, center, whole } => {
-                let tip = "Where the finger moves. Drag its corners in Edit layout to change it";
-                row(ui, "Area", tip, &mut |ui| {
+                let tip = "手指移动的范围。在「编辑布局」中拖动四角即可更改";
+                row(ui, "区域", tip, &mut |ui| {
                     let (text, to_half, to_center) = if whole {
-                        ("Whole screen", [0.5, 0.5], Point::CENTER)
+                        ("整个屏幕", [0.5, 0.5], Point::CENTER)
                     } else {
-                        ("Right half", [0.25, 0.5], Point::new(0.75, 0.5))
+                        ("右半屏", [0.25, 0.5], Point::new(0.75, 0.5))
                     };
                     if widgets::text_button(ui, p, text)
-                        .on_hover_text(format!("Make the area the {}", text.to_lowercase()))
+                        .on_hover_text(format!("将区域设为{}", text.to_lowercase()))
                         .clicked()
                     {
                         *half = to_half;
                         *center = to_center;
                     }
-                    ui.label(widgets::muted(p, "or drag its corners in Edit layout").size(12.0));
+                    ui.label(widgets::muted(p, "或在「编辑布局」中拖动四角").size(12.0));
                 });
             }
             More::TapLift(ms) => {
-                let tip = "How long the finger stays up before and after a tap, so the game sees it lift and land \
-                           again. Raise it if fast taps go missing (a game at 30 frames a second needs more than 33 \
-                           ms); lower it to tap faster";
-                row(ui, "Tap lift", tip, &mut |ui| {
-                    number_slider(ui, SLIDER, egui::Slider::new(ms, 20..=200).suffix(" ms")).on_hover_text(tip);
+                let tip = "一次点按前后手指抬起的时间，让游戏能识别到抬起和落下。若快速点按会丢失（30 帧的游戏需要超过 33 毫秒），可调大；想点得更快则调小";
+                row(ui, "抬指时长", tip, &mut |ui| {
+                    number_slider(ui, SLIDER, egui::Slider::new(ms, 20..=200).suffix(" 毫秒")).on_hover_text(tip);
                     if *ms != TAP_LIFT_MS
-                        && widgets::text_button(ui, p, "Reset")
-                            .on_hover_text(format!("Back to {TAP_LIFT_MS} ms"))
+                        && widgets::text_button(ui, p, "重置")
+                            .on_hover_text(format!("恢复为 {TAP_LIFT_MS} 毫秒"))
                             .clicked()
                     {
                         *ms = TAP_LIFT_MS;
@@ -2086,7 +2035,7 @@ fn binding_settings(
                 });
             }
             More::Shown => {
-                row(ui, "Show on screen", SHOWN_TIP, &mut |ui| {
+                row(ui, "在屏幕上显示", SHOWN_TIP, &mut |ui| {
                     let mut shown = !binding.hidden;
                     widgets::switch(ui, p, &mut shown).on_hover_text(SHOWN_TIP);
                     binding.hidden = !shown;
@@ -2094,7 +2043,7 @@ fn binding_settings(
             }
         }
     }
-    optional_input(ui, p, &row, "Only while holding", WITH_TIP, &mut binding.with, kind, &mut with_capture);
+    optional_input(ui, p, &row, "仅在按住时", WITH_TIP, &mut binding.with, kind, &mut with_capture);
 }
 
 /// Whether binding `i`'s More options are open.
@@ -2137,19 +2086,15 @@ fn press_rows(
         Press::Toggle { .. } => Mode::Toggle,
     };
     let mut mode = was;
-    row(ui, "Finger down", "When the finger is on the screen", &mut |ui| {
+    row(ui, "手指按下", "手指何时落在屏幕上", &mut |ui| {
         widgets::segmented_tips(
             ui,
             p,
             &mut mode,
             &[
-                (Mode::Toggle, "Toggle", "A button puts the finger down, and the next press lifts it"),
-                (Mode::Hold, "While held", "The finger is down while a button is held"),
-                (
-                    Mode::Pushed,
-                    "While pushed",
-                    "The finger is down while the stick is pushed, and lifts when it's let go",
-                ),
+                (Mode::Toggle, "切换", "按一下手指落下，再按一下抬起"),
+                (Mode::Hold, "按住时", "按住按钮时手指保持按下"),
+                (Mode::Pushed, "推动时", "推动摇杆时手指按下，松开后抬起"),
             ],
         );
     });
@@ -2170,12 +2115,12 @@ fn press_rows(
     // The button, under the choice that needs it, saying what it does.
     if let Some(input) = press.input() {
         let what = if matches!(press, Press::Toggle { .. }) {
-            "puts the finger down, and lifts it"
+            "让手指落下，再按一下抬起"
         } else {
-            "holds the finger down"
+            "让手指保持按下"
         };
         row(ui, "", "", &mut |ui| {
-            if input_cap(ui, p, &input_text(input, kind), &cap_hover(&format!("The button that {what}"))).clicked() {
+            if input_cap(ui, p, &input_text(input, kind), &cap_hover(&format!("用于{what}的按钮"))).clicked() {
                 *capture = Some((i, Slot::Press));
             }
             ui.label(widgets::muted(p, what).size(12.5));
@@ -2200,23 +2145,23 @@ fn follow_stick(was: &Stick, now: &Stick, press: &mut Press) {
 /// clicked).
 fn stick_row(ui: &mut Ui, p: &theme::Palette, row: &Row, stick: &mut Stick) -> bool {
     let mut map = false;
-    row(ui, "Moved by", "A stick, the D-pad or four keys", &mut |ui| {
-        let r = widgets::chip_menu(ui, p, &stick.label()).on_hover_text("Pick a stick, the D-pad or keys");
+    row(ui, "由什么控制", "摇杆、方向键或四个按键", &mut |ui| {
+        let r = widgets::chip_menu(ui, p, &stick.label()).on_hover_text("选择摇杆、方向键或按键");
         egui::Popup::menu(&r).show(|ui| {
             for (s, label) in [
-                (Stick::Left, "Left stick"),
-                (Stick::Right, "Right stick"),
-                (Stick::Dpad, "D-pad"),
+                (Stick::Left, "左摇杆"),
+                (Stick::Right, "右摇杆"),
+                (Stick::Dpad, "方向键"),
                 (Stick::wasd(), "W A S D"),
-                (Stick::arrows(), "Arrow keys"),
+                (Stick::arrows(), "箭头键"),
             ] {
                 if ui.selectable_label(*stick == s, label).clicked() {
                     *stick = s;
                 }
             }
         });
-        map = widgets::text_button(ui, p, "Map keys")
-            .on_hover_text("Pick a key for each direction (up, right, down, left), to play on the keyboard")
+        map = widgets::text_button(ui, p, "映射按键")
+            .on_hover_text("为每个方向（上、右、下、左）选择一个按键，以便用键盘游玩")
             .clicked();
     });
     map
@@ -2250,7 +2195,7 @@ fn key_map_prompt(app: &mut App, ui: &mut Ui) {
                 let name = key.name().to_string();
                 if let Some(i) = map.keys.iter().position(|k| *k == name) {
                     map.refused = Some(format!(
-                        "{} is already {}",
+                        "{} 已经是 {}",
                         lighttouch_model::gamepad::preset::key_label(&name),
                         KEY_DIRECTIONS[i]
                     ));
@@ -2274,10 +2219,10 @@ fn key_map_prompt(app: &mut App, ui: &mut Ui) {
     modal.show(ui.ctx(), |ui| {
         ui.set_width(340.0);
         if step < 4 {
-            ui.label(RichText::new(format!("Press the key for {}", KEY_DIRECTIONS[step])).font(theme::title()));
+            ui.label(RichText::new(format!("按下 {} 对应的按键", KEY_DIRECTIONS[step])).font(theme::title()));
         }
         ui.add_space(2.0);
-        ui.label(widgets::muted(&p, format!("Step {} of 4 · Backspace goes back · Escape cancels", (step + 1).min(4))));
+        ui.label(widgets::muted(&p, format!("第 {} 步，共 4 步 · 退格键返回 · Esc 取消", (step + 1).min(4))));
         ui.add_space(8.0);
         let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 220.0), Sense::hover());
         draw_key_map(ui.painter(), &p, rect, &map.keys);
@@ -2285,10 +2230,10 @@ fn key_map_prompt(app: &mut App, ui: &mut Ui) {
         ui.label(RichText::new(note).size(12.5).color(theme::warning(&p)));
         ui.add_space(8.0);
         widgets::dialog_buttons(ui, |ui| {
-            if widgets::tonal(ui, &p, "Cancel").clicked() {
+            if widgets::tonal(ui, &p, "取消").clicked() {
                 cancel = true;
             }
-            if step > 0 && widgets::text_button(ui, &p, "Back").clicked() {
+            if step > 0 && widgets::text_button(ui, &p, "返回").clicked() {
                 back = true;
             }
         });
@@ -2368,7 +2313,7 @@ fn draw_key_map(painter: &egui::Painter, p: &theme::Palette, rect: Rect, keys: &
     }
 }
 
-/// "Press a button or key": the next input pressed binds (Escape cancels).
+/// "按下按钮或按键": the next input pressed binds (Escape cancels).
 fn capture_prompt(app: &mut App, ui: &mut Ui) {
     let p = app.palette;
     let Some(capture) = app.controller.capture.clone() else { return };
@@ -2420,9 +2365,9 @@ fn capture_prompt(app: &mut App, ui: &mut Ui) {
         ui.label(widgets::icon_text(icon, 26.0).color(p.primary));
         ui.add_space(6.0);
         let (title, detail) = if capture.slot == Slot::Stick {
-            ("Move a stick", "Or press the D-pad, W A S D, or an arrow key")
+            ("移动摇杆", "或按方向键、W A S D 或箭头键")
         } else {
-            ("Press a button or key", "On the controller or the keyboard")
+            ("按下按钮或按键", "在手柄或键盘上")
         };
         ui.label(RichText::new(title).font(theme::title()));
         ui.add_space(2.0);
@@ -2442,7 +2387,7 @@ fn capture_prompt(app: &mut App, ui: &mut Ui) {
             ui.painter().text(
                 rect.center(),
                 Align2::CENTER_CENTER,
-                "Or click here with a mouse button",
+                "或用鼠标键点击此处",
                 FontId::new(13.0, theme::medium()),
                 p.on_surface_variant,
             );
@@ -2459,7 +2404,7 @@ fn capture_prompt(app: &mut App, ui: &mut Ui) {
         }
         ui.add_space(16.0);
         widgets::dialog_buttons(ui, |ui| {
-            if widgets::tonal(ui, &p, "Cancel").clicked() {
+            if widgets::tonal(ui, &p, "取消").clicked() {
                 cancelled = true;
             }
         });
@@ -2539,7 +2484,7 @@ fn capture_prompt(app: &mut App, ui: &mut Ui) {
 pub fn dock_button(app: &mut App, ui: &mut Ui) {
     let p = app.palette;
     let on = app.model.gamepads.active.is_some();
-    let r = widgets::dock_button(ui, &p, GAME_CONTROLLER, "Controls", true, on.then_some(p.primary));
+    let r = widgets::dock_button(ui, &p, GAME_CONTROLLER, "控制", true, on.then_some(p.primary));
     if r.clicked() {
         app.controller.open = !app.controller.open;
         if app.controller.open {

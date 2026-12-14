@@ -157,7 +157,11 @@ impl Volume {
         if inline >= fork.recorded_blocks as u64 || file_id == EXTENTS_ID {
             return Ok(fork.extents.clone());
         }
-        let mut more = self.overflow()?.get(&((file_id as u64) << 8 | if resource { 0xFF } else { 0 })).cloned().unwrap_or_default();
+        let mut more = self
+            .overflow()?
+            .get(&((file_id as u64) << 8 | if resource { 0xFF } else { 0 }))
+            .cloned()
+            .unwrap_or_default();
         more.sort_by_key(|(start, _)| *start);
         let mut all = fork.extents.clone();
         all.extend(more.into_iter().flat_map(|(_, e)| e));
@@ -308,7 +312,10 @@ impl Volume {
                 }
                 let key_len = be16(buf, o) as usize;
                 let name_len = be16(buf, o + 12) as usize;
-                if name_len != want.len() || o + 14 + 2 * name_len > end || (0..name_len).any(|k| be16(buf, o + 14 + 2 * k) != want[k]) {
+                if name_len != want.len()
+                    || o + 14 + 2 * name_len > end
+                    || (0..name_len).any(|k| be16(buf, o + 14 + 2 * k) != want[k])
+                {
                     continue;
                 }
                 let body = o + 2 + key_len;
@@ -328,7 +335,9 @@ impl Volume {
 
     /// decmpfs types 3 (zlib, inline in the attribute) and 4 (zlib, 64 KiB blocks in the resource fork).
     fn decompressed(&self, r: &CatalogRecord) -> Result<Vec<u8>> {
-        let x = self.decmpfs_header(r.cnid)?.ok_or_else(|| crate::unsupported!("{}: compressed, no decmpfs attribute", r.name))?;
+        let x = self
+            .decmpfs_header(r.cnid)?
+            .ok_or_else(|| crate::unsupported!("{}: compressed, no decmpfs attribute", r.name))?;
         let kind = le32(&x, 4);
         let size = le64(&x, 8) as usize;
         let inflate = |c: &[u8], max: usize| -> Result<Vec<u8>> {
@@ -353,7 +362,11 @@ impl Volume {
         let out = match kind {
             3 => inflate(&x[16..], size)?,
             4 => {
-                let rf = r.resource.as_ref().filter(|f| f.logical_size >= 260).ok_or_else(|| crate::unsupported!("{}: no compressed resource fork", r.name))?;
+                let rf = r
+                    .resource
+                    .as_ref()
+                    .filter(|f| f.logical_size >= 260)
+                    .ok_or_else(|| crate::unsupported!("{}: no compressed resource fork", r.name))?;
                 let fork = self.read(rf, r.cnid, true, 0, rf.logical_size as usize)?;
                 let base = be32(&fork, 0) as usize + 4;
                 let n = le32(&fork, base) as usize;
@@ -495,15 +508,20 @@ impl Volume {
         let mut cid = ROOT_ID;
         let mut hit = None;
         for part in path.split('/').filter(|p| !p.is_empty()) {
-            let r = idx.get(&(cid, catalog_name(part))).ok_or_else(|| {
-                crate::internal!("{}: not in the catalog: {path} (stuck at {part})", self.name())
-            })?;
+            let r = idx
+                .get(&(cid, catalog_name(part)))
+                .ok_or_else(|| crate::internal!("{}: not in the catalog: {path} (stuck at {part})", self.name()))?;
             cid = r.cnid;
             hit = Some(r.clone());
         }
         match hit {
             Some(r) => Ok(r),
-            None => self.catalog()?.iter().find(|r| r.cnid == ROOT_ID).cloned().ok_or_else(|| crate::unsupported!("no root folder")),
+            None => self
+                .catalog()?
+                .iter()
+                .find(|r| r.cnid == ROOT_ID)
+                .cloned()
+                .ok_or_else(|| crate::unsupported!("no root folder")),
         }
     }
 
@@ -523,7 +541,11 @@ impl Volume {
         let recs = self.catalog()?;
         let by_id: HashMap<u32, &CatalogRecord> = recs.iter().map(|r| (r.cnid, r)).collect();
         let mut memo: HashMap<u32, Option<String>> = HashMap::from([(ROOT_ID, Some(String::new()))]);
-        fn path(id: u32, by_id: &HashMap<u32, &CatalogRecord>, memo: &mut HashMap<u32, Option<String>>) -> Option<String> {
+        fn path(
+            id: u32,
+            by_id: &HashMap<u32, &CatalogRecord>,
+            memo: &mut HashMap<u32, Option<String>>,
+        ) -> Option<String> {
             if let Some(p) = memo.get(&id) {
                 return p.clone();
             }
@@ -533,7 +555,11 @@ impl Volume {
                         None
                     } else {
                         path(r.parent, by_id, memo).map(|parent| {
-                            if parent.is_empty() { posix_name(&r.name) } else { format!("{parent}/{}", posix_name(&r.name)) }
+                            if parent.is_empty() {
+                                posix_name(&r.name)
+                            } else {
+                                format!("{parent}/{}", posix_name(&r.name))
+                            }
                         })
                     }
                 }
@@ -599,7 +625,14 @@ impl Volume {
     /// Sets uid/gid (and with `mode`, the permission bits; the file type is kept) on each path's catalog record, in
     /// place. Without `mode` a record already at (uid, gid) is left alone; returns the number of records changed.
     /// Fails before writing anything if a path is missing.
-    pub fn set_owner(&self, paths: &[&str], uid: u32, gid: u32, mode: Option<u16>, flags: Option<u32>) -> Result<usize> {
+    pub fn set_owner(
+        &self,
+        paths: &[&str],
+        uid: u32,
+        gid: u32,
+        mode: Option<u16>,
+        flags: Option<u32>,
+    ) -> Result<usize> {
         let idx = self.index()?;
         let mut targets = Vec::new();
         for p in paths {
@@ -741,7 +774,8 @@ impl Volume {
     /// whichever carry the signature.
     fn header_offsets(&self) -> Vec<u64> {
         let size = self.file.metadata().map(|m| m.len()).unwrap_or(0);
-        let mut at: Vec<u64> = [1024, (self.total_blocks * self.block_size).wrapping_sub(1024), size.wrapping_sub(1024)].into();
+        let mut at: Vec<u64> =
+            [1024, (self.total_blocks * self.block_size).wrapping_sub(1024), size.wrapping_sub(1024)].into();
         at.sort();
         at.dedup();
         at.into_iter()
@@ -758,7 +792,8 @@ impl Volume {
 
     fn header(&self) -> Result<[u8; 512]> {
         let mut vh = [0u8; 512];
-        posio::read_exact_at(&self.file, &mut vh, 1024).map_err(|_| crate::internal!("read the header of {}", self.name()))?;
+        posio::read_exact_at(&self.file, &mut vh, 1024)
+            .map_err(|_| crate::internal!("read the header of {}", self.name()))?;
         Ok(vh)
     }
 
@@ -771,7 +806,9 @@ impl Volume {
             return Ok(None);
         }
         let mut jib = [0u8; 52]; // flags, device_signature[8], offset, size
-        if posio::read_exact_at(&self.file, &mut jib, be32(&vh, 12) as u64 * self.block_size).is_err() || be32(&jib, 0) & 3 != 1 {
+        if posio::read_exact_at(&self.file, &mut jib, be32(&vh, 12) as u64 * self.block_size).is_err()
+            || be32(&jib, 0) & 3 != 1
+        {
             return Ok(None);
         }
         let (offset, size) = (be64(&jib, 36), be64(&jib, 44));
@@ -792,7 +829,8 @@ impl Volume {
         let mut out = Vec::new();
         for (at, n) in [(be32(&vh, 12) as u64 * self.block_size, self.block_size), (offset, size)] {
             let mut bytes = vec![0u8; n as usize];
-            posio::read_exact_at(&self.file, &mut bytes, at).map_err(|_| crate::internal!("read the journal of {}", self.name()))?;
+            posio::read_exact_at(&self.file, &mut bytes, at)
+                .map_err(|_| crate::internal!("read the journal of {}", self.name()))?;
             out.push((at, bytes));
         }
         Ok(Some(out))
@@ -804,10 +842,12 @@ impl Volume {
         if !self.writable {
             return Err(crate::internal!("{} is open read-only", self.name()));
         }
-        let (offset, size, _) = self.journal()?.ok_or_else(|| crate::internal!("{} has no journal in the volume", self.name()))?;
+        let (offset, size, _) =
+            self.journal()?.ok_or_else(|| crate::internal!("{} has no journal in the volume", self.name()))?;
         let at = be32(&self.header()?, 12) as u64 * self.block_size;
         let mut jib = [0u8; 4];
-        posio::read_exact_at(&self.file, &mut jib, at).map_err(|_| crate::internal!("read the journal info block of {}", self.name()))?;
+        posio::read_exact_at(&self.file, &mut jib, at)
+            .map_err(|_| crate::internal!("read the journal info block of {}", self.name()))?;
         let flags = be32(&jib, 0) | 4;
         self.restore(&[(offset, vec![0u8; size as usize]), (at, flags.to_be_bytes().to_vec())])
     }
@@ -819,7 +859,8 @@ impl Volume {
         }
         for at in self.header_offsets() {
             let mut a = [0u8; 4];
-            posio::read_exact_at(&self.file, &mut a, at + 4).map_err(|_| crate::internal!("read volume header at {at} of {}", self.name()))?;
+            posio::read_exact_at(&self.file, &mut a, at + 4)
+                .map_err(|_| crate::internal!("read volume header at {at} of {}", self.name()))?;
             let v = be32(&a, 0) | 0x4000_0000;
             posio::write_all_at(&self.file, &v.to_be_bytes(), at + 4)
                 .map_err(|_| crate::internal!("write volume header at {at} of {}", self.name()))?;
@@ -832,7 +873,8 @@ impl Volume {
             return Err(crate::internal!("{} is open read-only", self.name()));
         }
         for (offset, bytes) in pieces {
-            posio::write_all_at(&self.file, bytes, *offset).map_err(|_| crate::internal!("write {} at {offset}", self.name()))?;
+            posio::write_all_at(&self.file, bytes, *offset)
+                .map_err(|_| crate::internal!("write {} at {offset}", self.name()))?;
         }
         Ok(())
     }

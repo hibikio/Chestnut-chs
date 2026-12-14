@@ -1,0 +1,15 @@
+{
+  "crates/lighttouch/src/ui/location.rs": {
+    "Back to settings": "返回设置",
+    "Location": "位置",
+    "Position": "位置",
+    "Latitude and longitude": "纬度和经度",
+    "Set": "设置",
+    "Longitude": "经度",
+    "Latitude": "纬度",
+    "Cupertino, the default": "库比蒂诺（默认）",
+    "Go there": "前往",
+    "Latitude -90 to 90, longitude -180 to 180.": "纬度范围 -90 到 90，经度范围 -180 到 180。",
+    "{:.6}, {:.6}": "{:.6}, {:.6}"
+  }
+}

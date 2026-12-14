@@ -23,20 +23,20 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         egui::Frame::new().inner_margin(egui::Margin::symmetric(margin as i8, 0)).show(ui, |ui| {
             ui.set_max_width(width);
             ui.horizontal(|ui| {
-                if widgets::icon_button(ui, &p, icons::BACK, "Back to settings").clicked() {
+                if widgets::icon_button(ui, &p, icons::BACK, "返回设置").clicked() {
                     app.page = Page::Settings;
                 }
-                ui.label(RichText::new("Network").font(theme::headline()));
+                ui.label(RichText::new("网络").font(theme::headline()));
             });
             ui.scope(|ui| {
-                widgets::section(ui, &p, "Connection");
+                widgets::section(ui, &p, "连接");
                 widgets::card(ui, &p, |ui| {
                     widgets::setting_row(
                         ui,
                         &p,
                         icons::GLOBE,
-                        "Enable networking",
-                        "Let the emulated device connect through this computer's internet connection",
+                        "启用网络",
+                        "让模拟设备通过这台电脑的网络连接上网",
                         |ui| {
                             widgets::switch(ui, &p, &mut edited.enabled);
                         },
@@ -45,11 +45,10 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                 note(
                     ui,
                     &p,
-                    "Changes apply right away, even while the device is running: reload the page to use them. The \
-                     first time networking is on in a session, the device takes a few seconds to set up.",
+                    "更改会立即生效，即使设备正在运行；重新加载页面即可使用。每次会话中第一次开启网络时，设备需要几秒钟完成配置。",
                 );
 
-                widgets::section(ui, &p, "Browse with");
+                widgets::section(ui, &p, "浏览方式");
                 widgets::card(ui, &p, |ui| {
                     route_row(
                         ui,
@@ -57,7 +56,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                         &mut edited.route,
                         Route::Direct,
                         icons::GLOBE,
-                        "Connect to websites as they are today",
+                        "连接现在的网站",
                     );
                     route_row(
                         ui,
@@ -65,33 +64,32 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                         &mut edited.route,
                         Route::Archive,
                         icons::CLOCK_COUNTER,
-                        "Visit pages preserved by the Internet Archive",
+                        "访问互联网档案馆保存的页面",
                     );
                     if edited.route == Route::Archive {
                         let date = edited.date();
-                        widgets::setting_row(ui, &p, icons::CLOCK, "Archive date", "", |ui| {
+                        widgets::setting_row(ui, &p, icons::CLOCK, "存档日期", "", |ui| {
                             if let Some(day) = date_picker(ui, date, today) {
                                 edited.archive_date = day.compact();
                             }
                         });
-                        const HELP: &str = "Uses the closest available capture. Some pages, images and online \
-                                            services weren't archived. Forms and sign-ins need Direct internet.";
+                        const HELP: &str = "使用最接近的可用存档快照。部分页面、图片和在线服务未被存档。表单和登录需要使用「直连」方式。";
                         Frame::new().inner_margin(Margin { left: 30, right: 0, top: 0, bottom: 4 }).show(ui, |ui| {
                             ui.label(widgets::muted(&p, HELP).size(12.5));
                         });
                     }
                 });
 
-                widgets::section(ui, &p, "Compatibility");
+                widgets::section(ui, &p, "兼容性");
                 widgets::card(ui, &p, |ui| {
                     widgets::setting_row(
                         ui,
                         &p,
                         icons::INFO,
-                        "HTTPS compatibility",
-                        "Connect old iOS to modern HTTPS websites",
+                        "HTTPS 兼容",
+                        "让旧版 iOS 连接现代的 HTTPS 网站",
                         |ui| {
-                            if widgets::tonal(ui, &p, "Learn more").clicked() {
+                            if widgets::tonal(ui, &p, "了解更多").clicked() {
                                 show_https = true;
                             }
                         },
@@ -101,8 +99,8 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                             ui,
                             &p,
                             icons::WIFI,
-                            "Allow local network",
-                            "Reach other devices on your network. Off by default",
+                            "允许访问局域网",
+                            "访问你所在网络中的其他设备。默认关闭",
                             |ui| {
                                 widgets::switch(ui, &p, &mut edited.local_network);
                             },
@@ -112,7 +110,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             });
 
             if active {
-                widgets::section(ui, &p, "Current session");
+                widgets::section(ui, &p, "当前会话");
                 widgets::card(ui, &p, |ui| session_info(ui, &p, status.as_ref()));
             }
             ui.add_space(28.0);
@@ -175,55 +173,54 @@ fn session_info(ui: &mut Ui, p: &theme::Palette, status: Option<&NetworkStatus>)
     ui.spacing_mut().item_spacing.y = 12.0;
     ui.horizontal(|ui| {
         ui.label(widgets::icon_text(icons::INFO, 18.0).color(p.on_surface_variant));
-        ui.label(widgets::muted(p, "Connection information for this session").size(12.5));
+        ui.label(widgets::muted(p, "本次会话的连接信息").size(12.5));
     });
     let Some(status) = status else {
-        info_line(ui, p, "Connection", "Waiting for network status…", false);
+        info_line(ui, p, "连接", "正在等待网络状态…", false);
         return;
     };
     let mode = status.applied.mode;
     let connection = match mode {
-        NetworkMode::Off => "Networking is off",
+        NetworkMode::Off => "网络已关闭",
         NetworkMode::Direct => Route::Direct.label(),
         NetworkMode::Archive => Route::Archive.label(),
     };
-    info_line(ui, p, "Connection", connection, false);
+    info_line(ui, p, "连接", connection, false);
     if mode == NetworkMode::Archive {
         let date = Day::parse(&status.applied.archive_date).map_or(status.applied.archive_date.clone(), Day::long);
-        info_line(ui, p, "Archive date", &date, false);
+        info_line(ui, p, "存档日期", &date, false);
     }
     if mode != NetworkMode::Off || status.setup_error {
-        let label = if status.setup_error { "Guest setup needs attention" } else { "Guest setup" };
-        let setup =
-            if status.setup == "Ready" { "Ready — certificate and proxy settings installed" } else { &status.setup };
+        let label = if status.setup_error { "客户机配置需要处理" } else { "客户机配置" };
+        let setup = if status.setup == "Ready" { "就绪 — 证书与代理设置已安装" } else { &status.setup };
         info_line(ui, p, label, setup, status.setup_error);
     }
     if mode != NetworkMode::Off {
-        info_line(ui, p, "Web activity", &status.activity, false);
+        info_line(ui, p, "网络活动", &status.activity, false);
         if status.connections > 0 {
             let totals = format!(
-                "Connections received: {}\nFinished: {} · Errors: {}",
+                "收到的连接：{}
+已完成：{} · 错误：{}",
                 status.connections, status.completed, status.failed
             );
-            info_line(ui, p, "Session totals", &totals, false);
+            info_line(ui, p, "会话总计", &totals, false);
         }
         if !status.last_result.is_empty() {
-            let label = if status.last_result_error { "Last result (error)" } else { "Last result" };
+            let label = if status.last_result_error { "最近结果（错误）" } else { "最近结果" };
             info_line(ui, p, label, &status.last_result, status.last_result_error);
         }
         if status.setup == "Ready" && status.connections == 0 {
             ui.label(
                 widgets::muted(
                     p,
-                    "Setup is complete. Open a page in Safari to check the connection. Being ready doesn't confirm \
-                     that a website can load.",
+                    "配置已完成。在 Safari 中打开一个页面以检查连接。显示就绪并不代表某个网站一定能加载。",
                 )
                 .size(12.5),
             );
         }
     }
     if !status.notice.is_empty() {
-        info_line(ui, p, "Settings update", &status.notice, false);
+        info_line(ui, p, "设置更新", &status.notice, false);
     }
 }
 
@@ -250,23 +247,19 @@ fn https_dialog(ctx: &egui::Context, p: &theme::Palette) -> bool {
         ui.set_width(400.0);
         ui.label(widgets::icon_text(icons::INFO, 26.0).color(p.primary));
         ui.add_space(6.0);
-        ui.label(RichText::new("HTTPS compatibility").font(theme::title()));
+        ui.label(RichText::new("HTTPS 兼容").font(theme::title()));
         ui.add_space(4.0);
         for text in [
-            "Old versions of iOS can't connect to many HTTPS websites today. Chestnut gives the emulated device its \
-             own proxy certificate, then connects to websites using modern TLS and the certificates this computer \
-             trusts.",
-            "The certificate is trusted only inside the emulated device. This computer's certificate settings stay as \
-             they are. Apps that pin certificates may still refuse the connection.",
-            "Setup runs once the guest tools are available, at startup or when you turn networking on. If setup \
-             fails, update guest tools and restart the device.",
+            "旧版 iOS 如今无法连接许多 HTTPS 网站。Chestnut 会为模拟设备提供一张自己的代理证书，然后用现代 TLS 和这台电脑信任的证书连接网站。",
+            "该证书只在模拟设备内部受信任，这台电脑的证书设置保持不变。固定证书的应用仍可能拒绝连接。",
+            "客户机工具可用后，配置会在启动时或开启网络时进行。如果配置失败，请更新客户机工具并重启设备。",
         ] {
             ui.label(widgets::muted(p, text));
             ui.add_space(6.0);
         }
         ui.add_space(10.0);
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if widgets::text_button(ui, p, "Got it").clicked() {
+            if widgets::text_button(ui, p, "知道了").clicked() {
                 open = false;
             }
         });

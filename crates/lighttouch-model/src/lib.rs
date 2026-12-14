@@ -253,7 +253,7 @@ impl Model {
             );
         }
         if let Some(request) = &model.interrupted {
-            app_log!("a preparation of {} was interrupted when Chestnut last closed", request.firmware_id);
+            app_log!("上次 Chestnut 关闭时，{} 的准备被中断了", request.firmware_id);
         }
         model
     }
@@ -266,8 +266,8 @@ impl Model {
     pub fn tick(&mut self) {
         while let Ok(result) = self.screenshots.1.try_recv() {
             match result {
-                Ok(dir) => self.notify(format!("Screenshot saved to {}", dir.display())),
-                Err(e) => self.error = Some(format!("Couldn't save the screenshot: {e}")),
+                Ok(dir) => self.notify(format!("截图已保存到 {}", dir.display())),
+                Err(e) => self.error = Some(format!("无法保存截图：{e}")),
             }
         }
         let mut ended = false;
@@ -363,7 +363,7 @@ impl Model {
         let usb_problem = live.and_then(|s| {
             s.usb_error.clone().or_else(|| {
                 (!self.resources.usbmuxd().is_file())
-                    .then(|| "App installs aren't included in this build (its USB bridge is missing).".to_string())
+                    .then(|| "此版本不包含 App 安装功能（缺少 USB 桥接组件）。".to_string())
             })
         });
         self.store.follow(
@@ -381,7 +381,7 @@ impl Model {
             match result {
                 Ok(path) => {
                     app_log!("logs exported");
-                    self.notify(format!("Logs saved to {}", path.display()));
+                    self.notify(format!("日志已保存到 {}", path.display()));
                 }
                 Err(e) => self.error = Some(e),
             }
@@ -406,7 +406,7 @@ impl Model {
         if let Some(library) = &self.library {
             match library.records() {
                 Ok(records) => self.devices = records.into_iter().map(Device::from_record).collect(),
-                Err(e) => self.error = Some(format!("Couldn't read your devices: {e}")),
+                Err(e) => self.error = Some(format!("无法读取你的设备：{e}")),
             }
         }
     }
@@ -555,7 +555,7 @@ impl Model {
         match Library::open(&self.dirs.library()) {
             Ok(library) => self.library = Some(library),
             Err(e) => {
-                self.error = Some(format!("Couldn't open your devices: {e}"));
+                self.error = Some(format!("无法打开你的设备：{e}"));
                 self.devices.clear();
                 return false;
             }
@@ -574,9 +574,9 @@ impl Model {
     /// Why the devices folder can't change now, if it can't.
     pub fn library_locked(&self) -> Option<String> {
         if self.any_running() {
-            Some("Stop the running devices first".into())
+            Some("请先停止正在运行的设备".into())
         } else if self.task.is_some() {
-            Some("Wait for the current task to finish".into())
+            Some("请等待当前任务完成".into())
         } else {
             None
         }
@@ -623,7 +623,7 @@ impl Model {
         );
         if let Some(dir) = &target {
             if let Err(e) = std::fs::create_dir_all(dir.join("records")) {
-                self.error = Some(format!("Couldn't use {}: {e}", dir.display()));
+                self.error = Some(format!("无法使用 {}：{e}", dir.display()));
                 return;
             }
         }
@@ -637,7 +637,7 @@ impl Model {
     }
 
     fn library(&self) -> Result<&Library, String> {
-        self.library.as_ref().ok_or_else(|| "The device library is unavailable".to_string())
+        self.library.as_ref().ok_or_else(|| "设备库不可用".to_string())
     }
 
     /// Move a device to the gap `gap` of the list (`device_order::gap_at`: 0 is above the first, `devices.len()` below
@@ -647,7 +647,7 @@ impl Model {
         let Some(to) = device_order::destination(from, gap, self.devices.len()) else { return };
         device_order::move_item(&mut self.devices, from, to);
         if let Err(e) = self.library().and_then(|l| l.move_to(id, to).map_err(|e| e.to_string())) {
-            self.error = Some(format!("Couldn't reorder your devices: {e}"));
+            self.error = Some(format!("无法重新排列你的设备：{e}"));
             self.refresh();
         }
     }
@@ -703,10 +703,10 @@ impl Model {
                         session.name = name.clone();
                     }
                 }
-                self.notify(format!("Renamed to {name}"));
+                self.notify(format!("已重命名为 {name}"));
                 self.refresh();
             }
-            Err(e) => self.error = Some(format!("Couldn't rename it: {e}")),
+            Err(e) => self.error = Some(format!("无法重命名：{e}")),
         }
     }
 
@@ -719,10 +719,10 @@ impl Model {
             Ok(()) => {
                 let _ = std::fs::remove_dir_all(self.dirs.pairing(id));
                 let _ = std::fs::remove_dir_all(self.dirs.network().join(id));
-                self.notify("Device deleted");
+                self.notify("设备已删除");
                 self.refresh();
             }
-            Err(e) => self.error = Some(format!("Couldn't delete it: {e}")),
+            Err(e) => self.error = Some(format!("无法删除：{e}")),
         }
     }
 
@@ -737,7 +737,7 @@ impl Model {
             return;
         }
         let Some(device) = self.selected().cloned() else {
-            self.error = Some("Select a device first".into());
+            self.error = Some("请先选择一台设备".into());
             return;
         };
         // Hand over newer bundled guest tools; iOS installs them during this boot. Not to a save state: it runs the
@@ -832,7 +832,7 @@ impl Model {
             guest_socket: self.store.guest_socket(),
         };
         self.exporting = true;
-        self.notify("Saving the logs…");
+        self.notify("正在保存日志……");
         let (tx, waker) = (self.exports.0.clone(), self.waker.clone());
         std::thread::spawn(move || {
             let _ = tx.send(diagnostics::export(&request, &dest).map(|_| dest));
@@ -847,11 +847,11 @@ impl Model {
 
     pub fn stop(&mut self) {
         if self.store.mutating_on(self.session.as_ref().and_then(|s| s.usb_socket.as_deref())) {
-            self.notify("An app is being installed; stop the device once it finishes.");
+            self.notify("正在安装 App；请等它完成后再停止设备。");
             return;
         }
         if self.session.as_ref().is_some_and(|s| self.imports.adding(&s.record_id)) {
-            self.notify("iOS is adding an item to its library; stop the device once it finishes.");
+            self.notify("iOS 正在向资料库添加项目；请等它完成后再停止设备。");
             return;
         }
         if let Some(session) = &mut self.session {
@@ -917,7 +917,7 @@ impl Model {
     /// app's, not a device's. An out-of-range position is refused with a message.
     pub fn set_location(&mut self, location: lighttouch_core::location::Location) {
         if !location.valid() {
-            self.error = Some("Latitude is -90 to 90 and longitude -180 to 180 degrees".into());
+            self.error = Some("纬度范围为 -90 到 90，经度范围为 -180 到 180 度".into());
             return;
         }
         if location == self.settings.location {
@@ -994,7 +994,7 @@ impl Model {
 
     pub fn save_settings(&mut self) {
         if let Err(e) = self.settings.save(&self.dirs.settings()) {
-            self.error = Some(format!("Couldn't save settings: {e}"));
+            self.error = Some(format!("无法保存设置：{e}"));
         }
     }
 
@@ -1003,7 +1003,7 @@ impl Model {
     pub fn update_guest_tools(&mut self, pack: &Path) {
         let Some(device) = self.selected().cloned() else { return };
         if self.session_active() {
-            self.error = Some(format!("Stop {} first", device.name));
+            self.error = Some(format!("请先停止 {}", device.name));
             return;
         }
         let result =
@@ -1011,10 +1011,10 @@ impl Model {
         match result {
             Ok(_) => {
                 app_log!("guest tools for {} replaced with {}", device.name, pack.display());
-                self.notify("Guest tools updated; they install at the next start");
+                self.notify("客户机工具已更新；将在下次启动时安装");
                 self.refresh();
             }
-            Err(e) => self.error = Some(format!("Couldn't update the guest tools: {e}")),
+            Err(e) => self.error = Some(format!("无法更新客户机工具：{e}")),
         }
     }
 
@@ -1022,9 +1022,9 @@ impl Model {
     pub fn toggle_recording(&mut self) {
         let Some(session) = &mut self.session else { return };
         if let Some(dir) = session.stop_recording() {
-            self.notify(format!("Profile saved to {}", dir.display()));
+            self.notify(format!("配置已保存到 {}", dir.display()));
         } else if let Err(e) = session.start_recording(&self.dirs.profiles(), &chrono_like_stamp()) {
-            self.error = Some(format!("Couldn't record a profile: {e}"));
+            self.error = Some(format!("无法录制配置：{e}"));
         }
     }
 
@@ -1032,14 +1032,14 @@ impl Model {
     pub fn recording_status(&self) -> Option<String> {
         let (dir, started) = self.session.as_ref()?.recording.as_ref()?;
         let bytes = std::fs::metadata(dir.join("events.tsv")).map_or(0, |m| m.len());
-        Some(format!("Recording… {} s, {:.1} MB", started.elapsed().as_secs(), bytes as f64 / 1e6))
+        Some(format!("录制中…… {} 秒，{:.1} MB", started.elapsed().as_secs(), bytes as f64 / 1e6))
     }
 
     /// Save the current guest screen into the Pictures folder.
     pub fn screenshot(&mut self) {
         let dir = self.dirs.screenshots();
         if let Err(e) = std::fs::create_dir_all(&dir) {
-            self.error = Some(format!("Couldn't save the screenshot: {e}"));
+            self.error = Some(format!("无法保存截图：{e}"));
             return;
         }
         let stamp = chrono_like_stamp();
@@ -1050,7 +1050,7 @@ impl Model {
             let _ = tx.send(result.map(|_| dir));
             waker();
         }) {
-            self.error = Some(format!("Couldn't save the screenshot: {e}"));
+            self.error = Some(format!("无法保存截图：{e}"));
         }
     }
 
@@ -1060,7 +1060,7 @@ impl Model {
             return;
         }
         if let Some(missing) = &self.missing_library {
-            self.error = Some(format!("Your devices folder {} isn't there (Settings → Storage)", missing.display()));
+            self.error = Some(format!("你的设备文件夹 {} 不存在（设置 → 存储）", missing.display()));
             return;
         }
         let context = prepare::PrepareContext {
@@ -1082,7 +1082,7 @@ impl Model {
         }
         let Some(device) = self.devices.iter().find(|d| d.id == id).cloned() else { return };
         if self.running().iter().any(|(r, phase)| r == id && phase.active()) {
-            self.error = Some(format!("Stop {} before exporting it", device.name));
+            self.error = Some(format!("导出前请先停止 {}", device.name));
             return;
         }
         app_log!("exporting {} to {}", device.name, dest.display());
@@ -1100,7 +1100,7 @@ impl Model {
             return;
         }
         if let Some(missing) = &self.missing_library {
-            self.error = Some(format!("Your devices folder {} isn't there (Settings → Storage)", missing.display()));
+            self.error = Some(format!("你的设备文件夹 {} 不存在（设置 → 存储）", missing.display()));
             return;
         }
         app_log!("importing a device from {}", source.display());

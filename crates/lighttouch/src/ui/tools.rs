@@ -189,9 +189,9 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
             ui.horizontal(|ui| {
                 ui.set_min_height(44.0);
                 ui.label(widgets::icon_text(icons::TOOLBOX, 20.0).color(p.primary));
-                ui.label(RichText::new("Tools").font(theme::title()));
+                ui.label(RichText::new("工具").font(theme::title()));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if widgets::icon_button_sized(ui, &p, icons::CLOSE, "Close Tools", 34.0, true).clicked() {
+                    if widgets::icon_button_sized(ui, &p, icons::CLOSE, "关闭工具", 34.0, true).clicked() {
                         let ctx = ui.ctx().clone();
                         toggle(app, &ctx, None);
                     }
@@ -199,11 +199,11 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
             });
             ui.add_space(6.0);
             let mut tabs = vec![
-                (Tab::Import, "Import"),
-                (Tab::Files, "Files"),
-                (Tab::Apps, "Apps"),
-                (Tab::Info, "Info"),
-                (Tab::Logs, "Logs"),
+                (Tab::Import, "导入"),
+                (Tab::Files, "文件"),
+                (Tab::Apps, "应用"),
+                (Tab::Info, "信息"),
+                (Tab::Logs, "日志"),
             ];
             if ssh {
                 tabs.push((Tab::Ssh, "SSH"));
@@ -284,7 +284,7 @@ fn import_tab(app: &mut App, ui: &mut Ui) {
     let outline = if lit { p.primary } else { p.outline };
     dashed_round_rect(ui.painter(), rect.shrink(1.0), theme::radius::CARD as f32, Stroke::new(1.5, outline));
     let alpha = if usable { 1.0 } else { 0.45 };
-    let lanes = [(Kind::Song, "Music"), (Kind::Video, "Videos"), (Kind::Photo, "Photos")];
+    let lanes = [(Kind::Song, "音乐"), (Kind::Video, "视频"), (Kind::Photo, "照片")];
     let lane_w = 84.0;
     let start = rect.center().x - lane_w * 1.5;
     for (i, (kind, label)) in lanes.iter().enumerate() {
@@ -306,7 +306,7 @@ fn import_tab(app: &mut App, ui: &mut Ui) {
             p.on_surface_variant.gamma_multiply(alpha),
         );
     }
-    let headline = if lit { "Drop to import" } else { "Drop music, videos and photos here" };
+    let headline = if lit { "松开以导入" } else { "把音乐、视频和照片拖到这里" };
     ui.painter().text(
         egui::pos2(rect.center().x, rect.top() + 112.0),
         Align2::CENTER_CENTER,
@@ -327,20 +327,19 @@ fn import_tab(app: &mut App, ui: &mut Ui) {
             child.label(RichText::new(why).size(12.5).color(theme::warning(&p)));
         }
         (None, false) => {
-            child.label(widgets::muted(&p, "Start the device to import.").size(12.5));
+            child.label(widgets::muted(&p, "启动设备后才能导入。").size(12.5));
         }
         (None, true) => {
             let row_w = 290.0;
             child.allocate_ui_with_layout(vec2(row_w, 44.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                if widgets::primary(ui, &p, "Choose files…").clicked() {
-                    if let Some(files) =
-                        rfd::FileDialog::new().set_title("Import music, videos and photos").pick_files()
+                if widgets::primary(ui, &p, "选择文件…").clicked() {
+                    if let Some(files) = rfd::FileDialog::new().set_title("导入音乐、视频和照片").pick_files()
                     {
                         app.model.import_media(files);
                     }
                 }
-                if widgets::text_button(ui, &p, "Choose a folder…").clicked() {
-                    if let Some(folders) = rfd::FileDialog::new().set_title("Import a folder").pick_folders() {
+                if widgets::text_button(ui, &p, "选择文件夹…").clicked() {
+                    if let Some(folders) = rfd::FileDialog::new().set_title("导入文件夹").pick_folders() {
                         app.model.import_media(folders);
                     }
                 }
@@ -354,8 +353,8 @@ fn import_tab(app: &mut App, ui: &mut Ui) {
         ui.label(
             widgets::muted(
                 &p,
-                "Songs go to Music, movies to Videos and pictures to Photos. Files iOS can't play are converted first; \
-                 importing the same file again doesn't add it twice.",
+                "歌曲会进入「音乐」，影片进入「视频」，图片进入「照片」。iOS 无法播放的文件会先转换；\
+                 再次导入同一文件不会重复添加。",
             )
             .size(12.5),
         );
@@ -366,13 +365,13 @@ fn import_tab(app: &mut App, ui: &mut Ui) {
     ui.horizontal(|ui| {
         ui.set_min_height(32.0);
         let summary = if snapshot.active() {
-            format!("Importing · {finished} of {total} done")
+            format!("正在导入 · 已完成 {finished} / {total}")
         } else {
-            format!("{total} item{}", if total == 1 { "" } else { "s" })
+            format!("共 {total} 项")
         };
         ui.label(RichText::new(summary).font(theme::label()).color(p.primary));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if snapshot.items.iter().any(|i| !i.active()) && widgets::text_button(ui, &p, "Clear finished").clicked() {
+            if snapshot.items.iter().any(|i| !i.active()) && widgets::text_button(ui, &p, "清除已完成").clicked() {
                 if let Some(d) = app.model.current() {
                     let id = d.id.clone();
                     app.model.imports.clear_finished(&id);
@@ -382,13 +381,7 @@ fn import_tab(app: &mut App, ui: &mut Ui) {
     });
     if snapshot.skipped > 0 {
         let n = snapshot.skipped;
-        ui.label(
-            widgets::muted(
-                &p,
-                format!("{n} file{} skipped: not music, videos or photos.", if n == 1 { "" } else { "s" }),
-            )
-            .size(12.5),
-        );
+        ui.label(widgets::muted(&p, format!("已跳过 {n} 个文件：不是音乐、视频或照片。")).size(12.5));
         ui.add_space(4.0);
     }
     let record = app.model.current().map(|d| d.id.clone()).unwrap_or_default();
@@ -448,11 +441,11 @@ fn queue_row(app: &mut App, ui: &mut Ui, record: &str, item: &media::Item) {
                 });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if item.cancellable() {
-                        if widgets::icon_button_sized(ui, &p, icons::CLOSE, "Cancel", 30.0, true).clicked() {
+                        if widgets::icon_button_sized(ui, &p, icons::CLOSE, "取消", 30.0, true).clicked() {
                             app.model.imports.cancel(record, item.id);
                         }
                     } else if item.state == State::Failed && !item.final_failure {
-                        if widgets::text_button(ui, &p, "Retry").clicked() {
+                        if widgets::text_button(ui, &p, "重试").clicked() {
                             app.model.imports.retry(record, item.id);
                         }
                     } else if item.state == State::Done {
@@ -487,7 +480,7 @@ fn dashed_round_rect(painter: &egui::Painter, rect: Rect, radius: f32, stroke: S
 fn files_tab(app: &mut App, ui: &mut Ui) {
     let p = app.palette;
     if !app.model.tools.running() {
-        stopped_hint(ui, &p, "Start the device to browse its files.");
+        stopped_hint(ui, &p, "启动设备后才能浏览其文件。");
         return;
     }
     if app.model.tools.files.location.is_none() {
@@ -499,12 +492,11 @@ fn files_tab(app: &mut App, ui: &mut Ui) {
         let chip = widgets::chip_menu(ui, &p, &location.label());
         egui::Popup::menu(&chip).show(|ui| {
             ui.set_min_width(220.0);
-            if ui.button(widgets::icon_label(icons::FOLDER, "Media", None)).clicked() {
+            if ui.button(widgets::icon_label(icons::FOLDER, "媒体", None)).clicked() {
                 app.model.tools.open_location(Location::Media);
                 app.tools.selected.clear();
             }
-            if jailbroken(app)
-                && ui.button(widgets::icon_label(icons::HARD_DRIVES, "Whole file system", None)).clicked()
+            if jailbroken(app) && ui.button(widgets::icon_label(icons::HARD_DRIVES, "整个文件系统", None)).clicked()
             {
                 app.model.tools.open_location(Location::Root);
                 app.tools.selected.clear();
@@ -512,7 +504,7 @@ fn files_tab(app: &mut App, ui: &mut Ui) {
             let apps = app.model.store.installed_apps.list.clone().unwrap_or_default();
             if !apps.is_empty() {
                 ui.separator();
-                ui.label(widgets::muted(&p, "App documents").size(12.0));
+                ui.label(widgets::muted(&p, "应用文稿").size(12.0));
                 for a in apps {
                     let name = lighttouch_model::store::app_title(&a).to_string();
                     if ui.button(widgets::icon_label(icons::SQUARES_FOUR, &name, None)).clicked() {
@@ -523,21 +515,20 @@ fn files_tab(app: &mut App, ui: &mut Ui) {
             }
         });
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if widgets::icon_button_sized(ui, &p, icons::UPLOAD, "Copy files here from this computer", 34.0, !busy)
-                .clicked()
+            if widgets::icon_button_sized(ui, &p, icons::UPLOAD, "从这台电脑复制文件到这里", 34.0, !busy).clicked()
             {
-                if let Some(files) = rfd::FileDialog::new().set_title("Copy to the device").pick_files() {
+                if let Some(files) = rfd::FileDialog::new().set_title("复制到设备").pick_files() {
                     app.model.tools.upload(files);
                 }
             }
-            if widgets::icon_button_sized(ui, &p, icons::FOLDER_PLUS, "New folder", 34.0, !busy).clicked() {
-                app.tools.new_folder = Some("New folder".into());
+            if widgets::icon_button_sized(ui, &p, icons::FOLDER_PLUS, "新建文件夹", 34.0, !busy).clicked() {
+                app.tools.new_folder = Some("新建文件夹".into());
             }
-            if widgets::icon_button_sized(ui, &p, icons::ARROW_CLOCKWISE, "Refresh", 34.0, !busy).clicked() {
+            if widgets::icon_button_sized(ui, &p, icons::ARROW_CLOCKWISE, "刷新", 34.0, !busy).clicked() {
                 app.model.tools.list_again();
             }
             let can_up = app.model.tools.can_go_up();
-            if widgets::icon_button_sized(ui, &p, icons::ARROW_UP, "Up a folder", 34.0, can_up && !busy).clicked() {
+            if widgets::icon_button_sized(ui, &p, icons::ARROW_UP, "返回上一级", 34.0, can_up && !busy).clicked() {
                 app.model.tools.up();
                 app.tools.selected.clear();
             }
@@ -550,13 +541,13 @@ fn files_tab(app: &mut App, ui: &mut Ui) {
     if let Some(t) = app.model.tools.files.transfer.clone() {
         ui.horizontal(|ui| {
             let detail = if t.total > 0 {
-                format!("{} · {} of {}", t.label, format_bytes(t.done), format_bytes(t.total))
+                format!("{} · {} / {}", t.label, format_bytes(t.done), format_bytes(t.total))
             } else {
                 t.label.clone()
             };
             ui.label(RichText::new(detail).size(12.5));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if widgets::text_button(ui, &p, "Cancel").clicked() {
+                if widgets::text_button(ui, &p, "取消").clicked() {
                     app.model.tools.cancel_transfer();
                 }
             });
@@ -576,12 +567,12 @@ fn files_tab(app: &mut App, ui: &mut Ui) {
         ui.horizontal(|ui| {
             let edit = ui.add(egui::TextEdit::singleline(name).desired_width(ui.available_width() - 150.0));
             edit.request_focus();
-            if widgets::tonal(ui, &p, "Make").clicked()
+            if widgets::tonal(ui, &p, "创建").clicked()
                 || (edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)))
             {
                 done = Some(true);
             }
-            if widgets::text_button(ui, &p, "Cancel").clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            if widgets::text_button(ui, &p, "取消").clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
                 done = Some(false);
             }
         });
@@ -608,7 +599,7 @@ fn files_tab(app: &mut App, ui: &mut Ui) {
         if entries.is_empty() {
             ui.add_space(16.0);
             ui.vertical_centered(|ui| {
-                ui.label(widgets::muted(&p, "This folder is empty. Drop files here to copy them in.").size(12.5))
+                ui.label(widgets::muted(&p, "此文件夹为空。把文件拖到这里即可复制。").size(12.5))
             });
         }
         for entry in entries {
@@ -678,10 +669,10 @@ fn file_row(app: &mut App, ui: &mut Ui, path: &str, entry: &lighttouch_services:
                 edit.request_focus();
             }
             let enter = edit.lost_focus() && child.input(|i| i.key_pressed(egui::Key::Enter));
-            if widgets::icon_button_sized(&mut child, &p, icons::CHECK, "Rename", 30.0, true).clicked() || enter {
+            if widgets::icon_button_sized(&mut child, &p, icons::CHECK, "重命名", 30.0, true).clicked() || enter {
                 done = Some(true);
             }
-            if widgets::icon_button_sized(&mut child, &p, icons::CLOSE, "Cancel", 30.0, true).clicked()
+            if widgets::icon_button_sized(&mut child, &p, icons::CLOSE, "取消", 30.0, true).clicked()
                 || child.input(|i| i.key_pressed(egui::Key::Escape))
             {
                 done = Some(false);
@@ -721,13 +712,13 @@ fn file_row(app: &mut App, ui: &mut Ui, path: &str, entry: &lighttouch_services:
         if confirming {
             // The question, Keep and Delete at the row's end, each sized to its words at the row's inline height.
             let names = app.tools.confirm_delete.as_ref().map(|(_, n)| n.clone()).unwrap_or_default();
-            if widgets::danger_compact(&mut child, "Delete").clicked() {
+            if widgets::danger_compact(&mut child, "删除").clicked() {
                 app.model.tools.delete(&names);
                 app.tools.selected.clear();
                 app.tools.confirm_delete = None;
             }
             let keep = child.add(
-                egui::Button::new(RichText::new("Keep").size(13.0).color(p.primary).family(theme::medium()))
+                egui::Button::new(RichText::new("保留").size(13.0).color(p.primary).family(theme::medium()))
                     .frame(false)
                     .min_size(vec2(0.0, 28.0)),
             );
@@ -735,29 +726,31 @@ fn file_row(app: &mut App, ui: &mut Ui, path: &str, entry: &lighttouch_services:
                 app.tools.confirm_delete = None;
             }
             let question = match names.len() {
-                1 if entry.directory => "Delete this folder?".to_string(),
-                1 => "Delete this file?".to_string(),
-                n => format!("Delete {n} items?"),
+                1 if entry.directory => "删除此文件夹？".to_string(),
+                1 => "删除此文件？".to_string(),
+                n => format!("删除 {n} 个项目？"),
             };
             child.label(widgets::muted(&p, question).size(12.5));
         } else {
             let several = targets.len() > 1;
-            let delete_tip = if several { format!("Delete {} items…", targets.len()) } else { "Delete…".into() };
+            let delete_tip =
+                if several { format!("删除 {} 个项目…", targets.len()) } else { "删除…".into() };
             if widgets::icon_button_sized(&mut child, &p, icons::TRASH, &delete_tip, 32.0, true).clicked() {
                 app.tools.confirm_delete = Some((entry.name.clone(), targets.clone()));
             }
-            if !several && widgets::icon_button_sized(&mut child, &p, icons::PENCIL, "Rename", 32.0, true).clicked() {
+            if !several && widgets::icon_button_sized(&mut child, &p, icons::PENCIL, "重命名", 32.0, true).clicked()
+            {
                 app.tools.confirm_delete = None;
                 app.tools.renaming = Some((entry.name.clone(), entry.name.clone()));
                 app.tools.focus_rename = true;
             }
             let save_tip = if several {
-                format!("Save {} items to this computer…", targets.len())
+                format!("把 {} 个项目保存到这台电脑…", targets.len())
             } else {
-                "Save to this computer…".into()
+                "保存到这台电脑…".into()
             };
             if widgets::icon_button_sized(&mut child, &p, icons::DOWNLOAD, &save_tip, 32.0, true).clicked() {
-                if let Some(folder) = rfd::FileDialog::new().set_title("Save to").pick_folder() {
+                if let Some(folder) = rfd::FileDialog::new().set_title("保存到").pick_folder() {
                     app.model.tools.download(&targets, folder);
                 }
             }
@@ -820,7 +813,7 @@ fn apps_tab(app: &mut App, ui: &mut Ui) {
     let running = app.model.tools.running();
     ui.horizontal(|ui| {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if widgets::icon_button_sized(ui, &p, icons::ARROW_CLOCKWISE, "Refresh", 32.0, running).clicked() {
+            if widgets::icon_button_sized(ui, &p, icons::ARROW_CLOCKWISE, "刷新", 32.0, running).clicked() {
                 app.model.tools.load_apps(true);
             }
             super::store::queue_button(app, ui);
@@ -828,7 +821,7 @@ fn apps_tab(app: &mut App, ui: &mut Ui) {
     });
     ui.add_space(8.0);
     if !running {
-        stopped_hint(ui, &p, "Start the device to see its apps.");
+        stopped_hint(ui, &p, "启动设备后才能查看其应用。");
         return;
     }
     // The list follows installs and removals, which the Legacy Store's own list (user apps) sees.
@@ -845,7 +838,7 @@ fn apps_tab(app: &mut App, ui: &mut Ui) {
         Some(Ok(list)) => list,
         Some(Err(e)) => {
             ui.label(RichText::new(e).size(12.5).color(p.error));
-            if widgets::text_button(ui, &p, "Try again").clicked() {
+            if widgets::text_button(ui, &p, "重试").clicked() {
                 app.model.tools.load_apps(true);
             }
             return;
@@ -864,13 +857,13 @@ fn apps_tab(app: &mut App, ui: &mut Ui) {
     egui::ScrollArea::vertical().id_salt("tools-apps").auto_shrink([false, false]).show(ui, |ui| {
         let mut system_header = false;
         if list.first().is_some_and(|a| !a.system) {
-            ui.label(widgets::muted(&p, "Installed").size(12.0));
+            ui.label(widgets::muted(&p, "已安装").size(12.0));
         }
         for a in list {
             if a.system && !system_header {
                 system_header = true;
                 ui.add_space(6.0);
-                ui.label(widgets::muted(&p, "Part of iOS").size(12.0));
+                ui.label(widgets::muted(&p, "iOS 内置").size(12.0));
             }
             app_row(app, ui, &a, removing.as_deref());
         }
@@ -912,7 +905,7 @@ fn app_row(app: &mut App, ui: &mut Ui, a: &lighttouch_services::instproxy::Guest
                     ui.label(widgets::muted(&p, v).size(12.0));
                 }
                 if a.system {
-                    ui.label(widgets::muted(&p, "system").size(12.0));
+                    ui.label(widgets::muted(&p, "系统").size(12.0));
                 }
             });
             ui.add(
@@ -924,10 +917,10 @@ fn app_row(app: &mut App, ui: &mut Ui, a: &lighttouch_services::instproxy::Guest
             if a.system {
                 ui.add_space(32.0 + ui.spacing().item_spacing.x);
             } else {
-                let more = widgets::icon_button_sized(ui, &p, icons::MORE, "More", 32.0, true);
+                let more = widgets::icon_button_sized(ui, &p, icons::MORE, "更多", 32.0, true);
                 egui::Popup::menu(&more).show(|ui| {
                     ui.set_min_width(200.0);
-                    if ui.button(widgets::icon_label(icons::FOLDER, "Show its documents", None)).clicked() {
+                    if ui.button(widgets::icon_label(icons::FOLDER, "显示其文稿", None)).clicked() {
                         app.model
                             .tools
                             .open_location(Location::App { bundle_id: a.bundle_id.clone(), name: a.name.clone() });
@@ -936,7 +929,7 @@ fn app_row(app: &mut App, ui: &mut Ui, a: &lighttouch_services::instproxy::Guest
                     if ui
                         .add_enabled(
                             removing.is_none(),
-                            egui::Button::new(widgets::icon_label(icons::TRASH, "Remove…", None)),
+                            egui::Button::new(widgets::icon_label(icons::TRASH, "移除…", None)),
                         )
                         .clicked()
                     {
@@ -947,7 +940,8 @@ fn app_row(app: &mut App, ui: &mut Ui, a: &lighttouch_services::instproxy::Guest
             let opening = app.model.session.as_ref().and_then(|s| s.opening.clone());
             if removing == Some(a.bundle_id.as_str()) || opening.as_deref() == Some(a.bundle_id.as_str()) {
                 widgets::spinner(ui, &p, 16.0);
-            } else if ui.add_enabled_ui(opening.is_none(), |ui| widgets::text_button(ui, &p, "Open")).inner.clicked() {
+            } else if ui.add_enabled_ui(opening.is_none(), |ui| widgets::text_button(ui, &p, "打开")).inner.clicked()
+            {
                 // One Open at a time: the others wait (greyed) until iOS answers this one.
                 app.model.open_app(&a.bundle_id);
             }
@@ -988,13 +982,13 @@ fn info_tab(app: &mut App, ui: &mut Ui) {
     let mut refresh = false;
     // The kernel log is one tab away (Logs), so Info keeps only its own refresh, as the other tabs do.
     ui.horizontal(|ui| {
-        if widgets::text_button(ui, &p, "Device folder").clicked() {
+        if widgets::text_button(ui, &p, "设备文件夹").clicked() {
             if let Some(folder) = device.record.state_path.parent() {
                 super::settings::open_path(folder);
             }
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if widgets::icon_button_sized(ui, &p, icons::ARROW_CLOCKWISE, "Ask iOS again", 32.0, running).clicked() {
+            if widgets::icon_button_sized(ui, &p, icons::ARROW_CLOCKWISE, "重新询问 iOS", 32.0, running).clicked() {
                 refresh = true;
             }
         });
@@ -1007,17 +1001,17 @@ fn info_tab(app: &mut App, ui: &mut Ui) {
     egui::ScrollArea::vertical().id_salt("tools-info").auto_shrink([false, false]).show(ui, |ui| {
         if running {
             // The developer's table: everything iOS reports, by key, as the iOS-Emulator fork shows it.
-            widgets::section(ui, &p, "Reported by iOS");
+            widgets::section(ui, &p, "iOS 报告的信息");
             widgets::card(ui, &p, |ui| match &live {
                 None => {
                     ui.horizontal(|ui| {
                         widgets::spinner(ui, &p, 16.0);
-                        ui.label(widgets::muted(&p, "Asking the device…"));
+                        ui.label(widgets::muted(&p, "正在询问设备…"));
                     });
                 }
                 Some(Err(e)) => {
                     ui.label(RichText::new(e).size(13.0).color(p.error));
-                    if widgets::text_button(ui, &p, "Try again").clicked() {
+                    if widgets::text_button(ui, &p, "重试").clicked() {
                         refresh = true;
                     }
                 }
@@ -1029,16 +1023,15 @@ fn info_tab(app: &mut App, ui: &mut Ui) {
                 }
             });
         } else {
-            section(ui, &p, "Device", Some("Start the device for everything iOS reports about itself."), |ui| {
+            section(ui, &p, "设备", Some("启动设备后才能看到 iOS 报告的自身信息。"), |ui| {
                 let model = match &f.model_number {
                     Some(number) => format!("{} ({number})", device.model),
                     None => device.model.clone(),
                 };
-                fact(ui, &p, "Model", &model);
+                fact(ui, &p, "型号", &model);
                 fact(ui, &p, "iOS", &f.ios);
-                fact(ui, &p, "Board", &device.board);
-                for (label, value) in
-                    [("Serial number", &f.serial_number), ("UDID", &f.udid), ("Wi-Fi address", &f.wifi_mac)]
+                fact(ui, &p, "主板", &device.board);
+                for (label, value) in [("序列号", &f.serial_number), ("UDID", &f.udid), ("Wi-Fi 地址", &f.wifi_mac)]
                 {
                     if let Some(value) = value {
                         fact(ui, &p, label, value);
@@ -1047,34 +1040,29 @@ fn info_tab(app: &mut App, ui: &mut Ui) {
             });
         }
         if let Some(s) = details::board_specs(&device.board) {
-            let note = "As on the real device; Chestnut emulates it, so speed depends on your computer.";
-            section(ui, &p, "Hardware", Some(note), |ui| {
-                fact(ui, &p, "Chip", s.chip);
+            let note = "与真机相同；Chestnut 通过模拟运行，因此速度取决于你的电脑。";
+            section(ui, &p, "硬件", Some(note), |ui| {
+                fact(ui, &p, "芯片", s.chip);
                 fact(ui, &p, "CPU", s.cpu);
                 fact(ui, &p, "GPU", s.gpu);
-                fact(ui, &p, "Memory", s.memory);
-                fact(ui, &p, "Screen", s.screen);
-                fact(
-                    ui,
-                    &p,
-                    "Motion sensors",
-                    if s.gyroscope { "Accelerometer and gyroscope" } else { "Accelerometer" },
-                );
+                fact(ui, &p, "内存", s.memory);
+                fact(ui, &p, "屏幕", s.screen);
+                fact(ui, &p, "运动传感器", if s.gyroscope { "加速感应器与陀螺仪" } else { "加速感应器" });
             });
         }
         let note = details::storage_note(&device.board, &device.build, "this computer");
-        section(ui, &p, "Storage", Some(&note), |ui| {
+        section(ui, &p, "存储空间", Some(&note), |ui| {
             if let Some(bytes) = f.flash_bytes {
-                fact(ui, &p, "Disk size", &format!("{} of flash", format_bytes(bytes)));
+                fact(ui, &p, "磁盘容量", &format!("{} 闪存", format_bytes(bytes)));
             }
             match &space {
-                None => fact(ui, &p, "On this computer", "Measuring…"),
+                None => fact(ui, &p, "占用空间", "正在计算…"),
                 Some(u) => {
-                    fact(ui, &p, "On this computer", &format_bytes(u.total()));
-                    fact(ui, &p, "Prepared system", &format_bytes(u.base));
-                    fact(ui, &p, "Changes since then", &format_bytes(u.changes));
+                    fact(ui, &p, "占用空间", &format_bytes(u.total()));
+                    fact(ui, &p, "已准备系统", &format_bytes(u.base));
+                    fact(ui, &p, "此后的更改", &format_bytes(u.changes));
                     if u.logs > 0 {
-                        fact(ui, &p, "Engine logs", &format_bytes(u.logs));
+                        fact(ui, &p, "引擎日志", &format_bytes(u.logs));
                     }
                 }
             }
@@ -1082,15 +1070,15 @@ fn info_tab(app: &mut App, ui: &mut Ui) {
         section(ui, &p, "Chestnut", None, |ui| {
             if let Some(serial) = f.tools_serial {
                 let verdict = f.tools_verdict.as_deref().filter(|v| *v != "good");
-                let tools = verdict.map_or(format!("Serial {serial}"), |v| format!("Serial {serial} ({v})"));
-                fact(ui, &p, "Guest tools", &tools);
+                let tools = verdict.map_or(format!("序列号 {serial}"), |v| format!("序列号 {serial}（{v}）"));
+                fact(ui, &p, "客户机工具", &tools);
             }
             if let Some(created) = &f.created {
-                fact(ui, &p, "Prepared", &created.chars().take(16).collect::<String>().replacen('T', " ", 1));
+                fact(ui, &p, "准备时间", &created.chars().take(16).collect::<String>().replacen('T', " ", 1));
             }
-            fact(ui, &p, "Record", &device.id);
+            fact(ui, &p, "记录", &device.id);
             if device.dirty {
-                fact(ui, &p, "State", "Not shut down cleanly; it recovers at the next start");
+                fact(ui, &p, "状态", "未正常关机；下次启动时会自动恢复。");
             }
         });
         ui.add_space(12.0);
@@ -1123,7 +1111,7 @@ fn value_row(ui: &mut Ui, p: &theme::Palette, key: &str, value: &str, key_w: f32
                 value.to_string()
             };
             ui.add(egui::Label::new(RichText::new(shown).size(12.5)).selectable(true).wrap());
-            if long && widgets::text_button(ui, p, if open { "Show less" } else { "Show all" }).clicked() {
+            if long && widgets::text_button(ui, p, if open { "收起" } else { "全部显示" }).clicked() {
                 ui.data_mut(|d| d.insert_temp(id, !open));
             }
         });
@@ -1182,39 +1170,38 @@ fn logs_tab(app: &mut App, ui: &mut Ui) {
             let w = (ui.available_width() - icons_w - 40.0).max(120.0);
             let edit = ui.add(
                 egui::TextEdit::singleline(&mut app.tools.log_filter)
-                    .hint_text(if view == LogView::Device { "Search the device log" } else { "Search the kernel log" })
+                    .hint_text(if view == LogView::Device { "搜索设备日志" } else { "搜索内核日志" })
                     .desired_width(w),
             );
             if std::mem::take(&mut app.tools.focus_search) {
                 edit.request_focus();
             }
             let escape = edit.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape));
-            if widgets::icon_button_sized(ui, &p, icons::CLOSE, "Close the search", 30.0, true).clicked() || escape {
+            if widgets::icon_button_sized(ui, &p, icons::CLOSE, "关闭搜索", 30.0, true).clicked() || escape {
                 app.tools.log_search = false;
                 app.tools.log_filter.clear();
             }
-        } else if widgets::segmented(ui, &p, &mut view, &[(LogView::Device, "Device"), (LogView::Kernel, "Kernel")]) {
+        } else if widgets::segmented(ui, &p, &mut view, &[(LogView::Device, "设备"), (LogView::Kernel, "内核")]) {
             app.tools.log_view = view;
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if widgets::icon_button_sized(ui, &p, icons::DOWNLOAD, "Save the log as a text file…", 32.0, true).clicked()
+            if widgets::icon_button_sized(ui, &p, icons::DOWNLOAD, "把日志保存为文本文件…", 32.0, true).clicked()
             {
                 let text = log_text(app, view, "");
                 let name = if view == LogView::Device { "device-log.txt" } else { "kernel-log.txt" };
-                if let Some(path) = rfd::FileDialog::new().set_title("Save the log").set_file_name(name).save_file() {
+                if let Some(path) = rfd::FileDialog::new().set_title("保存日志").set_file_name(name).save_file() {
                     match std::fs::write(&path, text) {
-                        Ok(()) => app.model.notify(format!("Log saved to {}", path.display())),
-                        Err(e) => app.model.error = Some(format!("Couldn't save the log: {e}")),
+                        Ok(()) => app.model.notify(format!("日志已保存到 {}", path.display())),
+                        Err(e) => app.model.error = Some(format!("无法保存日志：{e}")),
                     }
                 }
             }
-            if view == LogView::Device
-                && widgets::icon_button_sized(ui, &p, icons::TRASH, "Clear", 32.0, true).clicked()
+            if view == LogView::Device && widgets::icon_button_sized(ui, &p, icons::TRASH, "清除", 32.0, true).clicked()
             {
                 app.model.tools.clear_log();
             }
             if !app.tools.log_search
-                && widgets::icon_button_sized(ui, &p, icons::SEARCH, "Search the log", 32.0, true).clicked()
+                && widgets::icon_button_sized(ui, &p, icons::SEARCH, "搜索日志", 32.0, true).clicked()
             {
                 app.tools.log_search = true;
                 app.tools.focus_search = true;
@@ -1226,12 +1213,12 @@ fn logs_tab(app: &mut App, ui: &mut Ui) {
         if let Some(e) = app.model.tools.logs.error.clone() {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(e).size(12.5).color(p.error));
-                if running && widgets::text_button(ui, &p, "Try again").clicked() {
+                if running && widgets::text_button(ui, &p, "重试").clicked() {
                     app.model.tools.logs.error = None;
                 }
             });
         } else if !running && app.model.tools.logs.lines.is_empty() {
-            stopped_hint(ui, &p, "Start the device to follow its log.");
+            stopped_hint(ui, &p, "启动设备后才能跟踪其日志。");
             return;
         }
     }
@@ -1250,8 +1237,8 @@ fn logs_tab(app: &mut App, ui: &mut Ui) {
                 .show(ui, |ui| {
                     if text.is_empty() {
                         let empty = match view {
-                            LogView::Device => "Waiting for the device to log something…",
-                            LogView::Kernel => "No kernel log yet. It's written while the device runs.",
+                            LogView::Device => "正在等待设备写入日志…",
+                            LogView::Kernel => "还没有内核日志。设备运行期间才会写入。",
                         };
                         ui.label(widgets::muted(&p, empty).size(12.5));
                     } else {
@@ -1281,7 +1268,7 @@ fn log_text(app: &App, view: LogView, filter: &str) -> String {
 fn ssh_tab(app: &mut App, ui: &mut Ui) {
     let p = app.palette;
     if !app.model.tools.running() {
-        stopped_hint(ui, &p, "Start the device to reach it over SSH.");
+        stopped_hint(ui, &p, "启动设备后才能通过 SSH 连接。");
         return;
     }
     let forward = app.model.tools.forward.clone();
@@ -1291,15 +1278,15 @@ fn ssh_tab(app: &mut App, ui: &mut Ui) {
             ui,
             &p,
             icons::PLUGS_CONNECTED,
-            "Forward SSH",
-            "A port on this computer to the device's port 22, over the USB cable",
+            "转发 SSH",
+            "通过 USB 线把此电脑上的端口转发到设备的 22 端口",
             |ui| widgets::switch(ui, &p, &mut on).changed(),
         );
         if changed {
             if on {
                 match app.tools.ssh_port.trim().parse::<u16>() {
                     Ok(port) if port >= 1024 => app.model.tools.start_forward(port),
-                    _ => app.model.error = Some("Pick a port from 1024 to 65535.".into()),
+                    _ => app.model.error = Some("请选择 1024 到 65535 之间的端口。".into()),
                 }
             } else {
                 app.model.tools.stop_forward();
@@ -1308,7 +1295,7 @@ fn ssh_tab(app: &mut App, ui: &mut Ui) {
         ui.horizontal(|ui| {
             ui.set_min_height(36.0);
             ui.add_space(30.0);
-            ui.label(widgets::muted(&p, "Port").size(13.0));
+            ui.label(widgets::muted(&p, "端口").size(13.0));
             ui.add_enabled(!on, egui::TextEdit::singleline(&mut app.tools.ssh_port).desired_width(70.0));
         });
     });
@@ -1316,9 +1303,9 @@ fn ssh_tab(app: &mut App, ui: &mut Ui) {
     match &forward {
         Forward::Listening { port, connections } => {
             let status = match connections {
-                0 => format!("Listening on 127.0.0.1:{port}"),
-                1 => format!("Listening on 127.0.0.1:{port} · 1 connection"),
-                n => format!("Listening on 127.0.0.1:{port} · {n} connections"),
+                0 => format!("正在监听 127.0.0.1:{port}"),
+                1 => format!("正在监听 127.0.0.1:{port} · 1 个连接"),
+                n => format!("正在监听 127.0.0.1:{port} · {n} 个连接"),
             };
             ui.label(RichText::new(status).size(13.0).color(p.primary));
             ui.add_space(6.0);
@@ -1332,20 +1319,17 @@ fn ssh_tab(app: &mut App, ui: &mut Ui) {
                     ui.horizontal(|ui| {
                         ui.add(egui::Label::new(RichText::new(&command).monospace().size(13.0)).selectable(true));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if widgets::icon_button_sized(ui, &p, icons::COPY, "Copy", 30.0, true).clicked() {
+                            if widgets::icon_button_sized(ui, &p, icons::COPY, "复制", 30.0, true).clicked() {
                                 ui.ctx().copy_text(command.clone());
-                                app.model.notify("Copied");
+                                app.model.notify("已复制");
                             }
                         });
                     });
                 });
             ui.add_space(4.0);
             ui.label(
-                widgets::muted(
-                    &p,
-                    "Log in with the device's password (alpine unless you've changed it). Key logins aren't passed on.",
-                )
-                .size(12.5),
+                widgets::muted(&p, "使用设备的密码登录（如果没有改过，密码为 alpine）。密钥登录不会被转发。")
+                    .size(12.5),
             );
         }
         Forward::Failed(e) => {
@@ -1354,8 +1338,5 @@ fn ssh_tab(app: &mut App, ui: &mut Ui) {
         Forward::Off => {}
     }
     ui.add_space(14.0);
-    ui.label(
-        widgets::muted(&p, "The device needs an SSH server: open Cydia on it, search for OpenSSH and install it.")
-            .size(12.5),
-    );
+    ui.label(widgets::muted(&p, "设备需要安装 SSH 服务器：在设备上打开 Cydia，搜索 OpenSSH 并安装。").size(12.5));
 }

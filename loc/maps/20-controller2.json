@@ -1,0 +1,26 @@
+{
+  "crates/lighttouch/src/ui/controller.rs": {
+    "Up": "上",
+    "Right": "右",
+    "Down": "下",
+    "Left": "左",
+    "Copy": "复制",
+    "The gyroscope: how fast it turns about each axis": "陀螺仪：绕各轴转动的快慢",
+    "Puts a finger on a spot of the screen (drag the spot into place in Edit layout)": "在屏幕某处放下一根手指（在「编辑布局」中拖动触点就位）",
+    "Swipes across the screen with each press (drag its ends in Edit layout)": "每次按下都滑动屏幕（在「编辑布局」中拖动两端）",
+    "Works a game's on-screen joystick: a finger rests on it and follows your stick": "操控游戏内虚拟摇杆：手指放在其上并跟随你的摇杆",
+    "Turns a game's camera, the way a finger dragged across the screen does": "转动游戏镜头，如同手指在屏幕上拖动",
+    "Steers a pointer around the screen with a stick, and touches where it points": "用摇杆在屏幕上移动指针，并在指针处触摸",
+    "Flicking the stick swipes the screen that way": "快速拨动摇杆即朝该方向滑动屏幕",
+    "Leans the device as the stick is pushed, for games you steer by tilting": "推摇杆时倾斜设备，适用于靠倾斜操控的游戏",
+    "Tilts the device as you tilt the controller (one with motion sensors)": "随你倾斜手柄而倾斜设备（需手柄带运动传感器）",
+    "Presses one of the device's own buttons: Home, Sleep/Wake or the volume": "按下设备自身的按钮：Home、睡眠/唤醒或音量",
+    "Remove": "移除",
+    "Hide settings": "隐藏设置",
+    "Settings": "设置",
+    "Touches where the pointer is": "在指针所在处触摸",
+    "Click, then move a stick or press a direction key": "点击后移动摇杆或按方向键",
+    "Click, then press the button or key to use": "点击后按下要使用的按钮或按键",
+    "Where it shows on the screen, and making it work only while another button is held": "它在屏幕上的位置，以及让它仅在按住另一个按钮时生效"
+  }
+}

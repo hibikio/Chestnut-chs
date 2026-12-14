@@ -20,7 +20,8 @@ use std::collections::BTreeMap;
 /// The UID the emulated S5L8930 (iPad 1) reports: cdma_uid_key in hw/arm/s5l8930_cdma.c, an AES-256 key.
 const UID_KEY: &[u8; 32] = b"K48AP-UID-S5L8930-iPad1-7B500-01";
 /// The 16 bytes iBoot runs through the UID key to get the SHSH wrapping key (build_nor.SHSH_KDF_CONST).
-const KDF_CONST: [u8; 16] = [0xdb, 0x1f, 0x5b, 0x33, 0x60, 0x6c, 0x5f, 0x1c, 0x19, 0x34, 0xaa, 0x66, 0x58, 0x9c, 0x06, 0x61];
+const KDF_CONST: [u8; 16] =
+    [0xdb, 0x1f, 0x5b, 0x33, 0x60, 0x6c, 0x5f, 0x1c, 0x19, 0x34, 0xaa, 0x66, 0x58, 0x9c, 0x06, 0x61];
 const IMG3_HEADER: usize = 0x14;
 const NVRAM_OFF: usize = 0xFC000;
 const NOR_SIZE: usize = 0x100000;
@@ -42,8 +43,10 @@ fn aes_cbc_encrypt(d: &[u8], iv: &[u8], key: &[u8]) -> Result<Vec<u8>> {
     let mut out = d.to_vec();
     let n = out.len();
     let ok = match key.len() {
-        16 => cbc::Encryptor::<aes::Aes128>::new_from_slices(key, iv).map(|c| c.encrypt_padded_mut::<NoPadding>(&mut out, n).map(|_| ())),
-        32 => cbc::Encryptor::<aes::Aes256>::new_from_slices(key, iv).map(|c| c.encrypt_padded_mut::<NoPadding>(&mut out, n).map(|_| ())),
+        16 => cbc::Encryptor::<aes::Aes128>::new_from_slices(key, iv)
+            .map(|c| c.encrypt_padded_mut::<NoPadding>(&mut out, n).map(|_| ())),
+        32 => cbc::Encryptor::<aes::Aes256>::new_from_slices(key, iv)
+            .map(|c| c.encrypt_padded_mut::<NoPadding>(&mut out, n).map(|_| ())),
         _ => return Err(crate::unsupported!("AES: key {} B, iv {} B, data {} B", key.len(), iv.len(), d.len())),
     };
     match ok {
@@ -67,7 +70,9 @@ pub fn gid_blobs(ipsw: &Ipsw, entry: &Entry) -> Result<(Vec<u8>, Vec<String>)> {
     for member in ipsw.names()? {
         let name = member.rsplit('/').next().unwrap_or(&member);
         let Some(k) = entry.keys.values().find(|k| k.file == name) else { continue };
-        let (Some(iv), key) = (k.iv.as_deref().and_then(crate::entry::from_hex), crate::entry::from_hex(&k.key)) else { continue };
+        let (Some(iv), key) = (k.iv.as_deref().and_then(crate::entry::from_hex), crate::entry::from_hex(&k.key)) else {
+            continue;
+        };
         let Some(key) = key else { continue };
         let mut plain = iv.clone();
         plain.extend_from_slice(&key);
@@ -110,7 +115,10 @@ pub fn gid_blobs(ipsw: &Ipsw, entry: &Entry) -> Result<(Vec<u8>, Vec<String>)> {
         }
     }
     if records.is_empty() {
-        return Err(crate::Error::new(crate::Code::KeyMissing, format!("{}: no AES-256 IMG3 keys matched this IPSW", entry.id)));
+        return Err(crate::Error::new(
+            crate::Code::KeyMissing,
+            format!("{}: no AES-256 IMG3 keys matched this IPSW", entry.id),
+        ));
     }
     let blobs: Vec<u8> = records.iter().flat_map(|(kbag, plain)| kbag.iter().chain(plain).copied()).collect();
     Ok((blobs, names))
@@ -156,14 +164,20 @@ pub fn host_usb_device_tree(image: &[u8], plaintext: &[u8], blobs: &[u8]) -> Res
         off += size;
     }
     let Some(key) = key.filter(|k| k.len() == 48) else {
-        return Err(crate::Error::new(crate::Code::KeyMissing, "DeviceTree production KBAG has no catalog key".to_string()));
+        return Err(crate::Error::new(
+            crate::Code::KeyMissing,
+            "DeviceTree production KBAG has no catalog key".to_string(),
+        ));
     };
     // Encrypt the modified plaintext (AES-256, IV = key[:16], key = key[16:]); rewrite the DATA tag.
     let mut padded = plain.to_vec();
     let pad = (16 - padded.len() % 16) % 16;
     padded.resize(padded.len() + pad, 0);
     let enc = aes_cbc_encrypt(&padded, &key[0..16], &key[16..48])?;
-    let data_tag = img3::tags(image)?.get("DATA").copied().ok_or_else(|| crate::unsupported!("DeviceTree img3 has no DATA tag"))?;
+    let data_tag = img3::tags(image)?
+        .get("DATA")
+        .copied()
+        .ok_or_else(|| crate::unsupported!("DeviceTree img3 has no DATA tag"))?;
     let mut out = image.to_vec();
     let old_size = le32(&out, data_tag.offset + 4) as usize;
     let mut tag: Vec<u8> = b"ATAD".to_vec();
@@ -185,7 +199,12 @@ pub fn host_usb_device_tree(image: &[u8], plaintext: &[u8], blobs: &[u8]) -> Res
 /// auto-boot, boot-command=fsboot, boot-args, wifiaddr, btaddr) and the all_flash img3s packed at 0x8000 in the manifest
 /// order, each SHSH-wrapped under the S5L8930 UID so iBoot's in-place unwrap recovers it. ipad1_iboot.nor_base +
 /// build_nor.build (K48). `all_flash` is the img3 by type (its DeviceTree already re-encrypted); `order` the manifest's.
-pub fn build_nor(id: &UnitIdentity, all_flash: &BTreeMap<String, Vec<u8>>, order: &[String], boot_args: &str) -> Result<Vec<u8>> {
+pub fn build_nor(
+    id: &UnitIdentity,
+    all_flash: &BTreeMap<String, Vec<u8>>,
+    order: &[String],
+    boot_args: &str,
+) -> Result<Vec<u8>> {
     let mut nor = nor_base(id, boot_args)?;
     let gran = 0x40;
     let image_start = gran * 0x200; // 64 * (0 + 0x200) = 0x8000
@@ -226,7 +245,12 @@ fn nor_base(id: &UnitIdentity, boot_args: &str) -> Result<Vec<u8>> {
     let c = crc(&nor[..0x30]);
     put32(&mut nor, 0x30, c);
     // SysCfg ('gfCS'): 20-byte records, a 4-byte tag then a 16-byte inline value.
-    let entries = [("Mod#", need("model-number")?), ("Regn", need("region-info")?), ("SrNm", need("serial-number")?), ("MLB#", need("mlb-serial-number")?)];
+    let entries = [
+        ("Mod#", need("model-number")?),
+        ("Regn", need("region-info")?),
+        ("SrNm", need("serial-number")?),
+        ("MLB#", need("mlb-serial-number")?),
+    ];
     nor[0x4000..0x4004].copy_from_slice(b"gfCS");
     for (i, v) in [(24 + 20 * entries.len()) as u32, 8192, 0x10001, 0, entries.len() as u32].into_iter().enumerate() {
         put32(&mut nor, 0x4004 + 4 * i, v);
@@ -328,7 +352,8 @@ pub fn patch_iboot(iboot: &[u8], boot_args: &str, log: &dyn Fn(&str)) -> Result<
     let dst = tmp.join("iBoot.out");
     let run = || -> Result<Vec<u8>> {
         std::fs::write(&src, iboot)?;
-        let args = ["iBoot32Patcher", src.to_str().unwrap(), dst.to_str().unwrap(), "--rsa", "--debug", "-b", boot_args];
+        let args =
+            ["iBoot32Patcher", src.to_str().unwrap(), dst.to_str().unwrap(), "--rsa", "--debug", "-b", boot_args];
         let cstrings: Vec<CString> = args.iter().map(|a| CString::new(*a).unwrap()).collect();
         let ptrs: Vec<*const std::os::raw::c_char> = cstrings.iter().map(|c| c.as_ptr()).collect();
         // Safe: the C reads argc/argv, opens the two files, patches an owned buffer, and writes the output; no shared
@@ -385,7 +410,8 @@ pub fn write_boot_files(
             all_flash.insert(t, d);
         }
     }
-    let dt_img3 = all_flash.get("dtre").ok_or_else(|| crate::unsupported!("{}: all_flash has no DeviceTree", entry.id))?;
+    let dt_img3 =
+        all_flash.get("dtre").ok_or_else(|| crate::unsupported!("{}: all_flash has no DeviceTree", entry.id))?;
     let dt = host_usb_device_tree(dt_img3, &std::fs::read(decrypted.join("DeviceTree.bin"))?, &blobs)?;
     all_flash.insert("dtre".into(), dt);
     let manifest = String::from_utf8_lossy(&ipsw.read(&format!("{prefix}manifest"))?).into_owned();
@@ -451,7 +477,8 @@ mod tests {
             d
         }
         let id = UnitIdentity::synthesize("ipad1-7B500-default", "16g", None).unwrap();
-        let all: BTreeMap<String, Vec<u8>> = [("illb", img3(b"illb", 1)), ("ibot", img3(b"ibot", 2))].into_iter().map(|(k, v)| (k.into(), v)).collect();
+        let all: BTreeMap<String, Vec<u8>> =
+            [("illb", img3(b"illb", 1)), ("ibot", img3(b"ibot", 2))].into_iter().map(|(k, v)| (k.into(), v)).collect();
         let order = vec!["illb".to_string(), "ibot".to_string()];
         let nor = build_nor(&id, &all, &order, "serial=3").unwrap();
         assert_eq!(nor.len(), NOR_SIZE);

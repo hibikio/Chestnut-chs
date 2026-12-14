@@ -88,7 +88,8 @@ fn pad4(n: usize) -> usize {
 
 impl DeviceTree {
     pub fn new(blob: &[u8]) -> Result<DeviceTree> {
-        let mut dt = DeviceTree { data: blob.to_vec(), props: BTreeMap::new(), nodes: BTreeMap::new(), ends: BTreeMap::new() };
+        let mut dt =
+            DeviceTree { data: blob.to_vec(), props: BTreeMap::new(), nodes: BTreeMap::new(), ends: BTreeMap::new() };
         dt.reparse()?;
         Ok(dt)
     }
@@ -258,7 +259,8 @@ impl DeviceTree {
             return Err(crate::unsupported!("DeviceTree: no node {parent}"));
         };
         let mut rec = le(&[1 + props.len() as u32, 0]);
-        let named = std::iter::once(("name", Value::Str(name.to_string()))).chain(props.iter().map(|(k, v)| (*k, v.clone())));
+        let named =
+            std::iter::once(("name", Value::Str(name.to_string()))).chain(props.iter().map(|(k, v)| (*k, v.clone())));
         for (k, v) in named {
             let e = v.encoded();
             rec.extend_from_slice(&name32(k));

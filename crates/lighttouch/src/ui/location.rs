@@ -40,60 +40,58 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         Frame::new().inner_margin(Margin::symmetric(margin as i8, 0)).show(ui, |ui| {
             ui.set_max_width(width);
             ui.horizontal(|ui| {
-                if widgets::icon_button(ui, &p, icons::BACK, "Back to settings").clicked() {
+                if widgets::icon_button(ui, &p, icons::BACK, "返回设置").clicked() {
                     app.page = Page::Settings;
                 }
-                ui.label(RichText::new("Location").font(theme::headline()));
+                ui.label(RichText::new("位置").font(theme::headline()));
             });
 
-            widgets::section(ui, &p, "Position");
+            widgets::section(ui, &p, "位置");
             widgets::card(ui, &p, |ui| {
                 let typed = Location::parse(&form.0, &form.1);
                 widgets::setting_row(
                     ui,
                     &p,
                     icons::MAP_PIN,
-                    "Position",
-                    "Latitude and longitude",
+                    "位置",
+                    "纬度和经度",
                     |ui| {
-                        if widgets::tonal_enabled(ui, &p, "Set", typed.is_some_and(|t| t != saved)).clicked() {
+                        if widgets::tonal_enabled(ui, &p, "设置", typed.is_some_and(|t| t != saved)).clicked() {
                             chosen = typed;
                         }
                         ui.add(
                             egui::TextEdit::singleline(&mut form.1)
                                 .desired_width(110.0)
-                                .hint_text("Longitude")
+                                .hint_text("经度")
                                 .margin(vec2(8.0, 6.0)),
                         );
                         ui.add(
                             egui::TextEdit::singleline(&mut form.0)
                                 .desired_width(96.0)
-                                .hint_text("Latitude")
+                                .hint_text("纬度")
                                 .margin(vec2(8.0, 6.0)),
                         );
                     },
                 );
-                widgets::setting_row(ui, &p, icons::MAP_PIN, "Apple Park", "Cupertino, the default", |ui| {
-                    if widgets::tonal_enabled(ui, &p, "Go there", saved != Location::APPLE_PARK).clicked() {
+                widgets::setting_row(ui, &p, icons::MAP_PIN, "Apple Park", "库比蒂诺（默认）", |ui| {
+                    if widgets::tonal_enabled(ui, &p, "前往", saved != Location::APPLE_PARK).clicked() {
                         chosen = Some(Location::APPLE_PARK);
                     }
                 });
             });
             if !form.0.trim().is_empty() && Location::parse(&form.0, &form.1).is_none() {
-                note(ui, &p, "Latitude -90 to 90, longitude -180 to 180.");
+                note(ui, &p, "纬度范围 -90 到 90，经度范围 -180 到 180。");
             }
             note(
                 ui,
                 &p,
-                "Used by every device, including the iPhone 3GS, iPhone 4 and iPhone 5. If an app can't find it, turn on \
-                 Location Services in the device's Settings app.",
+                "用于所有设备，包括 iPhone 3GS、iPhone 4 和 iPhone 5。如果某个应用找不到位置，请在设备的「设置」应用中开启定位服务。",
             );
             // Apple retired the servers iOS 6 and 7 Maps load from (docs/NETWORK.md); the position still reaches them.
             note(
                 ui,
                 &p,
-                "Apple Maps on iOS 6 and 7 shows an empty grid: Apple has shut down its servers. Maps on iOS 4 and 5 \
-                 (Google) and on the iPhone 5 still loads.",
+                "iOS 6 和 7 上的 Apple 地图只显示空白网格：Apple 已关闭相关服务器。iOS 4 和 5 上的地图（Google）以及 iPhone 5 上的地图仍可加载。",
             );
         });
         ui.add_space(24.0);

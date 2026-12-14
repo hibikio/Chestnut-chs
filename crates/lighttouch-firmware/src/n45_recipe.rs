@@ -15,19 +15,21 @@
 //!
 //! The recipe: storage "8g" (MA623), system_mib = the volume. The original iPhone: storage "4g" (MA501: four chip
 //! enables), an iPhone identity (IMEI, Bluetooth MAC), BTServer kept, the NAND signature its iBoot carries.
-use crate::create::{filled, Board, Context, Options};
+use crate::create::{Board, Context, Options, filled};
 use crate::error::{Code, Error, Result};
 use crate::fitcheck::{self, Firmware, Fit};
 use crate::hfs::{Editor, Volume};
-use crate::identity::{UnitIdentity, IPAD_REGION};
+use crate::identity::{IPAD_REGION, UnitIdentity};
 use crate::img3::{apple8900, img2};
-use crate::macho::{is_export, MachO32};
-use crate::n72_recipe::{bake_prefs, file_record, find, iboot_version, kernel_version, kernelcache_path, read, FSTAB_RW, SPRINGBOARD};
+use crate::macho::{MachO32, is_export};
+use crate::n72_recipe::{
+    FSTAB_RW, SPRINGBOARD, bake_prefs, file_record, find, iboot_version, kernel_version, kernelcache_path, read,
+};
 use crate::plistedit::{self, Format};
-use crate::system_edits::{self, helpers, DAEMONS, LOCKDOWND, PAC_PATH, SPRINGBOARD_JOB};
+use crate::system_edits::{self, DAEMONS, LOCKDOWND, PAC_PATH, SPRINGBOARD_JOB, helpers};
 use crate::{n45nand, n45nor};
 use plist::{Dictionary, Value as Plist};
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -78,7 +80,11 @@ pub fn kept_daemons_fit(jobs: &[String]) -> Fit {
     Fit::new(
         format!("LaunchDaemons kept on 1.x ({})", KEPT_DAEMONS.len()),
         absent.is_empty(),
-        if absent.is_empty() { "all shipped by this firmware".to_string() } else { format!("this firmware ships no {}", absent.join(", ")) },
+        if absent.is_empty() {
+            "all shipped by this firmware".to_string()
+        } else {
+            format!("this firmware ships no {}", absent.join(", "))
+        },
     )
 }
 
@@ -173,7 +179,8 @@ pub fn seed_system_configuration(ed: &mut Editor) -> Result<Vec<String>> {
             system_edits::wifi_proxy_prefs(d)?;
         }
         // 1.0's cellular data service is CommCenter's, made at run time: configd applies the set's global Proxies
-        plistedit::dict(system_edits::current_network(d), "Global").insert("Proxies".into(), system_edits::pac_proxies());
+        plistedit::dict(system_edits::current_network(d), "Global")
+            .insert("Proxies".into(), system_edits::pac_proxies());
         Ok(())
     })?;
     let mut known: Dictionary = plistedit::read(ed, &wifi).ok().flatten().unwrap_or_default();
@@ -184,7 +191,9 @@ pub fn seed_system_configuration(ed: &mut Editor) -> Result<Vec<String>> {
         Some(Plist::Array(a)) => a.clone(),
         _ => Vec::new(),
     };
-    let has = list.iter().any(|n| n.as_dictionary().and_then(|n| n.get("SSID_STR")).and_then(Plist::as_string) == Some("qemu-ios"));
+    let has = list
+        .iter()
+        .any(|n| n.as_dictionary().and_then(|n| n.get("SSID_STR")).and_then(Plist::as_string) == Some("qemu-ios"));
     if !has {
         list.push(qemu_network());
         known.insert("List of known networks".into(), Plist::Array(list));
@@ -248,7 +257,10 @@ pub fn front_end(ed: &Editor, exports: &Path) -> Result<(bool, String)> {
         let missing: Vec<&String> = want.difference(&got).take(4).collect();
         let extra: Vec<&String> = got.difference(&want).take(4).collect();
         let name = exports.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        return Ok((false, format!("stock OpenGLES exports differ from {name} (missing {missing:?}, extra {extra:?}): stock kept")));
+        return Ok((
+            false,
+            format!("stock OpenGLES exports differ from {name} (missing {missing:?}, extra {extra:?}): stock kept"),
+        ));
     }
     Ok((true, format!("GL front end replaces OpenGLES ({} exports, the firmware's own)", got.len())))
 }
@@ -317,7 +329,10 @@ impl N45Board {
         if front && !record.hooks.contains(&hook) {
             // LK_ENABLE_OGL=1 over the stock IMG driver drives the MBX's tile accelerator, which qemu-ios doesn't
             // model: fail rather than wedge
-            return Err(crate::internal!("{} has no OpenGLES hook for this build; rebuild the guest package", helpers::itpack("armv6")));
+            return Err(crate::internal!(
+                "{} has no OpenGLES hook for this build; rebuild the guest package",
+                helpers::itpack("armv6")
+            ));
         }
         c.guest_package = Some(record);
         if front {
@@ -373,7 +388,11 @@ impl Board for N45Board {
         if c.e().major().max(1) >= 2 {
             return Err(Error {
                 code: Code::Unsupported,
-                message: format!("{}: this machine boots iPhone OS 1.x only ({} is an IMG3 firmware)", c.e().id, c.e().version),
+                message: format!(
+                    "{}: this machine boots iPhone OS 1.x only ({} is an IMG3 firmware)",
+                    c.e().id,
+                    c.e().version
+                ),
                 piece: Some(ONE_PIECE.into()),
             });
         }
@@ -431,9 +450,17 @@ impl Board for N45Board {
         Editor::grow(&volume, self.bytes)?;
         let newest = {
             let v = Volume::open(&volume, false)?;
-            c.log(&format!("{} blocksize={} total={} free={}", v.signature, v.block_size, v.total_blocks, v.free_blocks));
+            c.log(&format!(
+                "{} blocksize={} total={} free={}",
+                v.signature, v.block_size, v.total_blocks, v.free_blocks
+            ));
             if v.total_blocks * v.block_size != self.bytes {
-                return Err(crate::internal!("resize produced {} x {} B, wanted {} B", v.total_blocks, v.block_size, self.bytes));
+                return Err(crate::internal!(
+                    "resize produced {} x {} B, wanted {} B",
+                    v.total_blocks,
+                    v.block_size,
+                    self.bytes
+                ));
             }
             v.newest_date()?
         };
@@ -450,7 +477,8 @@ impl Board for N45Board {
         }
         let jobs: Vec<String> = ed.list(DAEMONS)?.into_iter().filter(|j| j.ends_with(".plist")).collect();
         c.fit.check(kept_daemons_fit(&jobs), false, "the rest removed as planned")?;
-        let appsync_why = if self.recipe.option("appsync") == Some(true) { "the 1.x recipe has no AppSync" } else { "appsync off" };
+        let appsync_why =
+            if self.recipe.option("appsync") == Some(true) { "the 1.x recipe has no AppSync" } else { "appsync off" };
         c.fit.not_installed("AppSync", appsync_why);
         let removed = removed_daemons(&jobs, self.iphone);
         for n in &removed {
@@ -466,7 +494,10 @@ impl Board for N45Board {
         // An iPod's first iTunes handshake clears BrickState independently of activation; the 1G has no host USB
         // transport yet, so its fresh data volume says so. lockdownd owns the rest of this dictionary.
         let ark = format!("{ROOT_LIBRARY}/Lockdown/data_ark.plist");
-        let ark_bytes = plistedit::serialize(&Plist::Dictionary(plistedit::dictionary([("-BrickState", false.into())])), Format::Xml)?;
+        let ark_bytes = plistedit::serialize(
+            &Plist::Dictionary(plistedit::dictionary([("-BrickState", false.into())])),
+            Format::Xml,
+        )?;
         ed.write(&ark, ark_bytes, Some(0o600))?;
         owners.push((0, ark));
         // Wi-Fi as a device that has joined the emulator's network before, carrying the web proxy's PAC
@@ -475,14 +506,19 @@ impl Board for N45Board {
             c.fit.check(fitcheck::web_proxy(&fw), false, "kept: the PAC is unused")?;
         }
         owners.extend(seed_system_configuration(&mut ed)?.into_iter().map(|p| (0, p)));
-        let wifi = format!("en0 AirPort service (PAC /{PAC_PATH}); known network qemu-ios, Wi-Fi on (/{})", wifi_prefs(&ed));
+        let wifi =
+            format!("en0 AirPort service (PAC /{PAC_PATH}); known network qemu-ios, Wi-Fi on (/{})", wifi_prefs(&ed));
         self.derived.insert("wifi".into(), json!(wifi));
         // 1.x runs no guest helpers (it_prefs): its SpringBoard preferences, in the home of the user SpringBoard
         // runs as
         let (library, uid) = springboard_user(&ed);
         let sb_prefs = format!("{library}/Preferences/com.apple.springboard.plist");
         let prefs = bake_prefs(&mut ed, &format!("{library}/Preferences"))?;
-        let prefs = if bake_no_idle_sleep(&mut ed, &sb_prefs)? { format!("{prefs}; SBDisableIdleSleep (no deep sleep)") } else { prefs };
+        let prefs = if bake_no_idle_sleep(&mut ed, &sb_prefs)? {
+            format!("{prefs}; SBDisableIdleSleep (no deep sleep)")
+        } else {
+            prefs
+        };
         self.derived.insert("prefs".into(), json!(prefs));
         if ed.exists(&sb_prefs) {
             owners.push((uid, sb_prefs));
@@ -497,7 +533,10 @@ impl Board for N45Board {
             keyboards.as_ref(),
             formats.as_ref(),
         )? {
-            self.derived.insert("language".into(), json!(format!("{}, region {}, keyboards {:?}", l.language, l.locale, l.keyboards)));
+            self.derived.insert(
+                "language".into(),
+                json!(format!("{}, region {}, keyboards {:?}", l.language, l.locale, l.keyboards)),
+            );
         }
         let gles = self.recipe.option("gles_shim").unwrap_or(true);
         owners.extend(self.bake(&mut ed, c, gles)?.into_iter().map(|p| (0, p)));
@@ -506,7 +545,11 @@ impl Board for N45Board {
         ed.enable_journal(JOURNAL_BYTES)?;
         let activation = {
             let log = |s: &str| c.log(s);
-            system_edits::activate(&mut ed, "armv7", &log).map_err(|f| Error { code: Code::ActivationFailed, message: f.0, piece: None })?
+            system_edits::activate(&mut ed, "armv7", &log).map_err(|f| Error {
+                code: Code::ActivationFailed,
+                message: f.0,
+                piece: None,
+            })?
         };
         c.activation = Some(activation);
         system_edits::remove_junk(&mut ed)?;
@@ -569,10 +612,15 @@ mod tests {
 
     #[test]
     fn daemons() {
-        let jobs: Vec<String> = ["com.apple.SpringBoard.plist", "com.apple.iapd.plist", "com.apple.BTServer.plist", "com.apple.mobile.lockbot.plist"]
-            .iter()
-            .map(|s| s.to_string())
-            .collect();
+        let jobs: Vec<String> = [
+            "com.apple.SpringBoard.plist",
+            "com.apple.iapd.plist",
+            "com.apple.BTServer.plist",
+            "com.apple.mobile.lockbot.plist",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
         assert_eq!(removed_daemons(&jobs, false), ["com.apple.BTServer.plist", "com.apple.iapd.plist"]);
         assert_eq!(removed_daemons(&jobs, true), ["com.apple.iapd.plist"]);
         assert!(!kept_daemons_fit(&jobs).fits);

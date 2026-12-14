@@ -52,8 +52,7 @@ pub struct Cydia {
     pub modes: Vec<(String, u16)>,
 }
 
-pub const SOURCE: &str =
-    "https://raw.githubusercontent.com/LukeZGD/Legacy-iOS-Kit/4b0a582f4d53e105be373b495734c8ed639fd634/resources/jailbreak/";
+pub const SOURCE: &str = "https://raw.githubusercontent.com/LukeZGD/Legacy-iOS-Kit/4b0a582f4d53e105be373b495734c8ed639fd634/resources/jailbreak/";
 /// The bootstrap, then what Legacy iOS Kit adds beside it: Substrate and Cydia HTTPatch. (name, SHA-1)
 pub const FILES: [(&str, &str); 3] = [
     ("freeze.tar.gz", "c943e5ece72b7b71da589c22663a8f9b3b3d1190"),
@@ -131,7 +130,8 @@ pub fn download(url: &str, to: &Path) -> Result<()> {
         .into();
     let mut response = agent.get(url).call().map_err(|e| crate::internal!("Cydia: {url}: {e}"))?;
     let mut file = std::fs::File::create(to).map_err(|e| crate::internal!("{}: {e}", to.display()))?;
-    std::io::copy(&mut response.body_mut().as_reader(), &mut file).map_err(|e| crate::internal!("Cydia: {url}: {e}"))?;
+    std::io::copy(&mut response.body_mut().as_reader(), &mut file)
+        .map_err(|e| crate::internal!("Cydia: {url}: {e}"))?;
     Ok(())
 }
 
@@ -191,12 +191,7 @@ pub fn install_jailbreak(system: &mut Editor, bootstrap: &Path, typein_by_substr
         system.symlink(&link, &format!("/{typein}"))?;
         let filter = r#"{ Filter = { Bundles = ( "com.apple.springboard" ); }; }"#;
         system.write(&format!("{dir}/it_typein.plist"), filter.as_bytes().to_vec(), Some(0o644))?;
-        root.extend([
-            "Library/MobileSubstrate".to_string(),
-            dir.to_string(),
-            link,
-            format!("{dir}/it_typein.plist"),
-        ]);
+        root.extend(["Library/MobileSubstrate".to_string(), dir.to_string(), link, format!("{dir}/it_typein.plist")]);
     }
     Ok(Jailbreak { afc2: afc2_line, cydia: cydia.line, root, mobile: cydia.mobile, modes: cydia.modes })
 }
@@ -512,16 +507,26 @@ mod tests {
             let (_s, mut ed) = Scratch::new("afc2");
             let mut stock = Dictionary::new();
             stock.insert("com.apple.afc".into(), Value::Dictionary(stock_afc(era)));
-            stock.insert("com.apple.syslog_relay".into(), Value::Dictionary(plistedit::dictionary([("Label", "x".into())])));
+            stock.insert(
+                "com.apple.syslog_relay".into(),
+                Value::Dictionary(plistedit::dictionary([("Label", "x".into())])),
+            );
             put_plist(&mut ed, LOCKDOWN_SERVICES, stock, Format::Binary);
             put(&mut ed, AFCD, b"usage: -L | --lockdown : run under old-style lockdown");
             assert!(install_afc2(&mut ed).unwrap().1.is_empty());
             assert!(!ed.exists(AFC2D));
-            assert_eq!(plistedit::format_of(&ed.read(LOCKDOWN_SERVICES).unwrap()), Format::Binary, "the stock format is kept");
+            assert_eq!(
+                plistedit::format_of(&ed.read(LOCKDOWN_SERVICES).unwrap()),
+                Format::Binary,
+                "the stock format is kept"
+            );
             let edited = get_plist(&ed, LOCKDOWN_SERVICES);
             let afc2 = edited.get("com.apple.afc2").and_then(Value::as_dictionary).unwrap();
             assert_eq!(afc2.get("Label").and_then(Value::as_string), Some("com.apple.afc2"));
-            assert_eq!(afc2.get("ProgramArguments"), Some(&plistedit::strings(&["/usr/libexec/afcd", "--lockdown", "-d", "/"])));
+            assert_eq!(
+                afc2.get("ProgramArguments"),
+                Some(&plistedit::strings(&["/usr/libexec/afcd", "--lockdown", "-d", "/"]))
+            );
             assert_eq!(afc2.get("AllowUnactivatedService").and_then(Value::as_boolean), Some(true));
             assert!(afc2.get("UserName").is_none(), "afcd at / runs as root");
             assert_eq!(edited.get("com.apple.afc"), Some(&Value::Dictionary(stock_afc(era))));
@@ -624,8 +629,11 @@ mod tests {
             ("cydiasubstrate.tar", "./private/var/root/Media/Cydia/AutoInstall/mobilesubstrate_fix.deb"),
             ("cydiahttpatch.tar", "./private/var/root/Media/Cydia/AutoInstall/cydiahttpatch-1.0.deb"),
         ] {
-            std::fs::write(dir.join(name), tar_of(&[("./", T::Directory, 0o755, b"", None), (rel, T::Regular, 0o644, name.as_bytes(), None)]))
-                .unwrap();
+            std::fs::write(
+                dir.join(name),
+                tar_of(&[("./", T::Directory, 0o755, b"", None), (rel, T::Regular, 0o644, name.as_bytes(), None)]),
+            )
+            .unwrap();
         }
         dir.join("freeze.tar.gz")
     }
@@ -670,15 +678,28 @@ mod tests {
         let r = install_cydia(&mut ed, &bootstrap_in(&dir.0)).unwrap();
         assert_eq!(ed.read("Applications/Cydia.app/Cydia").unwrap(), b"cydia");
         assert_eq!(ed.read(AFCD).unwrap(), b"stock afcd", "a file the firmware has is kept");
-        assert_eq!(get_plist(&ed, SPRINGBOARD_PREFS).get("SBShowNonDefaultSystemApps").and_then(Value::as_boolean), Some(true));
+        assert_eq!(
+            get_plist(&ed, SPRINGBOARD_PREFS).get("SBShowNonDefaultSystemApps").and_then(Value::as_boolean),
+            Some(true)
+        );
         assert!(ed.exists(NO_STASH), "no stash on first launch");
         assert!(!ed.exists("private/var/Keychains"), "no trust store");
         assert!(!r.root.iter().any(|p| p.starts_with("private/var/Keychains")));
-        for rel in [".cydia_no_stash", "Applications", "Applications/Cydia.app/Cydia", "bin/bash", "private/var/lib/dpkg/status", "etc"] {
+        for rel in [
+            ".cydia_no_stash",
+            "Applications",
+            "Applications/Cydia.app/Cydia",
+            "bin/bash",
+            "private/var/lib/dpkg/status",
+            "etc",
+        ] {
             assert!(r.root.iter().any(|p| p == rel), "{rel} is root's");
         }
         for rel in ["usr/libexec", "usr/libexec/afcd", "private/var/mobile"] {
-            assert!(!r.root.iter().any(|p| p == rel) && !r.mobile.iter().any(|p| p == rel), "the firmware's {rel} keeps its owner");
+            assert!(
+                !r.root.iter().any(|p| p == rel) && !r.mobile.iter().any(|p| p == rel),
+                "the firmware's {rel} keeps its owner"
+            );
         }
         let mobile: HashSet<&str> = r.mobile.iter().map(String::as_str).collect();
         assert_eq!(
@@ -749,7 +770,9 @@ mod tests {
             let r = install_cydia(&mut ed, &bootstrap_in(&dir.0)).unwrap();
             let major: u32 = version[..1].parse().unwrap();
             let auto = "private/var/root/Media/Cydia/AutoInstall/";
-            for (deb, wanted) in [("mobilesubstrate_fix.deb", (3..=6).contains(&major)), ("cydiahttpatch-1.0.deb", major == 3)] {
+            for (deb, wanted) in
+                [("mobilesubstrate_fix.deb", (3..=6).contains(&major)), ("cydiahttpatch-1.0.deb", major == 3)]
+            {
                 assert_eq!(ed.exists(&format!("{auto}{deb}")), wanted, "{version}: {deb}");
                 assert_eq!(r.root.iter().any(|p| *p == format!("{auto}{deb}")), wanted, "{version}: {deb} is root's");
             }

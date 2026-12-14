@@ -61,7 +61,7 @@ fn frame_color(ms: f32) -> Color32 {
 }
 
 fn seconds(ns: u64) -> String {
-    format!("{:.1} s", ns as f64 / 1e9)
+    format!("{:.1} 秒", ns as f64 / 1e9)
 }
 
 pub fn show(app: &mut App, ui: &mut Ui) {
@@ -86,19 +86,16 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         egui::Frame::new().inner_margin(egui::Margin::symmetric(margin as i8, 0)).show(ui, |ui| {
             ui.set_max_width(width);
             ui.horizontal(|ui| {
-                close = widgets::icon_button(ui, &p, icons::BACK, "Close and resume").clicked();
+                close = widgets::icon_button(ui, &p, icons::BACK, "关闭并继续运行").clicked();
                 ui.vertical(|ui| {
-                    ui.label(RichText::new("Frame inspector").font(theme::headline()));
-                    ui.label(widgets::muted(&p, format!("{} · Guest paused", state.snapshot.device)));
+                    ui.label(RichText::new("帧检查器").font(theme::headline()));
+                    ui.label(widgets::muted(&p, format!("{} · 客户机已暂停", state.snapshot.device)));
                 });
             });
             ui.add_space(12.0);
             if state.snapshot.frames.len() < 2 {
-                ui.label(RichText::new("No frames yet").font(theme::title()));
-                ui.label(widgets::muted(
-                    &p,
-                    "The guest has not drawn enough frames to inspect. Resume, play for a few seconds and try again.",
-                ));
+                ui.label(RichText::new("还没有帧").font(theme::title()));
+                ui.label(widgets::muted(&p, "客户机绘制的帧还太少，无法检查。请继续运行，玩几秒后重试。"));
                 return;
             }
             body(ui, &p, state, &mut save);
@@ -124,7 +121,7 @@ fn body(ui: &mut Ui, p: &theme::Palette, state: &mut InspectorState, save: &mut 
     let label = |ui: &mut Ui, text: String| {
         ui.label(RichText::new(text).font(theme::label()).color(p.on_surface_variant));
     };
-    label(ui, format!("Last {:.0} s · drag to select a range, click to jump", (end - start) as f64 / 1e9));
+    label(ui, format!("最近 {:.0} 秒 · 拖动选择范围，点击跳转", (end - start) as f64 / 1e9));
     ui.add_space(4.0);
     overview(ui, p, state);
     ui.horizontal(|ui| {
@@ -133,7 +130,7 @@ fn body(ui: &mut Ui, p: &theme::Palette, state: &mut InspectorState, save: &mut 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.label(widgets::muted(p, seconds(to - start)).size(11.0));
             ui.add_space(ui.available_width() / 2.0 - 40.0);
-            ui.label(RichText::new(format!("{:.2} s selected", (to - from) as f64 / 1e9)).size(11.0));
+            ui.label(RichText::new(format!("已选 {:.2} 秒", (to - from) as f64 / 1e9)).size(11.0));
         });
     });
     ui.add_space(14.0);
@@ -145,14 +142,14 @@ fn body(ui: &mut Ui, p: &theme::Palette, state: &mut InspectorState, save: &mut 
     ui.add_space(14.0);
     let stats = RangeStats::of(&selected);
     ui.columns(4, |columns| {
-        stat(&mut columns[0], p, "Avg FPS", format!("{:.1}", stats.avg_fps), None);
-        stat(&mut columns[1], p, "1% low", format!("{:.1}", stats.low_fps), None);
-        stat(&mut columns[2], p, "Worst", format!("{:.0} ms", stats.worst_ms), None);
+        stat(&mut columns[0], p, "平均 FPS", format!("{:.1}", stats.avg_fps), None);
+        stat(&mut columns[1], p, "1% 低帧", format!("{:.1}", stats.low_fps), None);
+        stat(&mut columns[2], p, "最差帧", format!("{:.0} ms", stats.worst_ms), None);
         let color = (stats.hitches > 0).then_some(theme::DANGER);
-        stat(&mut columns[3], p, "Hitches", stats.hitches.to_string(), color);
+        stat(&mut columns[3], p, "卡顿", stats.hitches.to_string(), color);
     });
     ui.add_space(14.0);
-    label(ui, format!("Frame times · {} frames", stats.frames));
+    label(ui, format!("帧耗时 · {} 帧", stats.frames));
     histogram(ui, p, &stats);
     if let Some(frame) = state.picked {
         ui.add_space(14.0);
@@ -161,26 +158,26 @@ fn body(ui: &mut Ui, p: &theme::Palette, state: &mut InspectorState, save: &mut 
     ui.add_space(14.0);
     match (&state.snapshot.detail, state.loading.is_some()) {
         (Some(detail), _) => {
-            label(ui, "Slow engine events in range".to_string());
+            label(ui, "范围内耗时的引擎事件".to_string());
             let mut slow = detail.events_in(state.range.0, state.range.1);
             slow.sort_by(|a, b| b.ms().total_cmp(&a.ms()));
             slow.truncate(30);
             if slow.is_empty() {
-                ui.label(widgets::muted(p, "None over 0.5 ms.").size(12.0));
+                ui.label(widgets::muted(p, "没有超过 0.5 毫秒的事件。").size(12.0));
             }
             let shown = if state.all_events { slow.len() } else { slow.len().min(8) };
             for event in &slow[..shown] {
                 event_row(ui, p, event, start);
             }
             if slow.len() > 8 {
-                let text = if state.all_events { "Show fewer".to_string() } else { format!("Show all {}", slow.len()) };
+                let text = if state.all_events { "收起".to_string() } else { format!("显示全部 {}", slow.len()) };
                 if widgets::text_button(ui, p, &text).clicked() {
                     state.all_events = !state.all_events;
                 }
             }
         }
         (None, true) => {
-            ui.label(widgets::muted(p, "Reading detailed timing…").size(12.0));
+            ui.label(widgets::muted(p, "正在读取详细计时…").size(12.0));
         }
         (None, false) => {
             egui::Frame::new().fill(p.container_high).corner_radius(CornerRadius::same(12)).inner_margin(egui::Margin::same(14)).show(
@@ -190,7 +187,7 @@ fn body(ui: &mut Ui, p: &theme::Palette, state: &mut InspectorState, save: &mut 
                     ui.horizontal_wrapped(|ui| {
                         ui.label(widgets::icon_text(icons::INFO, 18.0).color(p.primary));
                         ui.label(RichText::new(
-                            "Turn on Detailed frame timing in Settings › Diagnostics to see where each frame's time went: guest CPU, GL and lock waits. It costs a few percent of speed while on.",
+                            "在设置 › 诊断中开启“详细帧耗时”，即可查看每帧的时间花在哪里：客户机 CPU、GL 与锁等待。开启时会损失几个百分点的速度。",
                         ).size(12.5));
                     });
                 },
@@ -199,18 +196,18 @@ fn body(ui: &mut Ui, p: &theme::Palette, state: &mut InspectorState, save: &mut 
     }
     ui.add_space(16.0);
     ui.horizontal(|ui| {
-        if widgets::primary(ui, p, "Save report").clicked() {
+        if widgets::primary(ui, p, "保存报告").clicked() {
             *save = true;
         }
         if let Some(folder) = &state.saved {
             ui.add_space(8.0);
-            if widgets::text_button(ui, p, "Open folder").clicked() {
+            if widgets::text_button(ui, p, "打开文件夹").clicked() {
                 open_path(folder);
             }
         }
     });
     if let Some(folder) = &state.saved {
-        ui.label(widgets::muted(p, format!("Saved to {}", folder.display())).size(12.0));
+        ui.label(widgets::muted(p, format!("已保存到 {}", folder.display())).size(12.0));
     }
     ui.add_space(28.0);
 }
@@ -364,18 +361,18 @@ fn frame_card(ui: &mut Ui, p: &theme::Palette, snapshot: &Snapshot, frame: Frame
     widgets::card(ui, p, |ui| {
         ui.horizontal(|ui| {
             widgets::status_dot(ui, frame_color(frame.interval_ms), 10.0);
-            ui.label(RichText::new(format!("Frame {}", frame.sequence)).font(theme::title()));
+            ui.label(RichText::new(format!("第 {} 帧", frame.sequence)).font(theme::title()));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let text = RichText::new(format!("{:.1} ms", frame.interval_ms)).font(theme::title());
                 ui.label(text.color(frame_color(frame.interval_ms)));
             });
         });
-        ui.label(widgets::muted(p, format!("at {}", seconds(frame.published_ns - snapshot.start_ns()))).size(11.0));
+        ui.label(widgets::muted(p, format!("于 {}", seconds(frame.published_ns - snapshot.start_ns()))).size(11.0));
         ui.add_space(6.0);
         let shown = if frame.presented_ns > 0 {
             format!("{:.2} ms", frame.presented_ns.saturating_sub(frame.published_ns) as f64 / 1e6)
         } else {
-            "skipped (a newer frame replaced it)".to_string()
+            "已跳过（被更新的帧取代）".to_string()
         };
         let line = |ui: &mut Ui, name: &str, value: String| {
             ui.horizontal(|ui| {
@@ -385,26 +382,26 @@ fn frame_card(ui: &mut Ui, p: &theme::Palette, snapshot: &Snapshot, frame: Frame
                 });
             });
         };
-        line(ui, "Shown in the window after", shown);
+        line(ui, "在窗口中呈现于其后", shown);
         let Some(detail) = &snapshot.detail else { return };
         let ms = |v: f32| format!("{v:.2} ms");
         if let Some(b) = detail.breakdown_for(&frame) {
-            line(ui, "Guest code (vCPU running)", ms(b.run_ms));
-            line(ui, "  of which GL calls", ms(b.gl_ms));
-            line(ui, "  of which GL present", ms(b.gl_present_ms));
-            line(ui, "vCPU on a host core", ms(b.vcpu_cpu_ms));
-            line(ui, "vCPU halted or outside", ms(b.outside_ms));
-            line(ui, "Lock (BQL) waits", ms(b.bql_ms));
-            line(ui, "Main loop CPU", ms(b.main_cpu_ms));
+            line(ui, "客户机代码（vCPU 运行中）", ms(b.run_ms));
+            line(ui, "  其中 GL 调用", ms(b.gl_ms));
+            line(ui, "  其中 GL 呈现", ms(b.gl_present_ms));
+            line(ui, "vCPU 占用宿主机核心", ms(b.vcpu_cpu_ms));
+            line(ui, "vCPU 暂停或不在其中", ms(b.outside_ms));
+            line(ui, "锁（BQL）等待", ms(b.bql_ms));
+            line(ui, "主循环 CPU", ms(b.main_cpu_ms));
             let i = frame.interval_ms;
             let hint = if b.run_ms > i * 0.8 && b.vcpu_cpu_ms < b.run_ms * 0.75 {
-                Some("The vCPU was runnable but often off-CPU: the computer scheduled other work or slowed the core.")
+                Some("vCPU 可运行，但经常不在 CPU 上：电脑调度了其他工作，或降低了核心频率。")
             } else if b.gl_ms > i * 0.4 {
-                Some("GL calls took most of this frame: host driver or readback cost.")
+                Some("这一帧大部分时间花在 GL 调用上：宿主机驱动或回读开销。")
             } else if b.bql_ms > i * 0.25 {
-                Some("The vCPU spent much of this frame waiting for the engine lock.")
+                Some("这一帧中 vCPU 大部分时间在等待引擎锁。")
             } else if b.run_ms > i * 0.8 {
-                Some("The guest was busy for the whole frame: more guest work than usual.")
+                Some("客户机整帧都在忙碌：客户机的工作比平时更多。")
             } else {
                 None
             };
@@ -418,7 +415,7 @@ fn frame_card(ui: &mut Ui, p: &theme::Palette, snapshot: &Snapshot, frame: Frame
         overlapping.sort_by(|a, b| b.ms().total_cmp(&a.ms()));
         if !overlapping.is_empty() {
             ui.add_space(6.0);
-            ui.label(RichText::new("Slow events in this frame").font(theme::label()));
+            ui.label(RichText::new("此帧中较慢的事件").font(theme::label()));
             for event in overlapping.into_iter().take(6) {
                 event_row(ui, p, event, snapshot.start_ns());
             }
@@ -429,7 +426,7 @@ fn frame_card(ui: &mut Ui, p: &theme::Palette, snapshot: &Snapshot, frame: Frame
 fn legend(ui: &mut Ui, p: &theme::Palette) {
     ui.horizontal(|ui| {
         for (color, name) in
-            [(theme::GPU, "GL"), (theme::WARNING, "Lock wait"), (theme::CPU, "Guest CPU"), (OTHER, "Other")]
+            [(theme::GPU, "GL"), (theme::WARNING, "锁等待"), (theme::CPU, "客户机 CPU"), (OTHER, "其他")]
         {
             widgets::status_dot(ui, color, 8.0);
             ui.label(widgets::muted(p, name).size(11.0));

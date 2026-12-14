@@ -148,7 +148,7 @@ impl<P: Send + Sync + 'static> Clone for InstallQueue<P> {
     }
 }
 
-const INSTALLED: &str = "Installed. Find it on the Home screen.";
+const INSTALLED: &str = "已安装。可在主屏幕上找到它。";
 
 impl<P: Send + Sync + 'static> InstallQueue<P> {
     /// Steps run on their own threads.
@@ -207,7 +207,7 @@ impl<P: Send + Sync + 'static> InstallQueue<P> {
                     key: key.into(),
                     name: name.into(),
                     state: QueueState::Pending,
-                    phase: "Waiting".into(),
+                    phase: "等待中".into(),
                     progress: None,
                     error: None,
                     committed: false,
@@ -241,11 +241,11 @@ impl<P: Send + Sync + 'static> InstallQueue<P> {
                 }
                 QueueState::Downloading => {
                     entry.cancelled.store(true, Ordering::SeqCst);
-                    entry.item.phase = "Cancelling".into();
+                    entry.item.phase = "正在取消".into();
                 }
                 QueueState::Installing if !entry.item.committed => {
                     entry.cancelled.store(true, Ordering::SeqCst);
-                    entry.item.phase = "Cancelling".into();
+                    entry.item.phase = "正在取消".into();
                 }
                 _ => {}
             }
@@ -269,7 +269,7 @@ impl<P: Send + Sync + 'static> InstallQueue<P> {
             entry.cancelled.store(false, Ordering::SeqCst);
             entry.item = QueueItem {
                 state: QueueState::Pending,
-                phase: "Waiting".into(),
+                phase: "等待中".into(),
                 progress: None,
                 error: None,
                 committed: false,
@@ -312,7 +312,7 @@ impl<P: Send + Sync + 'static> InstallQueue<P> {
             if !state.installing {
                 if let Some(entry) = state.entries.iter_mut().find(|e| e.item.state == QueueState::Ready) {
                     entry.item.state = QueueState::Installing;
-                    entry.item.phase = "Installing".into();
+                    entry.item.phase = "正在安装".into();
                     entry.item.progress = None;
                     install = Some(entry.item.id);
                 }
@@ -324,7 +324,7 @@ impl<P: Send + Sync + 'static> InstallQueue<P> {
             if !state.fetching && !state.entries.iter().any(|e| e.item.state == QueueState::Ready) {
                 if let Some(entry) = state.entries.iter_mut().find(|e| e.item.state == QueueState::Pending) {
                     entry.item.state = QueueState::Downloading;
-                    entry.item.phase = "Downloading".into();
+                    entry.item.phase = "正在下载".into();
                     entry.item.progress = Some(0.0);
                     fetch = Some(entry.item.id);
                 }
@@ -369,7 +369,7 @@ impl<P: Send + Sync + 'static> InstallQueue<P> {
                         Ok(file) => {
                             entry.file = Some(file);
                             entry.item.state = QueueState::Ready;
-                            entry.item.phase = "Waiting to install".into();
+                            entry.item.phase = "等待安装".into();
                             entry.item.progress = None;
                             entry.item.overall = entry.item.overall.max(stages::COPY);
                         }
@@ -401,7 +401,7 @@ impl<P: Send + Sync + 'static> InstallQueue<P> {
                 let report = Reporter { queue: self.clone(), id };
                 self.work.install(&payload, file, &report, &|| cancelled.load(Ordering::SeqCst) && !committed())
             }
-            None => Err("The downloaded app went missing.".into()),
+            None => Err("下载的 App 不见了。".into()),
         };
         if let Some(file) = &file {
             self.work.discard(file);
@@ -488,7 +488,7 @@ mod tests {
         fn fetch(&self, payload: &String, _: &dyn Report, cancelled: &dyn Fn() -> bool) -> Result<PathBuf, String> {
             let mut log = self.0.lock().unwrap();
             if !log.ignore_cancel && cancelled() {
-                return Err("Download cancelled.".into());
+                return Err("下载已取消。".into());
             }
             if log.failures.contains(&format!("fetch:{payload}")) {
                 return Err("No connection".into());
@@ -512,7 +512,7 @@ mod tests {
             }
             let mut log = self.0.lock().unwrap();
             if log.failures.contains(&format!("install:{payload}")) {
-                return Err("Install failed".into());
+                return Err("安装失败".into());
             }
             log.installed.push(payload.clone());
             Ok(())
@@ -673,7 +673,7 @@ mod tests {
         h.queue.cancel(h.item("b").id);
         assert_eq!(h.keys(), ["a"]);
         h.queue.cancel(h.item("a").id); // downloading: flagged, then dropped when its step ends
-        assert_eq!(h.item("a").phase, "Cancelling");
+        assert_eq!(h.item("a").phase, "正在取消");
         h.run("store-download");
         assert!(h.keys().is_empty());
         assert!(h.log.lock().unwrap().fetched.is_empty());
@@ -718,7 +718,7 @@ mod tests {
         h.run("store-download");
         h.run("store-install");
         assert_eq!(h.state("a"), QueueState::Failed);
-        assert_eq!(h.item("a").error.as_deref(), Some("Install failed"));
+        assert_eq!(h.item("a").error.as_deref(), Some("安装失败"));
         assert_eq!(h.state("b"), QueueState::Installing);
         assert!(h.discarded().contains(&file("a")));
     }

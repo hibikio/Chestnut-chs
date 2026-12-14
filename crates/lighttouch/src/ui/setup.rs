@@ -11,7 +11,7 @@ pub enum Step {
 #[derive(Default)]
 pub struct SetupState {
     pub added: Option<String>,
-    /// (stage, seconds) of the preparation that made it, for "Details".
+    /// (stage, seconds) of the preparation that made it, for "详情".
     pub timings: Vec<(String, f64)>,
 }
 
@@ -43,19 +43,17 @@ pub fn show(app: &mut App, ui: &mut Ui, step: Step) {
                 p.on_primary,
             );
             ui.add_space(16.0);
-            ui.label(RichText::new("Welcome to Chestnut").font(theme::headline()));
+            ui.label(RichText::new("欢迎使用 Chestnut").font(theme::headline()));
             ui.add_space(6.0);
-            ui.label(
-                widgets::muted(&p, "Classic iPod touch and iPhone software, running on your computer.").size(15.0),
-            );
+            ui.label(widgets::muted(&p, "经典的 iPod touch 与 iPhone 系统，在你的电脑上运行。").size(15.0));
             ui.add_space(22.0);
-            ui.label(RichText::new("To start you need an iOS version for it to run. Chestnut downloads one from Apple's archive and prepares it for you, or uses an IPSW you already have."));
+            ui.label(RichText::new("开始前需要一个可运行的系统。Chestnut 会从 Apple 的存档中下载并为你准备好，也可以直接使用你已有的 IPSW 文件。"));
             ui.add_space(22.0);
-            if widgets::primary(ui, &p, "Get started").clicked() {
+            if widgets::primary(ui, &p, "开始使用").clicked() {
                 super::prepare::open(app);
             }
             ui.add_space(10.0);
-            if widgets::text_button(ui, &p, "Import a device from another computer or phone…").clicked() {
+            if widgets::text_button(ui, &p, "从其他电脑或手机导入设备…").clicked() {
                 super::import_device(app);
             }
         }),
@@ -63,14 +61,14 @@ pub fn show(app: &mut App, ui: &mut Ui, step: Step) {
             ui.add_space(40.0);
             ui.label(widgets::icon_text(icons::CHECK_CIRCLE, 54.0).color(p.primary));
             ui.add_space(10.0);
-            let name = app.setup.added.clone().unwrap_or_else(|| "Your device".into());
-            ui.label(RichText::new(format!("{name} is ready")).font(theme::headline()));
+            let name = app.setup.added.clone().unwrap_or_else(|| "你的设备".into());
+            ui.label(RichText::new(format!("{name} 已就绪")).font(theme::headline()));
             ui.add_space(6.0);
-            ui.label(widgets::muted(&p, "The first start takes longer while iOS sets itself up."));
+            ui.label(widgets::muted(&p, "首次启动会稍慢，因为 iOS 需要先完成初始化。"));
             if !app.setup.timings.is_empty() {
                 ui.add_space(12.0);
                 let mut save = false;
-                egui::CollapsingHeader::new(widgets::muted(&p, "Details")).id_salt("prepare-details").show(ui, |ui| {
+                egui::CollapsingHeader::new(widgets::muted(&p, "详情")).id_salt("prepare-details").show(ui, |ui| {
                     ui.spacing_mut().interact_size.y = 20.0;
                     egui::Grid::new("timings").num_columns(2).spacing([28.0, 2.0]).show(ui, |ui| {
                         for (stage, secs) in &app.setup.timings {
@@ -80,7 +78,7 @@ pub fn show(app: &mut App, ui: &mut Ui, step: Step) {
                         }
                     });
                     ui.add_space(6.0);
-                    let label = if app.model.exporting_logs() { "Saving logs…" } else { "Save logs" };
+                    let label = if app.model.exporting_logs() { "正在保存日志…" } else { "保存日志" };
                     save = widgets::text_button(ui, &p, label).clicked() && !app.model.exporting_logs();
                 });
                 if save {
@@ -90,11 +88,11 @@ pub fn show(app: &mut App, ui: &mut Ui, step: Step) {
             ui.add_space(22.0);
             ui.horizontal(|ui| {
                 let can_start = !app.model.session_active();
-                if can_start && widgets::primary(ui, &p, "Start it now").clicked() {
+                if can_start && widgets::primary(ui, &p, "立即启动").clicked() {
                     app.model.start(false);
                     app.page = Page::Device;
                 }
-                if widgets::text_button(ui, &p, "Not now").clicked() {
+                if widgets::text_button(ui, &p, "以后再说").clicked() {
                     app.page = Page::Device;
                 }
             });

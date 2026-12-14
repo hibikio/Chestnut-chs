@@ -40,8 +40,13 @@ const S_IFREG: u16 = 0o100000;
 const S_IFLNK: u16 = 0o120000;
 
 /// Root items macOS's driver hides, kept as they are.
-const HIDDEN: [&str; 5] =
-    [".journal", ".journal_info_block", "\0\0\0\0HFS+ Private Data", ".HFS+ Private Directory Data\r", ".hotfiles.btree"];
+const HIDDEN: [&str; 5] = [
+    ".journal",
+    ".journal_info_block",
+    "\0\0\0\0HFS+ Private Data",
+    ".HFS+ Private Directory Data\r",
+    ".hotfiles.btree",
+];
 /// A noowners mount's owner for what an edit adds (the Mac user's, as macOS records it).
 pub const NEW_OWNER: (u32, u32) = (501, 20);
 
@@ -420,7 +425,8 @@ impl Editor {
             }
             let base = node * node_size;
             let count = be16(&file, base + 10) as usize;
-            let offsets: Vec<usize> = (0..=count).map(|k| be16(&file, base + node_size - 2 * (k + 1)) as usize).collect();
+            let offsets: Vec<usize> =
+                (0..=count).map(|k| be16(&file, base + node_size - 2 * (k + 1)) as usize).collect();
             for i in 0..count {
                 records.push(file[base + offsets[i]..base + offsets[i + 1]].to_vec());
             }
@@ -608,7 +614,12 @@ impl Editor {
         let mut names: Vec<String> = self
             .children
             .get(&id)
-            .map(|c| c.keys().filter(|n| self.child(id, n).is_some()).map(|n| posix_name(&String::from_utf16_lossy(n))).collect())
+            .map(|c| {
+                c.keys()
+                    .filter(|n| self.child(id, n).is_some())
+                    .map(|n| posix_name(&String::from_utf16_lossy(n)))
+                    .collect()
+            })
             .unwrap_or_default();
         names.sort();
         Ok(names)
@@ -623,7 +634,12 @@ impl Editor {
             let mut names: Vec<(String, u32)> = self
                 .children
                 .get(&id)
-                .map(|c| c.iter().filter(|(n, _)| self.child(id, n).is_some()).map(|(n, &c)| (posix_name(&String::from_utf16_lossy(n)), c)).collect())
+                .map(|c| {
+                    c.iter()
+                        .filter(|(n, _)| self.child(id, n).is_some())
+                        .map(|(n, &c)| (posix_name(&String::from_utf16_lossy(n)), c))
+                        .collect()
+                })
                 .unwrap_or_default();
             names.sort();
             for (name, child) in names.into_iter().rev() {
@@ -913,7 +929,9 @@ impl Editor {
         }
         let (jib, journal) = (jib[0], journal[0]);
         let date = hfs_date(self.now);
-        for (file_name, extent, size) in [(".journal", journal, blocks * self.block_size), (".journal_info_block", jib, self.block_size)] {
+        for (file_name, extent, size) in
+            [(".journal", journal, blocks * self.block_size), (".journal_info_block", jib, self.block_size)]
+        {
             let cnid = self.next_id;
             self.next_id += 1;
             let name: Vec<u16> = file_name.encode_utf16().collect();
@@ -1140,7 +1158,12 @@ impl Editor {
 
         if let Some(shape) = self.attributes_shape.clone() {
             let mut sorted = self.attributes.clone();
-            sorted.sort_by(|a, b| a.file_id.cmp(&b.file_id).then_with(|| a.name.cmp(&b.name)).then_with(|| a.start_block.cmp(&b.start_block)));
+            sorted.sort_by(|a, b| {
+                a.file_id
+                    .cmp(&b.file_id)
+                    .then_with(|| a.name.cmp(&b.name))
+                    .then_with(|| a.start_block.cmp(&b.start_block))
+            });
             let records: Vec<Vec<u8>> = sorted
                 .iter()
                 .map(|a| {
@@ -1331,21 +1354,22 @@ impl Editor {
         fork.logical_size = (total_nodes * node_size) as u64;
 
         let mut file = vec![0u8; total_nodes * node_size];
-        let node = |file: &mut Vec<u8>, n: usize, kind: u8, height: u8, recs: &[Vec<u8>], f_link: usize, b_link: usize| {
-            let base = n * node_size;
-            put32(file, base, f_link as u32);
-            put32(file, base + 4, b_link as u32);
-            file[base + 8] = kind;
-            file[base + 9] = height;
-            put16(file, base + 10, recs.len() as u16);
-            let mut at = 14;
-            for (i, r) in recs.iter().enumerate() {
-                put16(file, base + node_size - 2 * (i + 1), at as u16);
-                file[base + at..base + at + r.len()].copy_from_slice(r);
-                at += r.len();
-            }
-            put16(file, base + node_size - 2 * (recs.len() + 1), at as u16);
-        };
+        let node =
+            |file: &mut Vec<u8>, n: usize, kind: u8, height: u8, recs: &[Vec<u8>], f_link: usize, b_link: usize| {
+                let base = n * node_size;
+                put32(file, base, f_link as u32);
+                put32(file, base + 4, b_link as u32);
+                file[base + 8] = kind;
+                file[base + 9] = height;
+                put16(file, base + 10, recs.len() as u16);
+                let mut at = 14;
+                for (i, r) in recs.iter().enumerate() {
+                    put16(file, base + node_size - 2 * (i + 1), at as u16);
+                    file[base + at..base + at + r.len()].copy_from_slice(r);
+                    at += r.len();
+                }
+                put16(file, base + node_size - 2 * (recs.len() + 1), at as u16);
+            };
         let mut number = 1;
         let (mut root, mut first_leaf, mut last_leaf) = (0, 0, 0);
         for (depth, level) in levels.iter().enumerate() {
@@ -1542,14 +1566,16 @@ impl Editor {
         vh[272..352].copy_from_slice(&catalog.record());
         vh[352..432].copy_from_slice(&attributes.record());
         posio::write_all_at(&file, &vh, 1024).map_err(|_| crate::internal!("write {file_name}"))?;
-        posio::write_all_at(&file, &vh, total * block_size - 1024).map_err(|_| crate::internal!("write {file_name}"))?;
+        posio::write_all_at(&file, &vh, total * block_size - 1024)
+            .map_err(|_| crate::internal!("write {file_name}"))?;
         if let (Some(jib), Some(_)) = (jib, journal) {
             // flags: in the file system, needs init; then device_signature[8], offset, size
             let mut info = vec![0u8; block_size as usize];
             put32(&mut info, 0, 0x1 | 0x4);
             put64(&mut info, 36, journal.expect("journaled").start as u64 * block_size);
             put64(&mut info, 44, journal_bytes);
-            posio::write_all_at(&file, &info, jib.start as u64 * block_size).map_err(|_| crate::internal!("write {file_name}"))?;
+            posio::write_all_at(&file, &info, jib.start as u64 * block_size)
+                .map_err(|_| crate::internal!("write {file_name}"))?;
         }
         drop(file);
 
@@ -1585,7 +1611,11 @@ impl Editor {
 
     /// An editor over a volume whose trees are empty (format's second half): no catalog to load.
     fn open_bare(path: &Path) -> Result<Editor> {
-        let file = File::options().read(true).write(true).open(path).map_err(|e| crate::internal!("open {}: {e}", path.display()))?;
+        let file = File::options()
+            .read(true)
+            .write(true)
+            .open(path)
+            .map_err(|e| crate::internal!("open {}: {e}", path.display()))?;
         let mut vh = vec![0u8; 512];
         posio::read_exact_at(&file, &mut vh, 1024)?;
         let read_shape = |fork: &Fork| -> Result<TreeShape> {

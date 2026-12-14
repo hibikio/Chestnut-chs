@@ -102,7 +102,7 @@ pub(crate) fn answered(status: u16, retry_after: Option<&str>) -> Option<Duratio
 /// What the person reads during a pause.
 pub(crate) fn slow_down(left: Duration) -> String {
     let seconds = left.as_secs() + u64::from(left.subsec_nanos() > 0);
-    format!("Legacy Store asked Chestnut to slow down. Try again in {} seconds.", seconds.max(1))
+    format!("Legacy Store 请求 Chestnut 放慢速度。请在 {} 秒后重试。", seconds.max(1))
 }
 
 #[cfg(test)]
@@ -138,9 +138,6 @@ mod tests {
 
     #[test]
     fn the_message_rounds_up() {
-        assert_eq!(
-            slow_down(Duration::from_millis(1500)),
-            "Legacy Store asked Chestnut to slow down. Try again in 2 seconds."
-        );
+        assert_eq!(slow_down(Duration::from_millis(1500)), "Legacy Store 请求 Chestnut 放慢速度。请在 2 秒后重试。");
     }
 }

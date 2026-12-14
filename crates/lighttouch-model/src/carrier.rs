@@ -51,9 +51,9 @@ impl Model {
 
     /// Check and save `carrier_device`'s settings; a running device takes what changed at once.
     pub fn set_carrier(&mut self, settings: CarrierSettings) -> Result<(), String> {
-        let id = self.carrier_device().map(|d| d.id.clone()).ok_or("This device has no cellular modem")?;
+        let id = self.carrier_device().map(|d| d.id.clone()).ok_or("此设备没有蜂窝调制解调器")?;
         settings.check().map_err(|e| e.to_string())?;
-        self.library()?.set_carrier(&id, &settings).map_err(|e| format!("Couldn't save the carrier settings: {e}"))?;
+        self.library()?.set_carrier(&id, &settings).map_err(|e| format!("无法保存运营商设置：{e}"))?;
         let changed_network =
             self.carrier.as_ref().is_none_or(|(cached, old)| *cached != id || !same_modem(old, &settings));
         self.carrier = Some((id.clone(), settings));
@@ -69,7 +69,7 @@ impl Model {
     pub fn ring(&mut self, number: &str) -> Result<(), String> {
         let number = number.trim().to_string();
         if !carrier::number_ok(&number) {
-            return Err("A caller is 1 to 20 digits, optionally after a +".into());
+            return Err("主叫号码为 1 到 20 位数字，可在前面加 +".into());
         }
         self.remember(|s| s.last_caller = number.clone());
         self.modem(ModemAction::IncomingCall { number })
@@ -79,14 +79,14 @@ impl Model {
     pub fn text(&mut self, number: &str, text: &str) -> Result<(), String> {
         let number = number.trim().to_string();
         if !carrier::number_ok(&number) {
-            return Err("A sender is 1 to 20 digits, optionally after a +".into());
+            return Err("发送者号码为 1 到 20 位数字，可在前面加 +".into());
         }
         let (used, limit) = carrier::sms_length(text);
         if text.is_empty() || used > limit {
             return Err(if limit == 0 {
-                "Emoji and other characters beyond the SMS alphabet's reach can't be sent".into()
+                "表情符号及其他超出短信字符集的字符无法发送".into()
             } else {
-                format!("A text is at most {limit} characters")
+                format!("一条短信最多 {limit} 个字符")
             });
         }
         self.remember(|s| s.last_sender = number.clone());
@@ -105,9 +105,9 @@ impl Model {
 
     fn modem(&mut self, action: ModemAction) -> Result<(), String> {
         if !self.carrier_live() {
-            return Err("Start the device first".into());
+            return Err("请先启动设备".into());
         }
-        let session = self.session.as_mut().ok_or("Start the device first")?;
+        let session = self.session.as_mut().ok_or("请先启动设备")?;
         session.modem(action);
         Ok(())
     }
@@ -179,7 +179,7 @@ mod tests {
         assert_eq!(error, None);
         let refusal = "the modem is not in a state to ring (registered, radio on, channel open?)";
         take_status(&mut modem, &mut error, &mut sent, status(Some(refusal), false, ("|", 0)));
-        assert!(error.as_deref().is_some_and(|e| e.starts_with("The device isn't on the network yet")));
+        assert!(error.as_deref().is_some_and(|e| e.starts_with("设备尚未接入网络")));
         // The same refusal reported again (the engine keeps it until the next write) doesn't come back once cleared.
         error = None;
         take_status(&mut modem, &mut error, &mut sent, status(Some(refusal), false, ("|", 0)));

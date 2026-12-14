@@ -28,8 +28,8 @@ impl KeyboardMode {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Typing => "Typing",
-            Self::Shortcuts => "Shortcuts",
+            Self::Typing => "输入",
+            Self::Shortcuts => "快捷键",
         }
     }
 
@@ -70,17 +70,11 @@ pub fn supported(board: &str, build: &str) -> bool {
 pub fn unsupported(board: &str) -> &'static str {
     match board {
         "n18ap" | "n88ap" => {
-            "This device has no USB host port to plug a keyboard into, and its guest tools have no typing library, so \
-             it can't take typing from this keyboard. Use its on-screen keyboard."
+            "此设备没有可插入键盘的 USB 主机端口，其客户机工具也没有输入库，因此无法通过此键盘输入。请使用它的屏幕键盘。"
         }
-        "n72ap" => {
-            "Typing from this keyboard reaches this iPod touch 2G only on iPhone OS 2 and 3. Use its on-screen keyboard."
-        }
-        "n42ap" => {
-            "This iPhone 5 has no USB port a keyboard can use here, and its iOS won't load the guest typing library. \
-             Use its on-screen keyboard."
-        }
-        _ => "This device can't take typing from this keyboard yet. Use its on-screen keyboard.",
+        "n72ap" => "此键盘只能在 iPhone OS 2 和 3 上向这台 iPod touch 2G 输入。请使用它的屏幕键盘。",
+        "n42ap" => "这台 iPhone 5 没有可供键盘使用的 USB 端口，其 iOS 也不会加载客户机输入库。请使用它的屏幕键盘。",
+        _ => "此设备尚不能通过此键盘输入。请使用它的屏幕键盘。",
     }
 }
 
@@ -437,24 +431,22 @@ impl TypingQueue {
 /// result (3 rejected, 5 timed out).
 pub fn problem(state: u32, status: i32) -> String {
     if state == 5 {
-        return "iOS didn't answer in time. Try again.".into();
+        return "iOS 未及时响应。请重试。".into();
     }
     match -status {
-        13 => "iOS is locked. Unlock it first.".into(),
-        19 => "No text field has focus. Tap one in iOS first.".into(),
-        35 => "The app in front isn't ready for input yet. Try again.".into(),
-        3 => "No app is in front.".into(),
-        78 => "The text field that has focus doesn't take typed text.".into(),
+        13 => "iOS 已锁定。请先解锁。".into(),
+        19 => "没有任何文本栏获得焦点。请先在 iOS 中点选一个。".into(),
+        35 => "前台 App 尚未准备好接收输入。请重试。".into(),
+        3 => "没有处于前台的 App。".into(),
+        78 => "获得焦点的文本栏不接受键盘输入。".into(),
         // The guest's own timeout (Darwin 60), or the engine's, in its host's errno (Linux 110, Windows 138).
-        60 | 110 | 138 => {
-            "The typing library in iOS didn't answer. Update the device's guest tools or prepare it again.".into()
-        }
-        _ => format!("The guest tools couldn't type (status {status})."),
+        60 | 110 | 138 => "iOS 中的输入库没有响应。请更新设备的客户机工具，或重新准备该设备。".into(),
+        _ => format!("客户机工具无法输入（状态 {status}）。"),
     }
 }
 
 /// The note for a request the core wouldn't take.
-pub const NOT_RUNNING: &str = "The guest tools aren't running yet.";
+pub const NOT_RUNNING: &str = "客户机工具尚未运行。";
 
 #[cfg(test)]
 mod tests {
@@ -529,9 +521,9 @@ mod tests {
 
     #[test]
     fn refusals_have_reasons() {
-        assert!(problem(3, -13).contains("locked"));
-        assert!(problem(3, -19).contains("text field"));
-        assert!(problem(5, 0).contains("in time"));
+        assert!(problem(3, -13).contains("已锁定"));
+        assert!(problem(3, -19).contains("文本栏"));
+        assert!(problem(5, 0).contains("未及时响应"));
         assert!(problem(3, -999).contains("999"));
     }
 

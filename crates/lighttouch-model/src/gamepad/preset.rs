@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "snake_case")]
 pub enum Input {
     Pad(PadButton),
-    /// egui's key name ("Space", "A", "ArrowLeft").
+    /// egui's key name ("空格", "A", "ArrowLeft").
     Key(String),
 }
 
@@ -118,10 +118,10 @@ impl PadButton {
             (Self::RightTrigger, Nintendo) => "ZR",
             (Self::LeftTrigger, Xbox) => "LT",
             (Self::RightTrigger, Xbox) => "RT",
-            (Self::DpadUp, _) => "D-pad up",
-            (Self::DpadDown, _) => "D-pad down",
-            (Self::DpadLeft, _) => "D-pad left",
-            (Self::DpadRight, _) => "D-pad right",
+            (Self::DpadUp, _) => "方向键上",
+            (Self::DpadDown, _) => "方向键下",
+            (Self::DpadLeft, _) => "方向键左",
+            (Self::DpadRight, _) => "方向键右",
             (Self::Misc, PlayStation) => "Mic",
             (Self::Misc, Nintendo) => "Capture",
             (Self::Misc, Xbox) => "Share",
@@ -129,7 +129,7 @@ impl PadButton {
             (Self::Paddle2, _) => "P2",
             (Self::Paddle3, _) => "P3",
             (Self::Paddle4, _) => "P4",
-            (Self::Touchpad, _) => "Touchpad",
+            (Self::Touchpad, _) => "触摸板",
         }
     }
 }
@@ -160,11 +160,11 @@ pub fn key_label(key: &str) -> String {
         "ArrowDown" => "↓".into(),
         "ArrowLeft" => "←".into(),
         "ArrowRight" => "→".into(),
-        "Space" => "Space".into(),
-        "Enter" => "Enter".into(),
-        MOUSE_LEFT => "Left click".into(),
-        MOUSE_RIGHT => "Right click".into(),
-        MOUSE_MIDDLE => "Middle click".into(),
+        "空格" => "空格".into(),
+        "回车" => "回车".into(),
+        MOUSE_LEFT => "左键单击".into(),
+        MOUSE_RIGHT => "右键单击".into(),
+        MOUSE_MIDDLE => "中键单击".into(),
         k => k.to_string(),
     }
 }
@@ -195,14 +195,14 @@ impl Stick {
 
     pub fn label(&self) -> String {
         match self {
-            Stick::Left => "Left stick".into(),
-            Stick::Right => "Right stick".into(),
-            Stick::Dpad => "D-pad".into(),
+            Stick::Left => "左摇杆".into(),
+            Stick::Right => "右摇杆".into(),
+            Stick::Dpad => "方向键".into(),
             Stick::Keys { up, left, down, right } => {
                 if [up, left, down, right] == [&"W".to_string(), &"A".into(), &"S".into(), &"D".into()] {
                     "W A S D".into()
                 } else if up == "ArrowUp" && down == "ArrowDown" && left == "ArrowLeft" && right == "ArrowRight" {
-                    "Arrow keys".into()
+                    "箭头键".into()
                 } else {
                     format!("{} {} {} {}", key_label(up), key_label(left), key_label(down), key_label(right))
                 }

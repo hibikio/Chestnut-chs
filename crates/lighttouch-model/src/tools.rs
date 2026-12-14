@@ -29,9 +29,9 @@ pub enum Location {
 impl Location {
     pub fn label(&self) -> String {
         match self {
-            Location::Media => "Media".into(),
-            Location::Root => "Whole file system".into(),
-            Location::App { name, .. } => format!("{name} documents"),
+            Location::Media => "媒体".into(),
+            Location::Root => "整个文件系统".into(),
+            Location::App { name, .. } => format!("{name} 的文稿"),
         }
     }
 
@@ -458,25 +458,27 @@ impl Tools {
 
     pub fn make_folder(&mut self, name: &str) {
         if !files::valid_name(name) {
-            self.files.error = Some("A folder name can't be empty or hold a slash.".into());
+            self.files.error = Some("文件夹名不能为空，也不能包含斜杠。".into());
             return;
         }
         let path = files::join(&self.files.path, name.trim());
-        self.operation("Making the folder", move |afc, _| afc.make_dir(&path).map(|_| String::new()).map_err(|e| e.0));
+        self.operation("正在创建文件夹", move |afc, _| {
+            afc.make_dir(&path).map(|_| String::new()).map_err(|e| e.0)
+        });
     }
 
     pub fn rename(&mut self, from: &str, to: &str) {
         if !files::valid_name(to) {
-            self.files.error = Some("A name can't be empty or hold a slash.".into());
+            self.files.error = Some("名称不能为空，也不能包含斜杠。".into());
             return;
         }
         let (old, new) = (files::join(&self.files.path, from), files::join(&self.files.path, to.trim()));
-        self.operation("Renaming", move |afc, _| afc.rename(&old, &new).map(|_| String::new()).map_err(|e| e.0));
+        self.operation("正在重命名", move |afc, _| afc.rename(&old, &new).map(|_| String::new()).map_err(|e| e.0));
     }
 
     pub fn delete(&mut self, names: &[String]) {
         let paths: Vec<String> = names.iter().map(|n| files::join(&self.files.path, n)).collect();
-        self.operation("Deleting", move |afc, _| {
+        self.operation("正在删除", move |afc, _| {
             for path in &paths {
                 files::remove_tree(afc, path).map_err(|e| e.0)?;
             }
@@ -491,23 +493,18 @@ impl Tools {
         }
         let into = self.files.path.clone();
         let count = paths.len();
-        self.operation("Copying to the device", move |afc, report| {
+        self.operation("正在复制到设备", move |afc, report| {
             files::upload(afc, &paths, &into, &mut |d, t| report(d, t)).map_err(|e| e.0)?;
-            Ok(format!("Copied {count} item{} to the device", if count == 1 { "" } else { "s" }))
+            Ok(format!("已复制 {count} 个项目到设备"))
         });
     }
 
     /// Copy entries of the folder shown into a local folder.
     pub fn download(&mut self, names: &[String], into: PathBuf) {
         let paths: Vec<String> = names.iter().map(|n| files::join(&self.files.path, n)).collect();
-        self.operation("Saving to this computer", move |afc, report| {
+        self.operation("正在保存到这台电脑", move |afc, report| {
             let written = files::download(afc, &paths, &into, &mut |d, t| report(d, t)).map_err(|e| e.0)?;
-            Ok(format!(
-                "Saved {} item{} to {}",
-                written.len(),
-                if written.len() == 1 { "" } else { "s" },
-                into.display()
-            ))
+            Ok(format!("已保存 {} 个项目到 {}", written.len(), into.display()))
         });
     }
 
@@ -532,7 +529,7 @@ impl Tools {
             let mut conn = match conn {
                 Ok(c) => c,
                 Err(e) => {
-                    let _ = tx.send(Err(format!("The device's log isn't available ({e}).")));
+                    let _ = tx.send(Err(format!("设备的日志不可用（{e}）。")));
                     waker();
                     return;
                 }
@@ -561,7 +558,7 @@ impl Tools {
                     }
                     Err(e) if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) => {}
                     Err(e) => {
-                        let _ = tx.send(Err(format!("The device's log stopped ({e}).")));
+                        let _ = tx.send(Err(format!("设备的日志已停止（{e}）。")));
                         break;
                     }
                 }
@@ -634,7 +631,7 @@ fn with_afc<T>(
     let mut guest = Guest::connect(socket, CONNECT).map_err(|e| e.to_string())?;
     let mut afc = match location {
         Location::Media => guest.media(),
-        Location::Root => guest.root().and_then(|r| r.ok_or_else(|| "This device isn't jailbroken.".into())),
+        Location::Root => guest.root().and_then(|r| r.ok_or_else(|| "此设备未越狱。".into())),
         Location::App { bundle_id, .. } => guest.app_documents(bundle_id),
     }
     .map_err(|e| e.to_string())?;
@@ -682,6 +679,6 @@ mod tests {
     fn locations_open_at_home() {
         assert_eq!(Location::Media.home(), "/");
         assert_eq!(Location::App { bundle_id: "a".into(), name: "A".into() }.home(), "/Documents");
-        assert_eq!(Location::App { bundle_id: "a".into(), name: "Notes+".into() }.label(), "Notes+ documents");
+        assert_eq!(Location::App { bundle_id: "a".into(), name: "Notes+".into() }.label(), "Notes+ 的文稿");
     }
 }

@@ -25,7 +25,7 @@ pub struct PrepareState {
     pub firmware: Option<String>,
     pub show_betas: bool,
     pub ipsw_file: Option<PathBuf>,
-    /// [Self::ipsw_file] isn't the version's own IPSW; the user chose "Use anyway".
+    /// [Self::ipsw_file] isn't the version's own IPSW; the user chose "仍然使用".
     pub ipsw_unchecked: bool,
     /// A chosen IPSW being hashed and identified.
     pub checking: Option<Checking>,
@@ -77,8 +77,8 @@ impl PrepareState {
         self.bootrom = request.bootrom.filter(|p| p.is_file());
         self.name = request.name.unwrap_or_default();
         self.jailbreak = request.jailbreak;
-        let download = if self.ipsw_file.is_none() { "; its download picks up where it left off" } else { "" };
-        self.error = Some(format!("Chestnut closed before this preparation finished. Prepare it again{download}."));
+        let download = if self.ipsw_file.is_none() { "；下载会从中断处继续" } else { "" };
+        self.error = Some(format!("Chestnut 在准备完成前关闭了。请重新准备{download}。"));
         self.step = Step::Files;
         true
     }
@@ -95,7 +95,7 @@ fn support_color(p: &theme::Palette, support: Support) -> Color32 {
 fn header(app: &mut App, ui: &mut Ui, title: &str, subtitle: &str, back: impl FnOnce(&mut App)) {
     let p = app.palette;
     ui.horizontal(|ui| {
-        if widgets::icon_button(ui, &p, icons::BACK, "Back").clicked() {
+        if widgets::icon_button(ui, &p, icons::BACK, "返回").clicked() {
             back(app);
         }
         ui.vertical(|ui| {
@@ -144,13 +144,13 @@ pub fn show(app: &mut App, ui: &mut Ui) {
 
 fn device_step(app: &mut App, ui: &mut Ui) {
     let p = app.palette;
-    header(app, ui, "Choose a device", "Pick the device to emulate. You'll choose its iOS version next.", |app| {
+    header(app, ui, "选择设备", "选择要模拟的设备，下一步选择它的 iOS 版本。", |app| {
         app.page = if app.model.devices.is_empty() { Page::Setup(setup::Step::Welcome) } else { Page::Device };
     });
     // The sidebar's ⋮ has this too; here for whoever came to add a device they already have elsewhere.
     ui.horizontal(|ui| {
-        ui.label(widgets::muted(&p, "Moving a device from another computer or phone?"));
-        if widgets::text_button(ui, &p, "Import a device…").clicked() {
+        ui.label(widgets::muted(&p, "要从其他电脑或手机迁移设备？"));
+        if widgets::text_button(ui, &p, "导入设备…").clicked() {
             super::import_device(app);
         }
     });
@@ -181,8 +181,8 @@ fn version_step(app: &mut App, ui: &mut Ui) {
     header(
         app,
         ui,
-        &format!("Choose iOS for {name}"),
-        "Tested versions are checked on Chestnut; the others are yours to try.",
+        &format!("为 {name} 选择 iOS"),
+        "「已测试」的版本经过 Chestnut 验证；其余版本可以自行尝试。",
         |app| app.prepare.step = Step::Device,
     );
     let betas = group.firmwares.iter().filter(|f| f.is_beta()).count();
@@ -203,11 +203,11 @@ fn version_step(app: &mut App, ui: &mut Ui) {
         widgets::card(ui, &p, |ui| {
             for firmware in list {
                 let title = if firmware.id == RECOMMENDED {
-                    format!("Recommended · iOS {}", firmware.label())
+                    format!("推荐 · iOS {}", firmware.label())
                 } else {
                     format!("iOS {}", firmware.label())
                 };
-                let subtitle = format!("Released {} · build {}", firmware.released_label(), firmware.build);
+                let subtitle = format!("发布于 {} · 版本号 {}", firmware.released_label(), firmware.build);
                 if choice_row(ui, &p, icons::PACKAGE, &title, &subtitle, None).clicked() {
                     app.prepare.firmware = Some(firmware.id.clone());
                     app.prepare.clear_ipsw();
@@ -219,11 +219,8 @@ fn version_step(app: &mut App, ui: &mut Ui) {
     }
     if betas > 0 {
         ui.add_space(8.0);
-        let label = if app.prepare.show_betas {
-            "Hide beta versions".to_string()
-        } else {
-            format!("Show {betas} beta versions")
-        };
+        let label =
+            if app.prepare.show_betas { "隐藏测试版".to_string() } else { format!("显示 {betas} 个测试版") };
         if widgets::text_button(ui, &p, &label).clicked() {
             app.prepare.show_betas = !app.prepare.show_betas;
         }
@@ -243,8 +240,8 @@ fn files_step(app: &mut App, ui: &mut Ui) {
     header(
         app,
         ui,
-        &format!("{name}, iOS {}", firmware.label()),
-        "Downloads what it needs, then sets it up on this computer.",
+        &format!("{name}，iOS {}", firmware.label()),
+        "下载所需内容，并在这台电脑上完成准备。",
         |app| app.prepare.step = Step::Version,
     );
     if let Err(reason) = prepare::availability(&app.model.resources) {
@@ -270,13 +267,13 @@ fn files_step(app: &mut App, ui: &mut Ui) {
     let checking = app.prepare.checking.is_some();
     let detail = match &ipsw {
         Some(file) if app.prepare.ipsw_unchecked => format!(
-            "{} · not Apple's file for this version; it may not work",
+            "{} · 不是该版本的 Apple 原版文件，可能无法使用",
             file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
         ),
         Some(file) => {
-            format!("{} · verified", file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())
+            format!("{} · 已验证", file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())
         }
-        None => format!("{:.0} MB · downloaded for you", firmware.ipsw_bytes() as f64 / 1e6),
+        None => format!("{:.0} MB · 将为你下载", firmware.ipsw_bytes() as f64 / 1e6),
     };
     let status = ipsw_status(app);
     let mut action = IpswAction::None;
@@ -284,20 +281,20 @@ fn files_step(app: &mut App, ui: &mut Ui) {
         ui,
         &p,
         icons::PACKAGE,
-        "iOS firmware",
+        "iOS 固件",
         &detail,
         ipsw.is_some(),
         Some(&mut |ui: &mut Ui| {
             // Right to left: the file button sits at the edge.
-            let label = if ipsw.is_some() { "Change" } else { "Choose a file" };
+            let label = if ipsw.is_some() { "更改" } else { "选择文件" };
             if widgets::tonal_enabled(ui, &p, label, !busy && !checking).clicked() {
                 if let Some(file) =
-                    rfd::FileDialog::new().set_title("Choose the IPSW").add_filter("IPSW", &["ipsw"]).pick_file()
+                    rfd::FileDialog::new().set_title("选择 IPSW").add_filter("IPSW", &["ipsw"]).pick_file()
                 {
                     choose_ipsw(app, file, ui.ctx());
                 }
             }
-            if ipsw.is_some() && widgets::text_button(ui, &p, "Download instead").clicked() {
+            if ipsw.is_some() && widgets::text_button(ui, &p, "改为下载").clicked() {
                 app.prepare.clear_ipsw();
             }
         }),
@@ -314,26 +311,26 @@ fn files_step(app: &mut App, ui: &mut Ui) {
     if let Some(rom) = rom {
         let known = prepare::known_bootrom(&app.model.dirs, &app.model.devices, rom);
         let (ready, detail) = match (&app.prepare.bootrom, &known) {
-            (Some(_), _) => (true, format!("{} · your file", rom.label())),
-            (None, Some(_)) => (true, format!("{} · reused", rom.label())),
-            (None, None) => (false, "64 KB · downloaded for you".to_string()),
+            (Some(_), _) => (true, format!("{} · 你的文件", rom.label())),
+            (None, Some(_)) => (true, format!("{} · 已复用", rom.label())),
+            (None, None) => (false, "64 KB · 将为你下载".to_string()),
         };
         prep_card(
             ui,
             &p,
             icons::CPU,
-            "Boot ROM",
+            "启动引导文件",
             &detail,
             ready,
             Some(&mut |ui: &mut Ui| {
-                let label = if ready { "Change" } else { "Choose a file" };
+                let label = if ready { "更改" } else { "选择文件" };
                 if widgets::tonal_enabled(ui, &p, label, !busy).clicked() {
-                    if let Some(file) = rfd::FileDialog::new().set_title("Choose the boot ROM").pick_file() {
+                    if let Some(file) = rfd::FileDialog::new().set_title("选择启动引导文件").pick_file() {
                         if rom.matches_file(&file) {
                             app.prepare.bootrom = Some(file);
                             app.prepare.error = None;
                         } else {
-                            app.prepare.error = Some(format!("That file isn't the {} boot ROM.", rom.label()));
+                            app.prepare.error = Some(format!("该文件不是 {} 的启动引导文件。", rom.label()));
                         }
                     }
                 }
@@ -346,8 +343,8 @@ fn files_step(app: &mut App, ui: &mut Ui) {
         ui,
         &p,
         icons::PENCIL,
-        "Name",
-        "Optional; shown in the device list",
+        "名称",
+        "可选；显示在设备列表中",
         false,
         Some(&mut |ui: &mut Ui| {
             ui.add(
@@ -372,7 +369,7 @@ fn files_step(app: &mut App, ui: &mut Ui) {
         app.prepare.jailbreak = false;
     }
     widgets::card(ui, &p, |ui| {
-        widgets::setting_row(ui, &p, icons::BAG, "Jailbreak", unavailable.unwrap_or("Adds Cydia and afc2"), |ui| {
+        widgets::setting_row(ui, &p, icons::BAG, "越狱", unavailable.unwrap_or("加入 Cydia 和 afc2"), |ui| {
             ui.add_enabled_ui(unavailable.is_none(), |ui| widgets::switch(ui, &p, &mut app.prepare.jailbreak));
         });
     });
@@ -384,11 +381,8 @@ fn files_step(app: &mut App, ui: &mut Ui) {
     ui.add_space(12.0);
     let (time, space) = firmware.cost_hint();
     ui.label(
-        widgets::muted(
-            &p,
-            format!("Takes {time} and needs about {space} free. You can use the rest of Chestnut while it works."),
-        )
-        .size(12.5),
+        widgets::muted(&p, format!("需要 {time}，并占用约 {space} 空间。准备期间可以继续使用 Chestnut 的其他功能。"))
+            .size(12.5),
     );
     ui.add_space(20.0);
     let mut start = false;
@@ -396,7 +390,7 @@ fn files_step(app: &mut App, ui: &mut Ui) {
         // Not while a chosen file is being checked or waits for an answer: it would download instead.
         let deciding =
             checking || app.prepare.pending.as_ref().is_some_and(|d| d.check.bypass || d.check.firmware.is_some());
-        start = widgets::primary_enabled(ui, &p, "Prepare device", !busy && !deciding).clicked();
+        start = widgets::primary_enabled(ui, &p, "准备设备", !busy && !deciding).clicked();
     });
     if start {
         app.prepare.error = None;
@@ -435,7 +429,7 @@ pub fn choose_ipsw(app: &mut App, file: PathBuf, ctx: &egui::Context) {
         let unreadable = || IpswCheck {
             verdict: "not_ipsw".into(),
             bypass: false,
-            message: "Chestnut can't read that file.".into(),
+            message: "Chestnut 无法读取该文件。".into(),
             firmware: None,
             switch_label: None,
         };
@@ -507,7 +501,7 @@ fn show_ipsw_status(ui: &mut Ui, p: &theme::Palette, status: &IpswStatus) -> Ips
     ui.add_space(6.0);
     match status {
         IpswStatus::Checking { name, fraction } => {
-            ui.label(widgets::muted(p, format!("Checking {name}…")).size(12.5));
+            ui.label(widgets::muted(p, format!("正在检查 {name}…")).size(12.5));
             ui.add_space(4.0);
             widgets::progress(ui, p, *fraction, ui.available_width());
         }
@@ -526,12 +520,12 @@ fn show_ipsw_status(ui: &mut Ui, p: &theme::Palette, status: &IpswStatus) -> Ips
                             }
                         }
                         _ => {
-                            if widgets::tonal(ui, p, "Use anyway").clicked() {
+                            if widgets::tonal(ui, p, "仍然使用").clicked() {
                                 action = IpswAction::UseAnyway;
                             }
                         }
                     }
-                    if widgets::text_button(ui, p, "Cancel").clicked() {
+                    if widgets::text_button(ui, p, "取消").clicked() {
                         action = IpswAction::Cancel;
                     }
                 });
@@ -615,8 +609,8 @@ fn progress_step(app: &mut App, ui: &mut Ui) {
     let firmware = app.prepare.firmware.as_deref().and_then(|id| Catalog::get().find(id)).cloned();
     let title = firmware
         .as_ref()
-        .map(|f| format!("Preparing {} · iOS {}", f.device_name(), f.label()))
-        .unwrap_or_else(|| "Preparing".into());
+        .map(|f| format!("正在准备 {} · iOS {}", f.device_name(), f.label()))
+        .unwrap_or_else(|| "准备中".into());
     ui.add_space(30.0);
     ui.label(RichText::new(title).font(theme::headline()));
     ui.add_space(18.0);
@@ -626,12 +620,12 @@ fn progress_step(app: &mut App, ui: &mut Ui) {
             let secs = app.prepare.started.map(|t| t.elapsed().as_secs()).unwrap_or(0);
             let elapsed = format!("{}:{:02}", secs / 60, secs % 60);
             let percent = if text.contains("IPSW") && progress.total > 1 << 20 {
-                format!("{:.0} of {:.0} MB", progress.done as f64 / 1e6, progress.total as f64 / 1e6)
+                format!("{:.0} / {:.0} MB", progress.done as f64 / 1e6, progress.total as f64 / 1e6)
             } else {
                 progress.fraction().map(|f| format!("{:.0}%", f * 100.0)).unwrap_or_default()
             };
             ui.horizontal(|ui| {
-                ui.label(RichText::new(if text.is_empty() { "Starting".into() } else { text }).size(15.0));
+                ui.label(RichText::new(if text.is_empty() { "正在开始".into() } else { text }).size(15.0));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.label(widgets::muted(&p, format!("{elapsed}   {percent}")));
                 });
@@ -640,15 +634,10 @@ fn progress_step(app: &mut App, ui: &mut Ui) {
             widgets::progress(ui, &p, progress.fraction(), ui.available_width());
             ui.add_space(14.0);
             // As on Android, how long it takes; unlike Android, the app has to stay open for it.
-            let time = firmware.as_ref().map_or("a few minutes", |f| f.cost_hint().0);
-            ui.label(widgets::muted(
-                &p,
-                format!(
-                    "This takes {time}. You can use the rest of Chestnut meanwhile; keep it open until it finishes."
-                ),
-            ));
+            let time = firmware.as_ref().map_or("几分钟", |f| f.cost_hint().0);
+            ui.label(widgets::muted(&p, format!("这需要 {time}。期间可以继续使用 Chestnut，但请保持打开直到完成。")));
             ui.add_space(12.0);
-            if widgets::text_button(ui, &p, "Cancel").clicked() {
+            if widgets::text_button(ui, &p, "取消").clicked() {
                 app.model.cancel_task();
             }
         }
@@ -664,14 +653,14 @@ fn progress_step(app: &mut App, ui: &mut Ui) {
                 ui.add(egui::Label::new(RichText::new(error).size(14.0)).wrap());
                 ui.add_space(16.0);
                 ui.horizontal(|ui| {
-                    if widgets::primary(ui, &p, "Try again").clicked() {
+                    if widgets::primary(ui, &p, "重试").clicked() {
                         app.prepare.error = None;
                         app.prepare.step = Step::Files;
                     }
-                    if widgets::text_button(ui, &p, "Back").clicked() {
+                    if widgets::text_button(ui, &p, "返回").clicked() {
                         app.prepare.step = Step::Version;
                     }
-                    let label = if app.model.exporting_logs() { "Saving logs…" } else { "Save logs" };
+                    let label = if app.model.exporting_logs() { "正在保存日志…" } else { "保存日志" };
                     if widgets::text_button(ui, &p, label).clicked() && !app.model.exporting_logs() {
                         super::save_logs(app);
                     }

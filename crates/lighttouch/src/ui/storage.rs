@@ -12,16 +12,16 @@ pub fn rows(app: &mut App, ui: &mut Ui) {
     let missing = app.model.missing_library.is_some();
     let locked = app.model.library_locked();
     let mut subtitle =
-        if missing { format!("Not found: {}", library.display()) } else { library.display().to_string() };
+        if missing { format!("未找到：{}", library.display()) } else { library.display().to_string() };
     if let Some(reason) = &locked {
-        subtitle.push_str(&format!(". {reason} to change it"));
+        subtitle.push_str(&format!("。{reason}，之后才能更改"));
     }
     let mut open = false;
     let mut change = false;
-    widgets::setting_row(ui, &p, icons::HARD_DRIVES, "Devices folder", &subtitle, |ui| {
-        change = widgets::tonal_enabled(ui, &p, "Change", locked.is_none()).clicked();
+    widgets::setting_row(ui, &p, icons::HARD_DRIVES, "设备文件夹", &subtitle, |ui| {
+        change = widgets::tonal_enabled(ui, &p, "更改", locked.is_none()).clicked();
         if !missing {
-            open = widgets::tonal(ui, &p, "Open").clicked();
+            open = widgets::tonal(ui, &p, "打开").clicked();
         }
     });
     let mut reset = false;
@@ -31,9 +31,9 @@ pub fn rows(app: &mut App, ui: &mut Ui) {
             ui,
             &p,
             icons::FOLDER,
-            "Default folder",
-            &format!("Keep devices with Chestnut's settings again, in {}", default.display()),
-            |ui| reset = widgets::tonal_enabled(ui, &p, "Use", locked.is_none()).clicked(),
+            "默认文件夹",
+            &format!("把设备重新放回 Chestnut 的设置文件夹：{}", default.display()),
+            |ui| reset = widgets::tonal_enabled(ui, &p, "使用", locked.is_none()).clicked(),
         );
     }
     if open {
@@ -50,7 +50,7 @@ pub fn rows(app: &mut App, ui: &mut Ui) {
 
 /// Ask for a folder, then what to do with it.
 pub fn choose(app: &mut App) {
-    if let Some(dir) = rfd::FileDialog::new().set_title("Choose a folder for your devices").pick_folder() {
+    if let Some(dir) = rfd::FileDialog::new().set_title("为设备选择文件夹").pick_folder() {
         offer(app, &dir);
     }
 }
@@ -78,7 +78,7 @@ fn path_line(ui: &mut Ui, p: &super::theme::Palette, path: &Path) {
 }
 
 fn plural(n: usize) -> String {
-    if n == 1 { "1 device".into() } else { format!("{n} devices") }
+    if n == 1 { "1 台设备".into() } else { format!("{n} 台设备") }
 }
 
 /// Move, start over in, or switch to the chosen folder. Whether the dialog is done.
@@ -91,72 +91,72 @@ pub fn choice_dialog(app: &mut App, ui: &mut Ui, choice: &Choice) -> bool {
     ui.add_space(6.0);
     match choice {
         Choice::New { devices, bytes, .. } if *devices > 0 && !current_missing => {
-            ui.label(RichText::new("Move your devices?").font(theme::title()));
+            ui.label(RichText::new("移动你的设备？").font(theme::title()));
             ui.add_space(4.0);
             ui.label(widgets::muted(
                 &p,
                 format!(
-                    "{} ({}) will be moved to:",
-                    if *devices == 1 { "Your device".to_string() } else { format!("Your {devices} devices") },
+                    "{}（{}）将被移动到：",
+                    if *devices == 1 { "你的设备".to_string() } else { format!("你的 {devices} 台设备") },
                     super::transfer_size(*bytes)
                 ),
             ));
             path_line(ui, &p, &target);
-            ui.label(widgets::muted(&p, "New devices will be saved there too. Settings and logs aren't moved."));
+            ui.label(widgets::muted(&p, "新设备也会保存在那里。设置和日志不会被移动。"));
             ui.add_space(6.0);
             ui.label(widgets::muted(
                 &p,
-                "If you don't move them, the new folder starts empty and your devices stay in the old one. You can switch back in Settings.",
+                "如果不移动，新文件夹会从空开始，你的设备仍留在原文件夹中。你可以随时在设置里切换回来。",
             ));
             ui.add_space(16.0);
             widgets::dialog_buttons(ui, |ui| {
-                if widgets::primary(ui, &p, "Move").clicked() {
+                if widgets::primary(ui, &p, "移动").clicked() {
                     app.model.move_library(target.clone());
                     close = true;
                 }
-                if widgets::text_button(ui, &p, "Don't move them").clicked() {
+                if widgets::text_button(ui, &p, "不移动").clicked() {
                     app.model.use_library(Some(target.clone()));
                     close = true;
                 }
-                if widgets::text_button(ui, &p, "Cancel").clicked() {
+                if widgets::text_button(ui, &p, "取消").clicked() {
                     close = true;
                 }
             });
         }
         Choice::New { .. } => {
-            ui.label(RichText::new("Save devices in this folder?").font(theme::title()));
+            ui.label(RichText::new("把设备保存在此文件夹？").font(theme::title()));
             ui.add_space(4.0);
             path_line(ui, &p, &target);
-            ui.label(widgets::muted(&p, "New devices will be saved there. Settings and logs aren't moved."));
+            ui.label(widgets::muted(&p, "新设备将保存在那里。设置和日志不会被移动。"));
             ui.add_space(16.0);
             widgets::dialog_buttons(ui, |ui| {
-                if widgets::primary(ui, &p, "Use this folder").clicked() {
+                if widgets::primary(ui, &p, "使用此文件夹").clicked() {
                     app.model.move_library(target.clone());
                     close = true;
                 }
-                if widgets::text_button(ui, &p, "Cancel").clicked() {
+                if widgets::text_button(ui, &p, "取消").clicked() {
                     close = true;
                 }
             });
         }
         Choice::Existing { devices, .. } => {
-            ui.label(RichText::new("Switch to these devices?").font(theme::title()));
+            ui.label(RichText::new("切换到这些设备？").font(theme::title()));
             ui.add_space(4.0);
-            ui.label(widgets::muted(&p, format!("This folder already has {} from Chestnut:", plural(*devices))));
+            ui.label(widgets::muted(&p, format!("此文件夹中已有来自 Chestnut 的 {}：", plural(*devices))));
             path_line(ui, &p, &target);
-            let mut text = "Chestnut will use them from now on.".to_string();
+            let mut text = "Chestnut 从现在起会使用它们。".to_string();
             if !app.model.devices.is_empty() && !current_missing {
-                text.push_str(" Your current devices stay in the old folder, and you can switch back in Settings.");
+                text.push_str("你当前的设备仍留在原文件夹中，你可以在设置里切换回来。");
             }
             ui.label(widgets::muted(&p, text));
             ui.add_space(16.0);
             widgets::dialog_buttons(ui, |ui| {
-                if widgets::primary(ui, &p, "Switch").clicked() {
+                if widgets::primary(ui, &p, "切换").clicked() {
                     app.model.use_library(Some(target.clone()));
                     settle_page(app);
                     close = true;
                 }
-                if widgets::text_button(ui, &p, "Cancel").clicked() {
+                if widgets::text_button(ui, &p, "取消").clicked() {
                     close = true;
                 }
             });
@@ -172,26 +172,23 @@ pub fn missing_dialog(app: &mut App, ui: &mut Ui) -> bool {
     let mut close = false;
     ui.label(widgets::icon_text(icons::WARNING, 26.0).color(theme::WARNING));
     ui.add_space(6.0);
-    ui.label(RichText::new("Can't find your devices").font(theme::title()));
+    ui.label(RichText::new("找不到你的设备").font(theme::title()));
     ui.add_space(4.0);
-    ui.label(widgets::muted(&p, "Chestnut saves your devices in:"));
+    ui.label(widgets::muted(&p, "Chestnut 把设备保存在："));
     path_line(ui, &p, &missing);
-    ui.label(widgets::muted(
-        &p,
-        "That folder isn't there. If it's on a drive that isn't connected, connect it and try again.",
-    ));
+    ui.label(widgets::muted(&p, "该文件夹不存在。如果它位于尚未连接的磁盘上，请连接后再试。"));
     ui.add_space(16.0);
     widgets::dialog_buttons(ui, |ui| {
-        if widgets::primary(ui, &p, "Try again").clicked() {
+        if widgets::primary(ui, &p, "重试").clicked() {
             app.model.retry_library();
             close = app.model.missing_library.is_none();
             settle_page(app);
         }
-        if widgets::text_button(ui, &p, "Choose another").clicked() {
+        if widgets::text_button(ui, &p, "选择其他").clicked() {
             close = true;
             choose(app);
         }
-        if widgets::text_button(ui, &p, "Use default").clicked() {
+        if widgets::text_button(ui, &p, "使用默认").clicked() {
             app.model.use_library(None);
             settle_page(app);
             close = true;

@@ -156,15 +156,15 @@ impl ModemStatus {
         self.last_mo_sms.split_once('|').filter(|(number, _)| !number.is_empty())
     }
 
-    /// The call state for people: "Ringing", "Connected"…
+    /// The call state for people, in the UI's language.
     pub fn call_label(&self) -> &'static str {
         match self.call_state.as_str() {
-            "dialing" => "Calling out",
-            "alerting" => "Calling out (ringing)",
-            "incoming" => "Ringing",
-            "active" => "Connected",
-            "held" => "On hold",
-            _ => "No call",
+            "dialing" => "正在拨号",
+            "alerting" => "正在拨号（对方振铃）",
+            "incoming" => "来电振铃",
+            "active" => "已接通",
+            "held" => "保持中",
+            _ => "无通话",
         }
     }
 }
@@ -172,7 +172,7 @@ impl ModemStatus {
 /// The modem's refusal in words for people: the engine's own sentences name AT-level conditions.
 pub fn refusal_text(error: &str) -> String {
     if error.starts_with("the modem is not in a state") {
-        "The device isn't on the network yet: iOS may still be starting, or Registered or SIM card is off".into()
+        "设备尚未接入网络：iOS 可能仍在启动，或者「已注册」或 SIM 卡处于关闭状态".into()
     } else {
         error.to_string()
     }

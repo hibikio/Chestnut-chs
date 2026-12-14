@@ -720,11 +720,7 @@ fn report(sig: i32, info: *mut libc::siginfo_t, uctx: *mut c_void, tid: i32) {
     let sc = unsafe { &mut *std::ptr::addr_of_mut!(SCRATCH) };
     let o = &mut sc.out;
     o.len = 0;
-    let (code, addr) = if info.is_null() {
-        (0, 0)
-    } else {
-        unsafe { ((*info).si_code, (*info).si_addr() as u64) }
-    };
+    let (code, addr) = if info.is_null() { (0, 0) } else { unsafe { ((*info).si_code, (*info).si_addr() as u64) } };
     let mut name = [0u8; 17];
     unsafe { libc::prctl(libc::PR_GET_NAME, name.as_mut_ptr() as libc::c_ulong, 0, 0, 0) };
     o.line();
@@ -847,7 +843,11 @@ fn note(o: &mut Out) {
         o.s("    newest draw (call #").dec(n.draw_call as i64).s("): mode ").x(n.draw_mode as u64);
         o.s(" count ").dec(n.draw_count as i64).s(", framebuffer ").dec(n.draw_guest_fb as i64);
         o.s(" (host ").dec(n.draw_host_fb as i64).s(", status ");
-        if n.draw_fb_status == 0 { o.s("unchecked") } else { o.x(n.draw_fb_status as u64) };
+        if n.draw_fb_status == 0 {
+            o.s("unchecked")
+        } else {
+            o.x(n.draw_fb_status as u64)
+        };
         o.s("), program ").dec(n.draw_guest_program as i64).s(" (host ").dec(n.draw_host_program as i64);
         o.s(if n.draw_fetch != 0 { ", reads gl_LastFragData" } else { "" }).s("), attribute arrays ");
         o.x(n.draw_attribs as u64).line();
@@ -922,10 +922,7 @@ struct UnwindContext {
 }
 
 unsafe extern "C" {
-    fn _Unwind_Backtrace(
-        trace: extern "C" fn(*mut UnwindContext, *mut c_void) -> i32,
-        arg: *mut c_void,
-    ) -> i32;
+    fn _Unwind_Backtrace(trace: extern "C" fn(*mut UnwindContext, *mut c_void) -> i32, arg: *mut c_void) -> i32;
     fn _Unwind_GetIP(ctx: *mut UnwindContext) -> usize;
 }
 

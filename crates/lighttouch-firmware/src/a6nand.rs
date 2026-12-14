@@ -48,18 +48,10 @@ pub fn factory_header() -> Vec<u8> {
     tag(&mut b, "ndrG", 0);
     put(&mut b, 8, 1, 4);
     put(&mut b, 12, 9, 4);
-    for (i, v) in [
-        1u32,
-        2,
-        BLOCKS_PER_CE,
-        PAGES_PER_BLOCK,
-        (PAGE_BYTES / 512) as u32,
-        SPARE_BYTES as u32,
-        6,
-        0xdead_cafe,
-    ]
-    .into_iter()
-    .enumerate()
+    for (i, v) in
+        [1u32, 2, BLOCKS_PER_CE, PAGES_PER_BLOCK, (PAGE_BYTES / 512) as u32, SPARE_BYTES as u32, 6, 0xdead_cafe]
+            .into_iter()
+            .enumerate()
     {
         put(&mut b, 0x200 + 4 * i, v, 4);
     }

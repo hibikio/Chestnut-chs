@@ -161,7 +161,7 @@ fn start_logging() {
         t.year, t.month, t.day, t.hour, t.minute, t.second
     ));
     if let Err(e) = lighttouch_core::logs::start_app_log(&dirs.logs(), &header) {
-        eprintln!("Chestnut couldn't open its log in {}: {e}", dirs.logs().display());
+        eprintln!("Chestnut 无法在 {} 中打开日志：{e}", dirs.logs().display());
     }
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
@@ -308,9 +308,9 @@ pub fn transfer_size(bytes: u64) -> String {
 /// Ask where to save a device file, then export the device there in the background (its right-click menu).
 pub fn export_device(app: &mut App, id: &str, name: &str) {
     let file = rfd::FileDialog::new()
-        .set_title(format!("Export {name}"))
+        .set_title(format!("导出 {name}"))
         .set_file_name(lighttouch_model::transfer::file_name(name))
-        .add_filter("Chestnut device", &["zip"])
+        .add_filter("Chestnut 设备", &["zip"])
         .save_file();
     if let Some(file) = file {
         app.model.export_device(id, file);
@@ -319,7 +319,7 @@ pub fn export_device(app: &mut App, id: &str, name: &str) {
 
 /// Ask for a device file (exported by Chestnut on any computer or phone) and add it as a new device.
 pub fn import_device(app: &mut App) {
-    let file = rfd::FileDialog::new().set_title("Import a device").add_filter("Chestnut device", &["zip"]).pick_file();
+    let file = rfd::FileDialog::new().set_title("导入设备").add_filter("Chestnut 设备", &["zip"]).pick_file();
     if let Some(file) = file {
         app.model.import_device(file);
     }
@@ -329,9 +329,9 @@ pub fn import_device(app: &mut App) {
 /// preparation pages).
 pub fn save_logs(app: &mut App) {
     let file = rfd::FileDialog::new()
-        .set_title("Save Chestnut's logs")
+        .set_title("保存 Chestnut 的日志")
         .set_file_name(lighttouch_model::diagnostics::file_name())
-        .add_filter("Zip archive", &["zip"])
+        .add_filter("Zip 压缩包", &["zip"])
         .save_file();
     if let Some(file) = file {
         app.model.export_logs(file);
@@ -393,16 +393,15 @@ impl eframe::App for Root {
         egui::CentralPanel::default().frame(Frame::new().fill(p.background)).show(ui, |ui| {
             ui.vertical_centered(|ui| {
                 ui.add_space(ui.available_height() * 0.38);
-                ui.label(RichText::new("Getting Chestnut ready").font(theme::headline()));
+                ui.label(RichText::new("正在准备 Chestnut").font(theme::headline()));
                 ui.add_space(12.0);
                 match error {
                     Some(e) => {
-                        ui.label(RichText::new(format!("Chestnut couldn't unpack its files: {e}")).color(p.error));
+                        ui.label(RichText::new(format!("Chestnut 无法解包其文件：{e}")).color(p.error));
                     }
                     None => {
                         ui.label(
-                            RichText::new("Unpacking the files this version needs. This happens once per version.")
-                                .color(p.on_surface_variant),
+                            RichText::new("正在解包此版本所需的文件。每个版本只需一次。").color(p.on_surface_variant),
                         );
                         ui.add_space(16.0);
                         widgets::progress(ui, &p, Some(fraction), 320.0);
@@ -523,9 +522,9 @@ impl App {
                     let n = self.model.running().len();
                     let what = match (&self.model.session, n) {
                         (Some(s), 1) => s.name.clone(),
-                        _ => format!("{n} devices"),
+                        _ => format!("{n} 台设备"),
                     };
-                    self.model.notice = Some((format!("Shutting down {what}, then closing…"), Instant::now()));
+                    self.model.notice = Some((format!("正在关闭{what}，随后退出…"), Instant::now()));
                 }
             }
         }
@@ -582,12 +581,12 @@ impl App {
                         self.page = Page::Setup(setup::Step::Done);
                         self.prepare = prepare::PrepareState::default();
                     } else {
-                        self.model.notice = Some((format!("{name} is ready"), Instant::now()));
+                        self.model.notice = Some((format!("{name} 已就绪"), Instant::now()));
                     }
                 }
                 Finished::DeviceExported { name, path, bytes, .. } => {
                     self.model.notice = Some((
-                        format!("Exported {name} to {} ({})", path.display(), transfer_size(bytes)),
+                        format!("已将 {name} 导出到 {}（{}）", path.display(), transfer_size(bytes)),
                         Instant::now(),
                     ));
                 }
@@ -595,31 +594,29 @@ impl App {
                     if selected {
                         self.page = Page::Device;
                     }
-                    let text = if selected { format!("{name} is ready") } else { format!("Added {name}") };
+                    let text = if selected { format!("{name} 已就绪") } else { format!("已添加 {name}") };
                     self.model.notice = Some((text, Instant::now()));
                 }
                 Finished::Failed { activity: activity @ lighttouch_model::Activity::Exporting { .. }, message }
                 | Finished::Failed { activity: activity @ lighttouch_model::Activity::Importing(_), message } => {
                     let exporting = matches!(activity, lighttouch_model::Activity::Exporting { .. });
-                    if message == "Cancelled" {
-                        let what = if exporting { "Export" } else { "Import" };
-                        self.model.notice = Some((format!("{what} cancelled"), Instant::now()));
+                    if message == "已取消" {
+                        let what = if exporting { "导出" } else { "导入" };
+                        self.model.notice = Some((format!("{what}已取消"), Instant::now()));
                     } else if exporting {
-                        self.model.error = Some(format!("Couldn't export the device: {message}"));
+                        self.model.error = Some(format!("无法导出设备：{message}"));
                     } else {
-                        self.model.error = Some(format!("Couldn't import the device: {message}"));
+                        self.model.error = Some(format!("无法导入设备：{message}"));
                     }
                 }
                 Finished::LibraryMoved { to, .. } => {
-                    self.model.notice = Some((format!("Your devices are in {} now", to.display()), Instant::now()));
+                    self.model.notice = Some((format!("你的设备现在位于 {}", to.display()), Instant::now()));
                 }
                 Finished::Failed { activity: lighttouch_model::Activity::MovingLibrary { .. }, message } => {
-                    if message == "Cancelled" {
-                        self.model.notice =
-                            Some(("Move cancelled; your devices stayed where they were".into(), Instant::now()));
+                    if message == "已取消" {
+                        self.model.notice = Some(("已取消移动；设备仍在原处".into(), Instant::now()));
                     } else {
-                        self.model.error =
-                            Some(format!("Couldn't move your devices: {message}. They're where they were."));
+                        self.model.error = Some(format!("无法移动设备：{message}。它们仍在原处。"));
                     }
                 }
                 Finished::Failed { activity: lighttouch_model::Activity::Preparing(_), message } => {
@@ -685,18 +682,18 @@ impl App {
             widgets::progress(ui, &p, progress.fraction(), ui.available_width());
             ui.add_space(6.0);
             let status = if cancelled {
-                "Cancelling…".to_string()
+                "正在取消…".to_string()
             } else if progress.total > 0 {
-                format!("{} · {} of {}", progress.phase, transfer_size(progress.done), transfer_size(progress.total))
+                format!("{} · {} / {}", progress.phase, transfer_size(progress.done), transfer_size(progress.total))
             } else if progress.phase.is_empty() {
-                "Starting…".to_string()
+                "正在启动…".to_string()
             } else {
                 format!("{}…", progress.phase)
             };
             ui.label(widgets::muted(&p, status));
             ui.add_space(16.0);
             widgets::dialog_buttons(ui, |ui| {
-                if ui.add_enabled_ui(!cancelled, |ui| widgets::text_button(ui, &p, "Cancel")).inner.clicked() {
+                if ui.add_enabled_ui(!cancelled, |ui| widgets::text_button(ui, &p, "取消")).inner.clicked() {
                     self.model.cancel_task();
                 }
             });
@@ -724,19 +721,19 @@ impl App {
                     let name = self.model.session.as_ref().map(|s| s.name.clone()).unwrap_or_default();
                     ui.label(widgets::icon_text(icons::POWER, 26.0).color(theme::DANGER));
                     ui.add_space(6.0);
-                    ui.label(RichText::new(format!("Force stop {name}?")).font(theme::title()));
+                    ui.label(RichText::new(format!("强制停止 {name}？")).font(theme::title()));
                     ui.add_space(4.0);
                     ui.label(widgets::muted(
                         &p,
-                        "iOS hasn't finished shutting down. Force stop ends it now, like pulling the battery: anything it hadn't saved is lost, and the next start checks the device's storage first.",
+                        "iOS 尚未完成关机。强制停止会立即结束，就像拔掉电池：未保存的内容会丢失，下次启动会先检查设备存储。",
                     ));
                     ui.add_space(16.0);
                     widgets::dialog_buttons(ui, |ui| {
-                        if widgets::danger(ui, "Force stop").clicked() {
+                        if widgets::danger(ui, "强制停止").clicked() {
                             self.model.force_stop();
                             close = true;
                         }
-                        if widgets::text_button(ui, &p, "Keep waiting").clicked() {
+                        if widgets::text_button(ui, &p, "继续等待").clicked() {
                             close = true;
                         }
                     });
@@ -746,19 +743,19 @@ impl App {
                     let name = self.model.session.as_ref().map(|s| s.name.clone()).unwrap_or_default();
                     ui.label(widgets::icon_text(icons::POWER, 26.0).color(theme::DANGER));
                     ui.add_space(6.0);
-                    ui.label(RichText::new(format!("Force stop {name}?")).font(theme::title()));
+                    ui.label(RichText::new(format!("强制停止 {name}？")).font(theme::title()));
                     ui.add_space(4.0);
                     ui.label(widgets::muted(
                         &p,
-                        "iOS is installing an app, so it can't shut down until that finishes. Force stop ends it now, like pulling the battery: the app being installed is lost, along with anything else iOS hadn't saved, and the next start checks the device's storage first.",
+                        "iOS 正在安装应用，安装完成前无法关机。强制停止会立即结束，就像拔掉电池：正在安装的应用会丢失，其他未保存的内容也会丢失，下次启动会先检查设备存储。",
                     ));
                     ui.add_space(16.0);
                     widgets::dialog_buttons(ui, |ui| {
-                        if widgets::danger(ui, "Force stop").clicked() {
+                        if widgets::danger(ui, "强制停止").clicked() {
                             self.model.force_stop();
                             close = true;
                         }
-                        if widgets::text_button(ui, &p, "Keep installing").clicked() {
+                        if widgets::text_button(ui, &p, "继续安装").clicked() {
                             close = true;
                         }
                     });
@@ -767,25 +764,25 @@ impl App {
                     let name = self.model.session.as_ref().map(|s| s.name.clone()).unwrap_or_default();
                     ui.label(widgets::icon_text(icons::POWER, 26.0).color(p.primary));
                     ui.add_space(6.0);
-                    ui.label(RichText::new(format!("Stop {name}?")).font(theme::title()));
+                    ui.label(RichText::new(format!("停止 {name}？")).font(theme::title()));
                     ui.add_space(4.0);
                     ui.label(widgets::muted(
                         &p,
-                        "iOS shuts down like holding the power button: apps close and the device turns off. Your apps and data are kept.",
+                        "iOS 会像按住电源键一样关机：应用关闭，设备断电。你的应用和数据都会保留。",
                     ));
                     ui.add_space(16.0);
                     widgets::dialog_buttons(ui, |ui| {
-                        if widgets::danger(ui, "Shut down").clicked() {
+                        if widgets::danger(ui, "关机").clicked() {
                             self.model.stop();
                             close = true;
                         }
-                        if widgets::text_button(ui, &p, "Cancel").clicked() {
+                        if widgets::text_button(ui, &p, "取消").clicked() {
                             close = true;
                         }
                     });
                 }
                 Dialog::Rename { id, mut name } => {
-                    ui.label(RichText::new("Rename device").font(theme::title()));
+                    ui.label(RichText::new("重命名设备").font(theme::title()));
                     ui.add_space(10.0);
                     let edit = ui.add(egui::TextEdit::singleline(&mut name).desired_width(f32::INFINITY).margin(vec2(10.0, 8.0)));
                     if !edit.has_focus() && !edit.lost_focus() {
@@ -796,8 +793,8 @@ impl App {
                     ui.add_space(16.0);
                     let mut save = false;
                     widgets::dialog_buttons(ui, |ui| {
-                        save = widgets::primary_enabled(ui, &p, "Save", fits).clicked();
-                        if widgets::text_button(ui, &p, "Cancel").clicked() {
+                        save = widgets::primary_enabled(ui, &p, "保存", fits).clicked();
+                        if widgets::text_button(ui, &p, "取消").clicked() {
                             close = true;
                         }
                     });
@@ -811,17 +808,17 @@ impl App {
                 Dialog::Headphones => {
                     ui.label(widgets::icon_text(icons::HEADPHONES, 26.0).color(p.primary));
                     ui.add_space(6.0);
-                    ui.label(RichText::new("Headphones or speaker").font(theme::title()));
+                    ui.label(RichText::new("耳机或扬声器").font(theme::title()));
                     ui.add_space(4.0);
-                    ui.label(widgets::muted(&p, "With headphones, iOS plays games and music in stereo, unchanged."));
+                    ui.label(widgets::muted(&p, "使用耳机时，iOS 以立体声原样播放游戏和音乐。"));
                     ui.add_space(8.0);
                     ui.label(widgets::muted(
                         &p,
-                        "On the speaker, iOS reshapes the sound for the device's small built-in speaker: mono, with the bass cut and a limiter to protect it. That processing runs on the emulated CPU, so games run a little slower, and the sound is closer to an old iPod's speaker than to your computer's.",
+                        "使用扬声器时，iOS 会针对设备的小型内置扬声器重塑声音：单声道、削减低频，并用限幅器加以保护。该处理在模拟的 CPU 上运行，因此游戏会稍慢，声音也更接近老式 iPod 的扬声器，而非你电脑的扬声器。",
                     ));
                     ui.add_space(16.0);
                     widgets::dialog_buttons(ui, |ui| {
-                        if widgets::text_button(ui, &p, "OK").clicked() {
+                        if widgets::text_button(ui, &p, "好").clicked() {
                             close = true;
                         }
                     });
@@ -833,26 +830,26 @@ impl App {
                     const ALT: &str = "Alt";
                     ui.label(widgets::icon_text(icons::KEYBOARD, 26.0).color(p.primary));
                     ui.add_space(6.0);
-                    ui.label(RichText::new("Mouse and keyboard").font(theme::title()));
+                    ui.label(RichText::new("鼠标和键盘").font(theme::title()));
                     ui.add_space(4.0);
-                    ui.label(widgets::muted(&p, "The mouse is your finger on the device's screen."));
+                    ui.label(widgets::muted(&p, "鼠标就是设备屏幕上的手指。"));
                     ui.add_space(12.0);
                     // While keys type into iOS the device shortcuts take Ctrl.
                     let m = if keyboard::typing_now(&self.model) { format!("{}+", keyboard::MODIFIER) } else { String::new() };
                     let rows: [(String, &str); 11] = [
-                        ("Click".into(), "Tap"),
-                        ("Drag".into(), "Swipe or scroll"),
-                        (format!("{ALT}-drag"), "Pinch or rotate with two fingers"),
-                        (format!("{ALT}+Shift-drag"), "Move two fingers together"),
-                        ("Typing".into(), "Into iOS's text field where supported; F2 switches"),
-                        (format!("{m}H"), "Home button"),
-                        (format!("{m}P"), "Sleep/Wake button"),
-                        (format!("{m}+  {m}−"), "Volume up and down"),
-                        (format!("{m}Arrow keys"), "Tilt the device"),
-                        ("F11".into(), "Full screen, in and out"),
-                        ("Esc".into(), "Leave full screen"),
+                        ("点击".into(), "轻点"),
+                        ("拖动".into(), "滑动或滚动"),
+                        (format!("{ALT} + 拖动"), "双指捏合或旋转"),
+                        (format!("{ALT} + Shift + 拖动"), "双指一起移动"),
+                        ("文字输入".into(), "在支持的情况下输入到 iOS 文本框；F2 切换"),
+                        (format!("{m}H"), "Home 键"),
+                        (format!("{m}P"), "睡眠/唤醒键"),
+                        (format!("{m}+  {m}−"), "音量加/减"),
+                        (format!("{m}方向键"), "倾斜设备"),
+                        ("F11".into(), "全屏（进入/退出）"),
+                        ("Esc".into(), "退出全屏"),
                     ];
-                    egui::Grid::new("controls").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
+                    egui::Grid::new("控制").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
                         for (keys, action) in rows {
                             widgets::key_cap(ui, &p, &keys);
                             ui.label(action);
@@ -860,10 +857,10 @@ impl App {
                         }
                     });
                     ui.add_space(8.0);
-                    ui.label(widgets::muted(&p, "A touchscreen works too. Tilting can be turned off in Settings. Typing is on for devices that support it, and the shortcuts then take Ctrl; F2 or the Keyboard button under the device switches."));
+                    ui.label(widgets::muted(&p, "也可以使用触摸屏。倾斜可在「设置」中关闭。支持输入的设备默认开启文字输入，此时这些快捷键需加 Ctrl；按 F2 或设备下方的「键盘」按钮可切换。"));
                     ui.add_space(16.0);
                     widgets::dialog_buttons(ui, |ui| {
-                        if widgets::text_button(ui, &p, "OK").clicked() {
+                        if widgets::text_button(ui, &p, "好").clicked() {
                             close = true;
                         }
                     });
@@ -887,30 +884,30 @@ impl App {
                     ui.add_space(6.0);
                     let (title, body) = match (&preparing, transfer) {
                         (Some(what), _) => (
-                            format!("Still preparing {what}"),
-                            "Closing Chestnut stops it. You can prepare it again later, and a download picks up where it left off.",
+                            format!("仍在准备{what}"),
+                            "关闭 Chestnut 会中止。之后可以重新准备，下载会从中断处继续。",
                         ),
                         (None, Some(what)) if matches!(self.model.busy(), Some((lighttouch_model::Activity::MovingLibrary { .. }, _))) => (
-                            format!("Still {}", what[..1].to_lowercase() + &what[1..]),
-                            "Closing Chestnut stops it, and your devices stay where they were: you can move them again later.",
+                            format!("仍在{}", what[..1].to_lowercase() + &what[1..]),
+                            "关闭 Chestnut 会中止，设备会保持原样：之后可以再次移动。",
                         ),
                         (None, Some(what)) => (
-                            format!("Still {}", what[..1].to_lowercase() + &what[1..]),
-                            "Closing Chestnut stops it, and nothing is kept: you can start it again later.",
+                            format!("仍在{}", what[..1].to_lowercase() + &what[1..]),
+                            "关闭 Chestnut 会中止，且不会保留任何内容：之后可以重新开始。",
                         ),
-                        (None, None) => ("Still preparing a device".to_string(), "Closing Chestnut stops it."),
+                        (None, None) => ("仍在准备设备".to_string(), "关闭 Chestnut 会中止。"),
                     };
                     ui.label(RichText::new(title).font(theme::title()));
                     ui.add_space(4.0);
                     ui.label(widgets::muted(&p, body));
                     ui.add_space(16.0);
                     widgets::dialog_buttons(ui, |ui| {
-                        if widgets::danger(ui, "Stop and close").clicked() {
+                        if widgets::danger(ui, "停止并关闭").clicked() {
                             self.model.cancel_task();
                             self.close_after_task = true;
                             close = true;
                         }
-                        if widgets::text_button(ui, &p, "Keep going").clicked() {
+                        if widgets::text_button(ui, &p, "继续").clicked() {
                             close = true;
                         }
                     });
@@ -918,12 +915,12 @@ impl App {
                 Dialog::Delete { id, name } => {
                     ui.label(widgets::icon_text(icons::TRASH, 26.0).color(theme::DANGER));
                     ui.add_space(6.0);
-                    ui.label(RichText::new(format!("Delete {name}?")).font(theme::title()));
+                    ui.label(RichText::new(format!("删除 {name}？")).font(theme::title()));
                     ui.add_space(4.0);
-                    ui.label(widgets::muted(&p, "Its apps, settings and data are removed from this computer. This can't be undone."));
+                    ui.label(widgets::muted(&p, "它的应用、设置和数据将从此电脑上移除，且无法撤销。"));
                     ui.add_space(16.0);
                     widgets::dialog_buttons(ui, |ui| {
-                        if widgets::danger(ui, "Delete").clicked() {
+                        if widgets::danger(ui, "删除").clicked() {
                             self.model.remove(&id);
                             close = true;
                             // As on Android: straight to adding another, past the welcome.
@@ -931,7 +928,7 @@ impl App {
                                 prepare::open(self);
                             }
                         }
-                        if widgets::text_button(ui, &p, "Cancel").clicked() {
+                        if widgets::text_button(ui, &p, "取消").clicked() {
                             close = true;
                         }
                     });
@@ -956,25 +953,25 @@ impl App {
                     close = storage::choice_dialog(self, ui, &choice);
                 }
                 Dialog::MissingLibrary => {
-                    // "Choose another" puts the next question in its place.
+                    // "选择其他" puts the next question in its place.
                     close = storage::missing_dialog(self, ui) && matches!(self.dialog, Some(Dialog::MissingLibrary));
                 }
                 Dialog::RemoveApp { bundle_id, name } => {
                     ui.label(widgets::icon_text(icons::TRASH, 26.0).color(theme::DANGER));
                     ui.add_space(6.0);
-                    ui.label(RichText::new(format!("Remove {name}?")).font(theme::title()));
+                    ui.label(RichText::new(format!("移除 {name}？")).font(theme::title()));
                     ui.add_space(4.0);
                     ui.label(widgets::muted(
                         &p,
-                        "The app and its data are deleted from the device. You can install it again from the Legacy Store.",
+                        "该应用及其数据将从设备上删除。你可以从经典商店重新安装。",
                     ));
                     ui.add_space(16.0);
                     widgets::dialog_buttons(ui, |ui| {
-                        if widgets::danger(ui, "Remove").clicked() {
+                        if widgets::danger(ui, "移除").clicked() {
                             self.model.store.remove(&bundle_id);
                             close = true;
                         }
-                        if widgets::text_button(ui, &p, "Cancel").clicked() {
+                        if widgets::text_button(ui, &p, "取消").clicked() {
                             close = true;
                         }
                     });
@@ -1018,7 +1015,7 @@ impl App {
                             ui.horizontal(|ui| {
                                 ui.label(widgets::icon_text(icons::WARNING, 18.0).color(p.on_error_container));
                                 ui.add(egui::Label::new(RichText::new(&error).color(p.on_error_container)).wrap());
-                                if widgets::icon_button_sized(ui, &p, icons::CLOSE, "Dismiss", 28.0, true).clicked() {
+                                if widgets::icon_button_sized(ui, &p, icons::CLOSE, "忽略", 28.0, true).clicked() {
                                     dismiss = true;
                                 }
                             });

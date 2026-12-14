@@ -22,13 +22,13 @@ pub struct Output {
 impl Output {
     pub fn open() -> Result<Self, String> {
         // cpal unwraps some platform errors (Windows without an audio device enumerator): no audio, not no session.
-        std::panic::catch_unwind(Self::open_default).unwrap_or_else(|_| Err("the audio system failed to start".into()))
+        std::panic::catch_unwind(Self::open_default).unwrap_or_else(|_| Err("音频系统启动失败".into()))
     }
 
     fn open_default() -> Result<Self, String> {
         let host = cpal::default_host();
-        let device = host.default_output_device().ok_or("no audio output device")?;
-        let config = device.default_output_config().map_err(|e| format!("audio device configuration: {e}"))?;
+        let device = host.default_output_device().ok_or("没有音频输出设备")?;
+        let config = device.default_output_config().map_err(|e| format!("音频设备配置失败：{e}"))?;
         let channels = config.channels() as usize;
         let rate = config.sample_rate();
         let shared = Arc::new(Shared {
@@ -37,7 +37,7 @@ impl Output {
         });
         let mut resampler = Resampler::new(GUEST_RATE, rate);
         let stream_config: cpal::StreamConfig = config.config();
-        let error = |e| eprintln!("audio stream error: {e}");
+        let error = |e| eprintln!("音频流错误：{e}");
         macro_rules! build {
             ($t:ty, $convert:expr) => {{
                 let shared = shared.clone();
@@ -64,10 +64,10 @@ impl Output {
             cpal::SampleFormat::I16 => build!(i16, |v: f32| (v * 32767.0) as i16),
             cpal::SampleFormat::U16 => build!(u16, |v: f32| ((v * 32767.0) + 32768.0) as u16),
             cpal::SampleFormat::I32 => build!(i32, |v: f32| (v * 2147483647.0) as i32),
-            other => return Err(format!("unsupported audio sample format {other:?}")),
+            other => return Err(format!("不支持的音频采样格式 {other:?}")),
         }
-        .map_err(|e| format!("open audio output: {e}"))?;
-        stream.play().map_err(|e| format!("start audio output: {e}"))?;
+        .map_err(|e| format!("无法打开音频输出：{e}"))?;
+        stream.play().map_err(|e| format!("无法启动音频输出：{e}"))?;
         eprintln!("audio: {} Hz, {channels} channels, {:?}", rate, config.sample_format());
         Ok(Self { shared, _stream: stream })
     }
@@ -134,18 +134,18 @@ pub struct Input {
 
 impl Input {
     pub fn open() -> Result<Self, String> {
-        std::panic::catch_unwind(Self::open_default).unwrap_or_else(|_| Err("the audio system failed to start".into()))
+        std::panic::catch_unwind(Self::open_default).unwrap_or_else(|_| Err("音频系统启动失败".into()))
     }
 
     fn open_default() -> Result<Self, String> {
         let host = cpal::default_host();
-        let device = host.default_input_device().ok_or("no microphone")?;
-        let config = device.default_input_config().map_err(|e| format!("microphone configuration: {e}"))?;
+        let device = host.default_input_device().ok_or("没有麦克风")?;
+        let config = device.default_input_config().map_err(|e| format!("麦克风配置失败：{e}"))?;
         let channels = config.channels() as usize;
         let rate = config.sample_rate();
         let queue = Arc::new(Mutex::new(VecDeque::with_capacity(MAX_QUEUED_FRAMES * 2)));
         let stream_config: cpal::StreamConfig = config.config();
-        let error = |e| eprintln!("microphone stream error: {e}");
+        let error = |e| eprintln!("麦克风流错误：{e}");
         macro_rules! build {
             ($t:ty, $convert:expr) => {{
                 let queue = queue.clone();
@@ -178,10 +178,10 @@ impl Input {
             cpal::SampleFormat::I16 => build!(i16, |v: i16| v as f32 / 32768.0),
             cpal::SampleFormat::U16 => build!(u16, |v: u16| (v as f32 - 32768.0) / 32768.0),
             cpal::SampleFormat::I32 => build!(i32, |v: i32| v as f32 / 2147483648.0),
-            other => return Err(format!("unsupported microphone sample format {other:?}")),
+            other => return Err(format!("不支持的麦克风采样格式 {other:?}")),
         }
-        .map_err(|e| format!("open microphone: {e}"))?;
-        stream.play().map_err(|e| format!("start microphone: {e}"))?;
+        .map_err(|e| format!("无法打开麦克风：{e}"))?;
+        stream.play().map_err(|e| format!("无法启动麦克风：{e}"))?;
         eprintln!("microphone: {rate} Hz, {channels} channels, {:?}", config.sample_format());
         Ok(Self { queue, _stream: stream })
     }

@@ -64,7 +64,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         ui.painter().text(
             screen.center(),
             Align2::CENTER_CENTER,
-            "Screen off · click to wake",
+            "屏幕已关闭，点击唤醒",
             FontId::new(15.0, theme::medium()),
             Color32::from_white_alpha(180),
         );
@@ -75,7 +75,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
 
     // Without the bar, a note on entering says how to leave (Esc toggles mouse-look when a preset uses it).
     if !controls {
-        let text = if app.guest.mouse_toggles() { "F11 leaves full screen" } else { "Esc or F11 leaves full screen" };
+        let text = if app.guest.mouse_toggles() { "按 F11 退出全屏" } else { "按 Esc 或 F11 退出全屏" };
         super::guest::hint_at(ui, egui::pos2(full.center().x, full.bottom() - 40.0), app.fullscreen_at, text);
         return;
     }
@@ -115,10 +115,10 @@ fn button_bar(app: &mut App, ui: &mut Ui, bar: Rect, running: bool) {
     let scale = ((bar.width() - 2.0 * PAD) / (LEFT + right(app))).clamp(0.0, 1.0);
     let center = egui::pos2(bar.left() + PAD + LEFT * scale, bar.center().y);
     let keys = [
-        (device_frame::VOLUME_DOWN, icons::VOLUME_DOWN, -150.0, 24.0, "Volume down"),
-        (device_frame::VOLUME_UP, icons::VOLUME_UP, -95.0, 24.0, "Volume up"),
-        (device_frame::HOME, "", 0.0, 32.0, "Home"),
-        (device_frame::POWER, icons::POWER, 95.0, 24.0, "Sleep/Wake"),
+        (device_frame::VOLUME_DOWN, icons::VOLUME_DOWN, -150.0, 24.0, "音量 −"),
+        (device_frame::VOLUME_UP, icons::VOLUME_UP, -95.0, 24.0, "音量 +"),
+        (device_frame::HOME, "", 0.0, 32.0, "主屏幕"),
+        (device_frame::POWER, icons::POWER, 95.0, 24.0, "睡眠/唤醒"),
     ];
     for (button, icon, dx, radius, label) in keys {
         let c = center + vec2(dx * scale, 0.0);
@@ -166,8 +166,7 @@ fn button_bar(app: &mut App, ui: &mut Ui, bar: Rect, running: bool) {
     if app.model.settings.inspect_button {
         let c = center + vec2(205.0 * scale, 0.0);
         let rect = Rect::from_center_size(c, vec2(44.0, 44.0));
-        let response =
-            ui.interact(rect, ui.scope_id().with("fs-inspect"), Sense::click()).on_hover_text("Inspect frames");
+        let response = ui.interact(rect, ui.scope_id().with("fs-inspect"), Sense::click()).on_hover_text("检查帧");
         ui.painter().circle_filled(c, 22.0, Color32::from_white_alpha(if response.hovered() { 34 } else { 20 }));
         ui.painter().text(c, Align2::CENTER_CENTER, icons::CHART, FontId::new(20.0, theme::icons()), Color32::WHITE);
         if response.clicked() {
@@ -176,7 +175,7 @@ fn button_bar(app: &mut App, ui: &mut Ui, bar: Rect, running: bool) {
     }
     // More: leave full screen, pause, stop.
     let more = Rect::from_center_size(center + vec2(150.0 * scale, 0.0), vec2(44.0, 44.0));
-    let response = ui.interact(more, ui.scope_id().with("fs-more"), Sense::click()).on_hover_text("More");
+    let response = ui.interact(more, ui.scope_id().with("fs-more"), Sense::click()).on_hover_text("更多");
     ui.painter().circle_filled(
         more.center(),
         22.0,
@@ -190,58 +189,55 @@ fn button_bar(app: &mut App, ui: &mut Ui, bar: Rect, running: bool) {
         Color32::WHITE,
     );
     egui::Popup::menu(&response).show(|ui| {
-        if ui.button(widgets::icon_label(icons::EXIT_FULLSCREEN, "Exit full screen", None)).clicked() {
+        if ui.button(widgets::icon_label(icons::EXIT_FULLSCREEN, "退出全屏", None)).clicked() {
             let ctx = ui.ctx().clone();
             app.set_fullscreen(&ctx, false);
         }
         let paused = app.model.session.as_ref().is_some_and(|s| matches!(s.phase, Phase::Paused));
         if ui
             .button(if paused {
-                widgets::icon_label(icons::PLAY, "Resume", None)
+                widgets::icon_label(icons::PLAY, "继续", None)
             } else {
-                widgets::icon_label(icons::PAUSE, "Pause", None)
+                widgets::icon_label(icons::PAUSE, "暂停", None)
             })
             .clicked()
         {
             app.model.set_paused(!paused);
         }
-        if ui.button(widgets::icon_label(icons::CAMERA, "Screenshot", None)).clicked() {
+        if ui.button(widgets::icon_label(icons::CAMERA, "截图", None)).clicked() {
             app.model.screenshot();
         }
         let rotation = app.model.settings.rotation;
-        if ui.button(widgets::icon_label(icons::ROTATE, &format!("Rotate: {}", rotation.label()), None)).clicked() {
+        if ui.button(widgets::icon_label(icons::ROTATE, &format!("旋转：{}", rotation.label()), None)).clicked() {
             app.model.settings.rotation = rotation.next();
             app.model.save_settings();
         }
         let level = app.model.settings.overlay;
-        if ui
-            .button(widgets::icon_label(icons::CHART, &format!("Performance overlay: {}", level.label()), None))
-            .clicked()
-        {
+        if ui.button(widgets::icon_label(icons::CHART, &format!("性能浮层：{}", level.label()), None)).clicked() {
             app.model.settings.overlay = level.next();
             app.model.save_settings();
         }
-        if ui.button(widgets::icon_label(icons::CHART, "Inspect frames", None)).clicked() {
+        if ui.button(widgets::icon_label(icons::CHART, "检查帧", None)).clicked() {
             open_inspector(app, ui);
         }
         if super::carrier::wants_dock_button(app) {
-            ui.menu_button(widgets::icon_label(icons::CELL_SIGNAL, "Carrier", None), |ui| {
+            ui.menu_button(widgets::icon_label(icons::CELL_SIGNAL, "运营商", None), |ui| {
                 super::carrier::menu_items(app, ui);
             });
         }
         if super::states::wants_button(app) {
-            if ui.button(widgets::icon_label(icons::FLOPPY, "States…", None)).clicked() {
+            if ui.button(widgets::icon_label(icons::FLOPPY, "快照…", None)).clicked() {
                 super::states::open_centered(app, ui.ctx());
             }
         }
-        if ui.button(widgets::icon_label(icons::GEAR, "Settings", None)).clicked() {
+        if ui.button(widgets::icon_label(icons::GEAR, "设置", None)).clicked() {
             let ctx = ui.ctx().clone();
             app.set_fullscreen(&ctx, false);
             app.page = Page::Settings;
         }
         ui.separator();
         let stopping = app.model.session.as_ref().is_some_and(|s| s.stopping());
-        let stop_label = if stopping { "Force stop" } else { "Stop" };
+        let stop_label = if stopping { "强制停止" } else { "停止" };
         if ui.button(widgets::icon_label(icons::POWER, stop_label, Some(theme::DANGER))).clicked() {
             app.dialog = Some(Dialog::Stop);
         }

@@ -72,25 +72,25 @@ impl Rest {
 
     pub fn label(self) -> &'static str {
         match self {
-            Rest::Upright => "Upright, facing you",
-            Rest::TippedBack => "Tipped back, as held",
-            Rest::Flat => "Flat on a table",
-            Rest::FaceDown => "Face down",
-            Rest::LeftSide => "On its left side",
-            Rest::RightSide => "On its right side",
-            Rest::UpsideDown => "Upside down",
+            Rest::Upright => "竖直，面向你",
+            Rest::TippedBack => "向后倾斜，像手持时那样",
+            Rest::Flat => "平放在桌面上",
+            Rest::FaceDown => "屏幕朝下",
+            Rest::LeftSide => "左侧朝下",
+            Rest::RightSide => "右侧朝下",
+            Rest::UpsideDown => "上下颠倒",
         }
     }
 
     pub fn about(self) -> &'static str {
         match self {
-            Rest::Upright => "Standing up and facing you, turned the way the screen is shown",
-            Rest::TippedBack => "Tipped back halfway to flat, the way a device is held to play",
-            Rest::Flat => "Lying face up, its top away from you: for games played on a table, like rolling a ball",
-            Rest::FaceDown => "Lying face down, its top away from you",
-            Rest::LeftSide => "Standing up, turned a quarter onto its left side as shown",
-            Rest::RightSide => "Standing up, turned a quarter onto its right side as shown",
-            Rest::UpsideDown => "Standing up, turned over onto its top",
+            Rest::Upright => "竖直面向你，方向与屏幕显示一致",
+            Rest::TippedBack => "向后倾斜到一半，像玩游戏时握持设备那样",
+            Rest::Flat => "正面朝上平放，顶部朝向远处：适合在桌面上玩的游戏，比如滚球",
+            Rest::FaceDown => "正面朝下平放，顶部朝向远处",
+            Rest::LeftSide => "竖直，按屏幕所示向左转四分之一圈",
+            Rest::RightSide => "竖直，按屏幕所示向右转四分之一圈",
+            Rest::UpsideDown => "竖直，翻转成顶部朝下",
         }
     }
 

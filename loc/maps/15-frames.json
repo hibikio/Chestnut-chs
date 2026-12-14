@@ -1,0 +1,32 @@
+{
+  "crates/lighttouch/src/ui/fullscreen.rs": {
+    "Screen off · click to wake": "屏幕已关闭，点击唤醒",
+    "F11 leaves full screen": "按 F11 退出全屏",
+    "Esc or F11 leaves full screen": "按 Esc 或 F11 退出全屏",
+    "Volume down": "音量 −",
+    "Volume up": "音量 +",
+    "Home": "主屏幕",
+    "Sleep/Wake": "睡眠/唤醒",
+    "Inspect frames": "检查帧",
+    "More": "更多",
+    "Exit full screen": "退出全屏",
+    "Resume": "继续",
+    "Pause": "暂停",
+    "Screenshot": "截图",
+    "Rotate: {}": "旋转：{}",
+    "Performance overlay: {}": "性能浮层：{}",
+    "Carrier": "运营商",
+    "States…": "快照…",
+    "Settings": "设置",
+    "Force stop": "强制停止",
+    "Stop": "停止"
+  },
+  "crates/lighttouch/src/ui/keyboard.rs": {
+    "The controller layout in use takes the keys and the mouse. Turn the layout off to type.": "当前手柄布局占用了键盘和鼠标。关闭该布局后才能输入文字。",
+    "What you type goes to iOS as a USB keyboard, so the on-screen keyboard is hidden.": "输入的字符会以 USB 键盘方式发送到 iOS，因此屏幕键盘会隐藏。",
+    "What you type goes into the text field that has focus in iOS.": "输入的字符会进入 iOS 中当前获得焦点的文本框。",
+    "Typing · the shortcuts take {MODIFIER} now ({MODIFIER}+H is Home)": "文字输入 · 快捷键现需配合 {MODIFIER}（{MODIFIER}+H 为主屏幕）",
+    "Shortcuts · F2 types into iOS again": "快捷键 · 按 F2 恢复向 iOS 输入",
+    "{text} F2 switches to the shortcuts.": "{text} 按 F2 切换到快捷键。"
+  }
+}

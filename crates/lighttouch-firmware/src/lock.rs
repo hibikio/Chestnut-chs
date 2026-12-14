@@ -68,7 +68,8 @@ pub fn swift_compact(value: &Value) -> String {
         Value::Object(m) => {
             let mut keys: Vec<&String> = m.keys().collect();
             keys.sort();
-            let body: Vec<String> = keys.iter().map(|k| format!("{}:{}", string(k, true), swift_compact(&m[*k]))).collect();
+            let body: Vec<String> =
+                keys.iter().map(|k| format!("{}:{}", string(k, true), swift_compact(&m[*k]))).collect();
             format!("{{{}}}", body.join(","))
         }
     }
@@ -175,7 +176,8 @@ mod tests {
         let mut keys = vec!["iBSS", "LLB", "iBoot", "kernelcache", "ce10", "ce2", "OpenGLES", "libappsync.dylib"];
         keys.sort_by(|a, b| foundation_order(a, b));
         assert_eq!(keys, ["ce2", "ce10", "iBoot", "iBSS", "kernelcache", "libappsync.dylib", "LLB", "OpenGLES"]);
-        let m = merged(json!({"tool": {"name": "firmwarekit", "built": {"a": 1}}}), json!({"tool": {"built": {"b": 2}}}));
+        let m =
+            merged(json!({"tool": {"name": "firmwarekit", "built": {"a": 1}}}), json!({"tool": {"built": {"b": 2}}}));
         assert_eq!(m, json!({"tool": {"name": "firmwarekit", "built": {"a": 1, "b": 2}}}));
     }
 }

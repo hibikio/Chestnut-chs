@@ -278,7 +278,13 @@ pub struct IPod1G {
 }
 
 pub fn ipod1g(d: &IPod1G, hardware: &DeviceInfo, serial: &str) -> BootConfig {
-    let mut machine = format!("{},bootrom={},iboot={},nand={}", hardware.machine, escape(&d.bootrom), escape(&d.iboot), escape(&d.nand));
+    let mut machine = format!(
+        "{},bootrom={},iboot={},nand={}",
+        hardware.machine,
+        escape(&d.bootrom),
+        escape(&d.iboot),
+        escape(&d.nand)
+    );
     if !d.overlay.is_empty() {
         machine += &format!(",nand-overlay={}", escape(&d.overlay));
     }

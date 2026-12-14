@@ -179,9 +179,11 @@ mod tests {
         assert_eq!(again, found);
         assert_eq!(&patched[0x1010 + ERROR_SLOT..0x1010 + ERROR_SLOT + 4], &CLEAR_ERROR);
         assert_eq!(&patched[0x1010 + BRANCH_SLOT..0x1010 + BRANCH_SLOT + 4], &SKIP_EXIT);
-        let changed: Vec<usize> = kernel.iter().zip(&patched).enumerate().filter(|(_, (a, b))| a != b).map(|(i, _)| i).collect();
+        let changed: Vec<usize> =
+            kernel.iter().zip(&patched).enumerate().filter(|(_, (a, b))| a != b).map(|(i, _)| i).collect();
         assert_eq!(changed.len(), 5);
-        assert!(changed.iter().all(|&i| (0x1010 + ERROR_SLOT..0x1010 + ERROR_SLOT + 4).contains(&i) || (0x1010 + BRANCH_SLOT..0x1010 + BRANCH_SLOT + 4).contains(&i)));
+        assert!(changed.iter().all(|&i| (0x1010 + ERROR_SLOT..0x1010 + ERROR_SLOT + 4).contains(&i)
+            || (0x1010 + BRANCH_SLOT..0x1010 + BRANCH_SLOT + 4).contains(&i)));
     }
 
     #[test]
@@ -212,7 +214,8 @@ mod tests {
         let kernel = std::fs::read(path).unwrap();
         let (patched, found) = apply(&kernel).unwrap();
         assert_eq!(found.address, 0x8013252e);
-        let changed: Vec<usize> = kernel.iter().zip(&patched).enumerate().filter(|(_, (a, b))| a != b).map(|(i, _)| i).collect();
+        let changed: Vec<usize> =
+            kernel.iter().zip(&patched).enumerate().filter(|(_, (a, b))| a != b).map(|(i, _)| i).collect();
         assert_eq!(changed.len(), 5);
     }
 }

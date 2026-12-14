@@ -43,7 +43,7 @@ pub fn manages_apps(ios: &str) -> bool {
 }
 
 /// What every install entry point says on a firmware that doesn't take installs.
-pub const NO_INSTALLS: &str = "App installs need iPhone OS 2 or later.";
+pub const NO_INSTALLS: &str = "安装 App 需要 iPhone OS 2 或更高版本。";
 
 /// "3.1" → [3, 1, 0]; `None` for anything that isn't 1–3 numbers starting above zero.
 pub fn version(text: &str) -> Option<[u32; 3]> {

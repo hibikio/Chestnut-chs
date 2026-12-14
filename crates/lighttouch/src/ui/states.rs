@@ -41,7 +41,7 @@ pub fn dock_button(app: &mut App, ui: &mut Ui) {
     let p = app.palette;
     let busy = app.model.state_job().is_some() || app.model.state_load_pending();
     let open = app.states_ui.anchor.is_some();
-    let r = widgets::dock_button(ui, &p, icons::FLOPPY, "States", true, (open || busy).then_some(p.primary));
+    let r = widgets::dock_button(ui, &p, icons::FLOPPY, "快照", true, (open || busy).then_some(p.primary));
     if r.clicked() || std::mem::take(&mut app.states_ui.open) {
         toggle(app, r.rect);
     }
@@ -131,13 +131,13 @@ fn contents(app: &mut App, ui: &mut Ui) -> bool {
     ui.horizontal(|ui| {
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 2.0;
-            ui.label(RichText::new("Save states").family(theme::semibold()).size(19.0));
+            ui.label(RichText::new("快照").family(theme::semibold()).size(19.0));
             ui.label(widgets::muted(&p, &subtitle).size(13.0));
         });
         // A stopped device can't be saved: its panel only loads, renames and deletes.
         if app.model.session_active() {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if pill(ui, icons::PLUS, "Save state", p.primary, p.on_primary, 40.0, can_save).clicked() {
+                if pill(ui, icons::PLUS, "保存快照", p.primary, p.on_primary, 40.0, can_save).clicked() {
                     app.model.save_state(None);
                 }
             });
@@ -145,7 +145,7 @@ fn contents(app: &mut App, ui: &mut Ui) -> bool {
     });
     if !can_save && app.model.state_job().is_none() && !app.model.session_active() {
         ui.add_space(6.0);
-        ui.label(widgets::muted(&p, "Start the device to save its state.").size(12.5));
+        ui.label(widgets::muted(&p, "启动设备后才能保存快照。").size(12.5));
     }
     if let Some(job) = app.model.state_job().cloned() {
         ui.add_space(10.0);
@@ -156,10 +156,7 @@ fn contents(app: &mut App, ui: &mut Ui) -> bool {
     ui.add_space(16.0);
     let states = app.model.states().to_vec();
     if states.is_empty() {
-        ui.label(widgets::muted(
-            &p,
-            "No saved states yet. Save one while the device runs; loading it later takes the device back to that moment.",
-        ));
+        ui.label(widgets::muted(&p, "还没有保存的快照。设备运行时可以保存一个，之后载入即可让设备回到那一刻。"));
         return close;
     }
     let can_load = app.model.can_load_state();
@@ -210,8 +207,8 @@ fn row(app: &mut App, ui: &mut Ui, state: &SaveState, can_load: bool) -> bool {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.spacing_mut().item_spacing.x = 2.0;
                     let tint = p.primary.gamma_multiply(0.2);
-                    let load = pill(ui, icons::PLAY, "Load", tint, p.primary, 40.0, can_load)
-                        .on_hover_text("Carry on from this moment");
+                    let load =
+                        pill(ui, icons::PLAY, "载入", tint, p.primary, 40.0, can_load).on_hover_text("从这一刻继续");
                     if load.clicked() {
                         if app.model.session_active() {
                             app.dialog = Some(Dialog::LoadState { id: state.id.clone(), name: state.name.clone() });
@@ -221,10 +218,10 @@ fn row(app: &mut App, ui: &mut Ui, state: &SaveState, can_load: bool) -> bool {
                         }
                     }
                     ui.add_space(4.0);
-                    if icon_action(ui, &p, icons::PENCIL, "Rename", p.on_surface_variant).clicked() {
+                    if icon_action(ui, &p, icons::PENCIL, "重命名", p.on_surface_variant).clicked() {
                         app.states_ui.renaming = Some((state.id.clone(), state.name.clone()));
                     }
-                    if icon_action(ui, &p, icons::TRASH, "Delete", theme::DANGER).clicked() {
+                    if icon_action(ui, &p, icons::TRASH, "删除", theme::DANGER).clicked() {
                         app.dialog = Some(Dialog::DeleteState { id: state.id.clone(), name: state.name.clone() });
                     }
                     ui.add_space(8.0);
@@ -265,7 +262,7 @@ fn name_line(app: &mut App, ui: &mut Ui, state: &SaveState) {
             .desired_width(ui.available_width())
             .margin(vec2(8.0, 4.0))
             .char_limit(120)
-            .hint_text("Name"),
+            .hint_text("名称"),
     );
     if !edit.has_focus() && !edit.lost_focus() {
         edit.request_focus();
@@ -371,8 +368,8 @@ pub fn restoring_overlay(app: &mut App, ui: &mut Ui, screen: Rect) -> bool {
     let fraction = furthest.as_ref().map(|(_, f)| *f);
     let center = screen.center();
     let label = match fraction {
-        Some(f) => format!("Restoring… {:.0}%", f * 100.0),
-        None => "Restoring…".to_string(),
+        Some(f) => format!("正在恢复… {:.0}%", f * 100.0),
+        None => "正在恢复…".to_string(),
     };
     let width = (screen.width() * 0.6).clamp(80.0, 220.0);
     // A dark plate under the words and the bar keeps them readable over any picture.
@@ -422,15 +419,15 @@ fn thumbnail(app: &mut App, ctx: &egui::Context, path: &PathBuf) -> Option<egui:
 
 /// When a state was saved, in local time, as on Android: "Today 14:05", "Nov 20 09:12", "Dec 30, 2025 18:40".
 fn when(created_ms: i64) -> String {
-    const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const MONTHS: [&str; 12] = ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"];
     let t = lighttouch_core::local_time_of(created_ms / 1000);
     let now = lighttouch_core::local_time();
     if (t.year, t.month, t.day) == (now.year, now.month, now.day) {
-        format!("Today {:02}:{:02}", t.hour, t.minute)
+        format!("今天 {:02}:{:02}", t.hour, t.minute)
     } else {
         let month = MONTHS[(t.month as usize).clamp(1, 12) - 1];
-        let year = if t.year == now.year { String::new() } else { format!(", {}", t.year) };
-        format!("{month} {}{year} {:02}:{:02}", t.day, t.hour, t.minute)
+        let year = if t.year == now.year { String::new() } else { format!("{}年", t.year) };
+        format!("{year}{month}{}日 {:02}:{:02}", t.day, t.hour, t.minute)
     }
 }
 
@@ -448,24 +445,21 @@ pub fn load_dialog(app: &mut App, ui: &mut Ui, id: &str, name: &str) -> bool {
     let device = app.model.current().map(|d| d.name.clone()).unwrap_or_default();
     ui.label(widgets::icon_text(icons::FLOPPY, 26.0).color(p.primary));
     ui.add_space(6.0);
-    ui.label(RichText::new(format!("Load \u{201c}{name}\u{201d}?")).font(theme::title()));
+    ui.label(RichText::new(format!("载入“{name}”？")).font(theme::title()));
     ui.add_space(4.0);
     ui.label(widgets::muted(
         &p,
-        format!(
-            "{device} goes back to that moment: what it has done since is replaced, as if it never happened. \
-             Save a state first to keep it."
-        ),
+        format!("{device} 将回到那一刻：此后做过的更改都会被替换，就像从未发生。想保留的话请先保存快照。"),
     ));
     ui.add_space(16.0);
     let mut close = false;
     widgets::dialog_buttons(ui, |ui| {
-        if widgets::primary(ui, &p, "Load").clicked() {
+        if widgets::primary(ui, &p, "载入").clicked() {
             app.model.load_state(id);
             app.states_ui.anchor = None;
             close = true;
         }
-        if widgets::text_button(ui, &p, "Cancel").clicked() {
+        if widgets::text_button(ui, &p, "取消").clicked() {
             close = true;
         }
     });
@@ -476,17 +470,17 @@ pub fn delete_dialog(app: &mut App, ui: &mut Ui, id: &str, name: &str) -> bool {
     let p = app.palette;
     ui.label(widgets::icon_text(icons::TRASH, 26.0).color(theme::DANGER));
     ui.add_space(6.0);
-    ui.label(RichText::new(format!("Delete \u{201c}{name}\u{201d}?")).font(theme::title()));
+    ui.label(RichText::new(format!("删除“{name}”？")).font(theme::title()));
     ui.add_space(4.0);
-    ui.label(widgets::muted(&p, "The save state is removed from this computer. The device itself isn't changed."));
+    ui.label(widgets::muted(&p, "该快照将从这台电脑上删除，设备本身不会改变。"));
     ui.add_space(16.0);
     let mut close = false;
     widgets::dialog_buttons(ui, |ui| {
-        if widgets::danger(ui, "Delete").clicked() {
+        if widgets::danger(ui, "删除").clicked() {
             app.model.delete_state(id);
             close = true;
         }
-        if widgets::text_button(ui, &p, "Cancel").clicked() {
+        if widgets::text_button(ui, &p, "取消").clicked() {
             close = true;
         }
     });

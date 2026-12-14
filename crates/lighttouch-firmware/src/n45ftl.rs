@@ -78,7 +78,9 @@ impl N45Ftl {
             }
         };
         if !(0..3).any(|i| le16(&cxt, 0x312 + 2 * i) as usize == vb) {
-            return Err(crate::unsupported!("FTL context in virtual block {vb} does not list itself as a context block"));
+            return Err(crate::unsupported!(
+                "FTL context in virtual block {vb} does not list itself as a context block"
+            ));
         }
         let mut map = Vec::with_capacity(MAP_TABLES * PAGE / 2);
         for i in 0..MAP_TABLES {
@@ -200,7 +202,8 @@ mod tests {
         let src = Store::open(base, false).unwrap();
         for chip in 0..BANKS {
             // a clone of the base, block by block over what the base wrote
-            for blk in (0..BLOCKS_PER_BANK).filter(|b| (FTL_START..FTL_START + 40).contains(b) || [0, 35, 4095].contains(b))
+            for blk in
+                (0..BLOCKS_PER_BANK).filter(|b| (FTL_START..FTL_START + 40).contains(b) || [0, 35, 4095].contains(b))
             {
                 for p in blk * 128..(blk + 1) * 128 {
                     let r = src.read(chip, p).unwrap();

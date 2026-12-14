@@ -374,7 +374,8 @@ impl Headers {
             return None;
         }
         let is_64bit = magic == 0xFEED_FACF;
-        let mut s = HeaderSlice { is_64bit, cputype: le32(b, 4) as i32, cpusubtype: le32(b, 8) as i32, commands: Vec::new() };
+        let mut s =
+            HeaderSlice { is_64bit, cputype: le32(b, 4) as i32, cpusubtype: le32(b, 8) as i32, commands: Vec::new() };
         let mut at = if is_64bit { 32 } else { 28 };
         for _ in 0..le32(b, 16) {
             if at + 8 > b.len() {

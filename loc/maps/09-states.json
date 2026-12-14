@@ -1,0 +1,17 @@
+{
+  "crates/lighttouch/src/ui/states.rs": {
+    "States": "快照",
+    "Save states": "快照",
+    "Save state": "保存快照",
+    "Start the device to save its state.": "启动设备后才能保存快照。",
+    "No saved states yet. Save one while the device runs; loading it later takes the device back to that moment.": "还没有保存的快照。设备运行时可以保存一个，之后载入即可让设备回到那一刻。",
+    "Load": "载入",
+    "Carry on from this moment": "从这一刻继续",
+    "Rename": "重命名",
+    "Delete": "删除",
+    "Name": "名称",
+    "Restoring… {:.0}%": "正在恢复… {:.0}%",
+    "Restoring…": "正在恢复…",
+    "The save state is removed from this computer. The device itself isn't changed.": "该快照将从这台电脑上删除，设备本身不会改变。"
+  }
+}

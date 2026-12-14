@@ -218,20 +218,18 @@ fn run(
                 std::thread::sleep(Duration::from_millis(250));
             }
             Err(e) if e.is(sys::LT_BUSY) => {
-                return Err("This device is still in use by another Chestnut session. Stop it there, or wait \
-                            for it to finish shutting down."
-                    .into());
+                return Err("此设备仍被另一个 Chestnut 会话占用。请在那里停止它，或等待它完成关机。".into());
             }
             Err(e) if e.is(sys::LT_DIRTY) => {
-                return Err("This device wasn't shut down cleanly. Recover it to start it again.".into());
+                return Err("此设备上次没有正常关机。恢复它后再启动。".into());
             }
-            Err(e) => return Err(format!("Couldn't open the device: {e}")),
+            Err(e) => return Err(format!("无法打开设备：{e}")),
             Ok(device) => break device,
         }
     };
     drop(library);
 
-    let board = runtime::board_info(&args.engine, &record.board).map_err(|e| format!("engine: {e}"))?;
+    let board = runtime::board_info(&args.engine, &record.board).map_err(|e| format!("引擎：{e}"))?;
     let _ = events.send(Event::Board { info: board.clone() });
     let headphones = args.headphones && board.has(runtime::BoardInfo::HEADPHONES);
     let mut network = args.network.as_ref().map(Networking::prepare);
@@ -259,7 +257,7 @@ fn run(
         }
         None => None,
     };
-    let runtime = Arc::new(Runtime::create(device, &options).map_err(|e| format!("Couldn't start the engine: {e}"))?);
+    let runtime = Arc::new(Runtime::create(device, &options).map_err(|e| format!("无法启动引擎：{e}"))?);
 
     let mut writer = FrameWriter::open(&args.frames).map_err(|e| format!("frame memory: {e}"))?;
     let signal = Arc::new(FrameSignal { pending: Mutex::new(false), ready: Condvar::new() });
@@ -329,7 +327,7 @@ fn run(
         eprintln!("location: {e}");
     }
     lighttouch_core::network::set_wifi_location(&args.location);
-    runtime.start().map_err(|e| format!("Couldn't start iOS: {e}"))?;
+    runtime.start().map_err(|e| format!("无法启动 iOS：{e}"))?;
     let _ = events.send(Event::Started);
 
     let trace_input = std::env::var_os("LIGHTTOUCH_TRACE_INPUT").is_some();
@@ -543,7 +541,7 @@ fn run(
                 if state == 3 {
                     let _ = runtime.cancel_input();
                     let _ = events.send(Event::InputRejected {
-                        message: format!("touch rejected by the engine ({result}); all contacts released"),
+                        message: format!("引擎拒绝了触摸（{result}）；所有触点已释放"),
                     });
                 }
             }
@@ -595,7 +593,7 @@ fn run(
         let status = match runtime.poll() {
             Ok(status) => status,
             Err(_) if discarded => {
-                break Outcome { clean: false, dirty: true, message: "ended to load a save state".into() };
+                break Outcome { clean: false, dirty: true, message: "为加载快照而结束".into() };
             }
             Err(e) if args.load_state.is_some() && e.to_string().contains("save state") => return Err(e.to_string()),
             Err(e) => return Err(format!("engine status: {e}")),
@@ -644,7 +642,7 @@ fn run(
                     message: if status.guest_shutdown_confirmed {
                         String::new()
                     } else {
-                        "iOS stopped without confirming shutdown".into()
+                        "iOS 停止时未确认关机".into()
                     },
                 };
             }
@@ -653,11 +651,11 @@ fn run(
                     clean: false,
                     dirty: true,
                     message: if discarded {
-                        "ended to load a save state".into()
+                        "为加载快照而结束".into()
                     } else if status.storage_failed {
-                        "iOS stopped unexpectedly: a storage write failed".into()
+                        "iOS 意外停止：写入存储失败".into()
                     } else {
-                        format!("iOS stopped unexpectedly (engine exit {})", status.engine_exit)
+                        format!("iOS 意外停止（引擎退出 {}）", status.engine_exit)
                     },
                 };
             }
@@ -695,8 +693,7 @@ fn run(
                 break Outcome {
                     clean: false,
                     dirty: true,
-                    message: "iOS didn't finish shutting down in time; its data is kept, recover it to start again"
-                        .into(),
+                    message: "iOS 未能在限定时间内完成关机；其数据已保留，请恢复后再启动".into(),
                 };
             }
         }
@@ -777,7 +774,7 @@ impl Networking {
                 eprintln!("network: {e}");
                 this.session = NetworkSession::begin(off, false);
                 if args.config.mode != NetworkMode::Off {
-                    *this.setup.lock().unwrap() = (format!("Couldn't start networking: {e}"), true);
+                    *this.setup.lock().unwrap() = (format!("无法启动网络：{e}"), true);
                 }
                 return this;
             }
@@ -787,7 +784,7 @@ impl Networking {
             eprintln!("network: {e}");
             if args.config.mode != NetworkMode::Off {
                 this.session = NetworkSession::begin(off, true);
-                *this.setup.lock().unwrap() = (format!("Couldn't start networking: {e}"), true);
+                *this.setup.lock().unwrap() = (format!("无法启动网络：{e}"), true);
             }
         }
         this
@@ -1075,7 +1072,7 @@ impl UsbKeys {
                     let since = *self.stuck_since.get_or_insert_with(Instant::now);
                     if since.elapsed() > Duration::from_secs(8) {
                         eprintln!("typing: the USB keyboard took no key for 8 s; dropping {}", self.waiting.len());
-                        let message = "iOS isn't taking keys from the keyboard.".to_string();
+                        let message = "iOS 没有接收键盘输入。".to_string();
                         let _ = events.send(Event::Typing { message });
                         self.clear();
                     }
@@ -1168,7 +1165,7 @@ fn save_state(runtime: &Arc<Runtime>, name: Option<String>, events: &Sender<Even
         }
     });
     if let Err(e) = spawned {
-        let _ = events.send(Event::StateFailed { message: format!("Couldn't save: {e}") });
+        let _ = events.send(Event::StateFailed { message: format!("无法保存：{e}") });
     }
 }
 

@@ -40,7 +40,14 @@ fn device_tree(arm_io: &[Vec<u8>], top: &[Vec<u8>]) -> Vec<u8> {
         mm.push((k, z(8)));
     }
     let mut cpu0: Vec<(&str, Vec<u8>)> = vec![("name", n("cpu0"))];
-    for k in ["clock-frequency", "memory-frequency", "bus-frequency", "peripheral-frequency", "fixed-frequency", "timebase-frequency"] {
+    for k in [
+        "clock-frequency",
+        "memory-frequency",
+        "bus-frequency",
+        "peripheral-frequency",
+        "fixed-frequency",
+        "timebase-frequency",
+    ] {
         cpu0.push((k, z(4)));
     }
     let mut io = vec![node(&[("name", n("usb-complex"))], &[node(&[("name", n("usb-ehci"))], &[])])];
@@ -123,7 +130,10 @@ fn build_default(k: &[u8], dt: &[u8], rd: Option<&[u8]>) -> Image {
 }
 
 fn flash_disk() -> Vec<u8> {
-    node(&[("name", n("flash-controller0"))], &[node(&[("name", n("disk")), ("boot-from-nand", devicetree::le(&[1]))], &[])])
+    node(
+        &[("name", n("flash-controller0"))],
+        &[node(&[("name", n("disk")), ("boot-from-nand", devicetree::le(&[1]))], &[])],
+    )
 }
 
 /// N81: the board comes from the DT's compatible; its NOR is grafted in and boot-from-nand renamed away.
@@ -143,7 +153,9 @@ fn n81_board() {
     assert_eq!(word(&dt, "chosen", "board-id"), Some(8));
     assert_eq!(word(&dt, "chosen", "display-rotation"), Some(0));
     assert_eq!(word(&dt, "chosen", "display-scale"), Some(2));
-    for p in ["nor-flash", "nor-flash/nvram", "nor-flash/effaceable", "nor-flash/raw-device", "nor-flash/diagnostic-data"] {
+    for p in
+        ["nor-flash", "nor-flash/nvram", "nor-flash/effaceable", "nor-flash/raw-device", "nor-flash/diagnostic-data"]
+    {
         assert!(dt.contains(&format!("arm-io/spi0/{p}")), "{p}");
     }
     assert_eq!(dt.value("arm-io/spi0/nor-flash/effaceable", "compatible").unwrap(), b"effaceable,nor\0");
@@ -174,7 +186,10 @@ fn pmgr() -> Vec<u8> {
 }
 
 fn panel() -> Vec<u8> {
-    node(&[("name", n("mipi-dsim"))], &[node(&[("name", n("lcd")), ("lcd-panel-id", z(4)), ("raw-panel-id", z(16))], &[])])
+    node(
+        &[("name", n("mipi-dsim"))],
+        &[node(&[("name", n("lcd")), ("lcd-panel-id", z(4)), ("raw-panel-id", z(16))], &[])],
+    )
 }
 
 fn backlight() -> Vec<u8> {
@@ -201,7 +216,20 @@ fn n90_board() {
     let pick: Vec<u32> = [1, 2, 3, 13, 14, 27, 33, 39, 44, 49, 52, 55].iter().map(|&i| clocks[i]).collect();
     assert_eq!(
         pick,
-        [800_000_000, 500_000_000, 1_026_000_000, 160_000_000, 51_300_000, 100_000_000, 102_600_000, 68_400_000, 0, 48_857_142, 1_000_000, 0]
+        [
+            800_000_000,
+            500_000_000,
+            1_026_000_000,
+            160_000_000,
+            51_300_000,
+            100_000_000,
+            102_600_000,
+            68_400_000,
+            0,
+            48_857_142,
+            1_000_000,
+            0
+        ]
     );
     // The IPSW's candidate parents, as iBoot hands them over: the kernel settles them.
     assert_eq!(out.value("arm-io/pmgr", "device-clocks").unwrap(), device_clocks());
@@ -354,7 +382,10 @@ fn landing_map_splits_buses() {
     let blob = device_tree(
         &[node(
             &[("name", n("flash-controller0"))],
-            &[node(&[("name", n("disk")), ("reg", devicetree::le(&[0x0F0F])), ("landing-map", devicetree::le(&[0x0F0F]))], &[])],
+            &[node(
+                &[("name", n("disk")), ("reg", devicetree::le(&[0x0F0F])), ("landing-map", devicetree::le(&[0x0F0F]))],
+                &[],
+            )],
         )],
         &[],
     );
@@ -374,7 +405,8 @@ fn boot_args_version_literal() {
     k[0x200..0x204].copy_from_slice(&[0x43, 0x88, 0x03, 0x2B]); // ldrh r3, [r0, #2]; cmp r3, #3
     k[0x210..0x214].copy_from_slice(&0x8000_1100u32.to_le_bytes()); // the string's VA in the literal pool
     assert_eq!(MachO::new(&k).unwrap().boot_args_version(), 3);
-    let img = build(&k, &device_tree(&[], &[]), DEFAULT_BOOT_ARGS, &placeholder(), DEFAULT_IBOOT_VERSION, None).unwrap();
+    let img =
+        build(&k, &device_tree(&[], &[]), DEFAULT_BOOT_ARGS, &placeholder(), DEFAULT_IBOOT_VERSION, None).unwrap();
     let r0 = (img.boot_args_pa - img.load_pa) as usize;
     assert_eq!(img.image[r0..r0 + 4], [1, 0, 3, 0]);
 }
@@ -386,7 +418,9 @@ fn boot_args_version_pc_relative() {
     let s = b"pe_identify_machine: Epoch Mismatch\0";
     k[0x100..0x100 + s.len()].copy_from_slice(s);
     // ldrh r3, [r0, #2]; cmp r3, #3; beq; movw r1, #0xfeee; movt r1, #0xffff; add r1, pc
-    k[0x200..0x210].copy_from_slice(&[0x43, 0x88, 0x03, 0x2B, 0x00, 0xD0, 0x4F, 0xF6, 0xEE, 0x61, 0xCF, 0xF6, 0xFF, 0x71, 0x79, 0x44]);
+    k[0x200..0x210].copy_from_slice(&[
+        0x43, 0x88, 0x03, 0x2B, 0x00, 0xD0, 0x4F, 0xF6, 0xEE, 0x61, 0xCF, 0xF6, 0xFF, 0x71, 0x79, 0x44,
+    ]);
     assert_eq!(MachO::new(&k).unwrap().boot_args_version(), 3);
     k[0x20E] = 0x7A; // add r2, pc: lands nowhere
     assert_eq!(MachO::new(&k).unwrap().boot_args_version(), 2);
@@ -459,7 +493,10 @@ fn logo_is_centered_and_turned() {
 #[test]
 fn bundle_layout() {
     let img = Image { image: vec![7; 16], load_pa: 1, entry_pa: 2, boot_args_pa: 3 };
-    let b = bundle(&img, &[Segment { pa: 9, length: 4, data: None }, Segment { pa: 10, length: 2, data: Some(vec![5, 6]) }]);
+    let b = bundle(
+        &img,
+        &[Segment { pa: 9, length: 4, data: None }, Segment { pa: 10, length: 2, data: Some(vec![5, 6]) }],
+    );
     assert_eq!(b.len(), 16 + 20 + 22 + 24);
     assert_eq!(&b[16..24], b"K48SEG\0\0");
     assert_eq!(u32le(&b, 32), 1);
@@ -478,7 +515,10 @@ fn n81_oracle() {
     );
     let id = UnitIdentity::load(&d.join("n81-a/identity.json")).unwrap();
     let bin = make(&dec, &id, DEFAULT_BOOT_ARGS, None, None).unwrap();
-    assert_eq!(hex::encode(sha2::Sha256::digest(&bin)), "48ccaea2883a2bee1634fca476a8b5306869229d59809912f19e52f8fe6a5b9e");
+    assert_eq!(
+        hex::encode(sha2::Sha256::digest(&bin)),
+        "48ccaea2883a2bee1634fca476a8b5306869229d59809912f19e52f8fe6a5b9e"
+    );
     // iOS 6's xnu-2107: the movw/movt shape, version 3
     let r0 = (u32le(&bin, bin.len() - 8) - u32le(&bin, bin.len() - 16)) as usize; // boot_args PA - load PA
     assert_eq!(bin[r0 + 2], 3);

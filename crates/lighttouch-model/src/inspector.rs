@@ -146,10 +146,10 @@ pub enum EventKind {
 impl EventKind {
     pub fn label(self) -> &'static str {
         match self {
-            EventKind::Gl => "GL call",
-            EventKind::Wait => "Lock wait",
-            EventKind::Hold => "Lock hold",
-            EventKind::Callback => "Main loop",
+            EventKind::Gl => "GL 调用",
+            EventKind::Wait => "锁等待",
+            EventKind::Hold => "锁占用",
+            EventKind::Callback => "主循环",
         }
     }
 }
@@ -386,7 +386,7 @@ pub fn save_report(
     dir: &Path,
     stamp: &str,
 ) -> Result<PathBuf, String> {
-    let fail = |e: std::io::Error| format!("Couldn't save the report: {e}");
+    let fail = |e: std::io::Error| format!("无法保存报告：{e}");
     // Named for the app it measured, so reports from different games tell apart at a glance.
     let subject = app.filter(|a| !a.is_empty()).unwrap_or(&snapshot.device);
     let name: String = subject.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).take(40).collect();

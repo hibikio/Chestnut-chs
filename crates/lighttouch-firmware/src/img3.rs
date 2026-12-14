@@ -86,9 +86,12 @@ pub fn aes_cbc_decrypt(buf: &[u8], iv: &[u8], key: &[u8]) -> Result<Vec<u8>> {
     }
     let mut out = buf.to_vec();
     let result = match key.len() {
-        16 => cbc::Decryptor::<aes::Aes128>::new_from_slices(key, iv).map(|c| c.decrypt_padded_mut::<NoPadding>(&mut out).map(|_| ())),
-        24 => cbc::Decryptor::<aes::Aes192>::new_from_slices(key, iv).map(|c| c.decrypt_padded_mut::<NoPadding>(&mut out).map(|_| ())),
-        32 => cbc::Decryptor::<aes::Aes256>::new_from_slices(key, iv).map(|c| c.decrypt_padded_mut::<NoPadding>(&mut out).map(|_| ())),
+        16 => cbc::Decryptor::<aes::Aes128>::new_from_slices(key, iv)
+            .map(|c| c.decrypt_padded_mut::<NoPadding>(&mut out).map(|_| ())),
+        24 => cbc::Decryptor::<aes::Aes192>::new_from_slices(key, iv)
+            .map(|c| c.decrypt_padded_mut::<NoPadding>(&mut out).map(|_| ())),
+        32 => cbc::Decryptor::<aes::Aes256>::new_from_slices(key, iv)
+            .map(|c| c.decrypt_padded_mut::<NoPadding>(&mut out).map(|_| ())),
         _ => return Err(crate::unsupported!("AES: key {} B, iv {} B, data {} B", key.len(), iv.len(), buf.len())),
     };
     match result {
@@ -104,7 +107,8 @@ pub mod apple8900 {
 
     const HEADER_SIZE: usize = 0x800;
     /// The S5L8900's key 0x837, what the bootrom's 8900 engine decrypts format-3 containers with.
-    const KEY_837: [u8; 16] = [0x18, 0x84, 0x58, 0xA6, 0xD1, 0x50, 0x34, 0xDF, 0xE3, 0x86, 0xF2, 0x3B, 0x61, 0xD4, 0x37, 0x74];
+    const KEY_837: [u8; 16] =
+        [0x18, 0x84, 0x58, 0xA6, 0xD1, 0x50, 0x34, 0xDF, 0xE3, 0x86, 0xF2, 0x3B, 0x61, 0xD4, 0x37, 0x74];
 
     pub fn is_container(d: &[u8]) -> bool {
         d.starts_with(b"8900")

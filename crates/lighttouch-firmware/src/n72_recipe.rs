@@ -12,16 +12,16 @@
 //! every build, 2.x to 4.x) and gles-names.h, sblaunch, sbdlicon (optional), it_agent, it_typein.dylib,
 //! com.qemu.it-agent.plist, libappsync.dylib, armv6.itpack and it_keybag-armv6 (data protection). Without the helpers
 //! (a set that does not load on this firmware), the SpringBoard preferences it_prefs would set are baked instead.
-use crate::create::{filled, Board, Context, Options};
+use crate::create::{Board, Context, Options, filled};
 use crate::error::{Code, Error, Result};
 use crate::fitcheck::{self, Firmware, Fit};
 use crate::hfs::{Editor, Volume};
-use crate::identity::{UnitIdentity, IPAD_REGION};
+use crate::identity::{IPAD_REGION, UnitIdentity};
 use crate::plistedit;
-use crate::system_edits::{self, helpers, APPSYNC_LAUNCHER_PATH, APPSYNC_PATH, LOCKDOWND, PAC_PATH};
+use crate::system_edits::{self, APPSYNC_LAUNCHER_PATH, APPSYNC_PATH, LOCKDOWND, PAC_PATH, helpers};
 use crate::{files, img3, n72nand, n72nor};
 use plist::Value as Plist;
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -165,7 +165,10 @@ pub fn kernelcache_path(iboot: &[u8]) -> Result<String> {
         i = r + p.len();
     }
     if hits.len() != 1 {
-        return Err(crate::unsupported!("iBoot names {} kernelcache paths ({hits:?}); expected exactly one", hits.len()));
+        return Err(crate::unsupported!(
+            "iBoot names {} kernelcache paths ({hits:?}); expected exactly one",
+            hits.len()
+        ));
     }
     Ok(hits.into_iter().next().unwrap_or_default())
 }
@@ -174,7 +177,8 @@ pub fn kernelcache_path(iboot: &[u8]) -> Result<String> {
 /// in archive order, then the other build components sorted.
 pub fn gid_blobs(ipsw: &crate::ipsw::Ipsw, entry: &crate::entry::Entry) -> Result<(Vec<u8>, Vec<String>)> {
     let prefix = format!("Firmware/all_flash/all_flash.{}.production/", entry.board);
-    let images: Vec<String> = ipsw.names()?.into_iter().filter(|n| n.starts_with(&prefix) && n.ends_with(".img3")).collect();
+    let images: Vec<String> =
+        ipsw.names()?.into_iter().filter(|n| n.starts_with(&prefix) && n.ends_with(".img3")).collect();
     let components = crate::ipsw::build_components(ipsw, &entry.board)?;
     let rest: BTreeSet<&String> = components.values().filter(|v| !images.contains(v)).collect();
     let members: Vec<String> = images.iter().cloned().chain(rest.into_iter().cloned()).collect();
@@ -182,7 +186,8 @@ pub fn gid_blobs(ipsw: &crate::ipsw::Ipsw, entry: &crate::entry::Entry) -> Resul
     for n in members {
         let name = n.rsplit('/').next().unwrap_or(&n).to_string();
         let Some(k) = entry.keys.values().find(|k| k.file == name) else { continue };
-        let (Some(iv), Some(key)) = (k.iv.as_deref().and_then(crate::entry::from_hex), crate::entry::from_hex(&k.key)) else {
+        let (Some(iv), Some(key)) = (k.iv.as_deref().and_then(crate::entry::from_hex), crate::entry::from_hex(&k.key))
+        else {
             continue;
         };
         if iv.len() + key.len() != 32 {
@@ -274,7 +279,9 @@ impl N72Board {
         Ok(N72Board {
             model,
             blocks: (recipe.system_mib * 256) as usize,
-            data_protection: recipe.option("data_protection").unwrap_or_else(|| crate::entry::data_protection(&e.version)),
+            data_protection: recipe
+                .option("data_protection")
+                .unwrap_or_else(|| crate::entry::data_protection(&e.version)),
             recipe,
             bootrom: None,
             ident: None,
@@ -295,7 +302,12 @@ impl N72Board {
     /// ipod2g_device.bake over the volume (bake-guest-tools.sh, patch-appsync-dylib.sh, install_web_proxy,
     /// activation) with the shared pieces of system_edits. Appends the owners to patch; returns the report (the
     /// lock's `derived`) and the Cydia modes.
-    fn bake(&self, ed: &mut Editor, c: &mut Context, owners: &mut Vec<(u32, String)>) -> Result<(Map<String, Value>, Vec<(String, u16)>)> {
+    fn bake(
+        &self,
+        ed: &mut Editor,
+        c: &mut Context,
+        owners: &mut Vec<(u32, String)>,
+    ) -> Result<(Map<String, Value>, Vec<(String, u16)>)> {
         let helpers_dir = c.o.guest_tools.clone();
         let opt = |k: &str| self.recipe.option(k);
         let cache = system_edits::dyld_cache("armv6");
@@ -334,13 +346,21 @@ impl N72Board {
             let (engine, owned) = system_edits::install_ca_ogl(ed, &helpers_dir, &fw, &c.fit, &log)?;
             gles = true;
             owners.extend(owned.into_iter().map(|p| (0, p)));
-            report.insert("gles".into(), json!(format!("GL front end {engine} as OpenGLES; CoreAnimation composites through it (CA_ENABLE_OGL=1)")));
+            report.insert(
+                "gles".into(),
+                json!(format!(
+                    "GL front end {engine} as OpenGLES; CoreAnimation composites through it (CA_ENABLE_OGL=1)"
+                )),
+            );
         } else {
             report.insert("gles".into(), json!("stock OpenGLES, software CA: options.gles_shim off"));
         }
         report.insert("gles_shim".into(), json!(gles));
         report.insert("gles_engine".into(), if gles { json!(helpers::OPENGLES) } else { Value::Null });
-        report.insert("guest_tools".into(), json!(if tools { "installed".to_string() } else { format!("omitted: {tools_proof}") }));
+        report.insert(
+            "guest_tools".into(),
+            json!(if tools { "installed".to_string() } else { format!("omitted: {tools_proof}") }),
+        );
 
         // bake-guest-tools.sh
         if tools {
@@ -352,7 +372,8 @@ impl N72Board {
             ed.write("usr/local/bin/it_agent", helper("it_agent")?, Some(0o755))?;
             ed.write("usr/lib/it_typein.dylib", helper("it_typein.dylib")?, Some(0o755))?;
         }
-        let switches: Vec<Vec<String>> = SB_SWITCHES.iter().map(|s| s.iter().map(|n| n.to_string()).collect()).collect();
+        let switches: Vec<Vec<String>> =
+            SB_SWITCHES.iter().map(|s| s.iter().map(|n| n.to_string()).collect()).collect();
         // the live volume's view: with the front end in place, its OpenGLES is the one read
         let also = if gles { vec![(helpers::OPENGLES.to_string(), helper(helpers::OPENGLES)?)] } else { Vec::new() };
         c.fit.check(fitcheck::environment(&fw, &switches, &also), false, "kept: a switch nothing reads is inert")?;
@@ -369,8 +390,10 @@ impl N72Board {
                 .and_then(Plist::as_string)
                 .map(|s| s.split(':').filter(|p| !p.is_empty()).map(str::to_string).collect())
                 .unwrap_or_default();
-            let mut libs: Vec<String> =
-                old.into_iter().filter(|l| l != "/usr/lib/it_kbd_agent.dylib" && l != "/usr/lib/it_typein.dylib").collect();
+            let mut libs: Vec<String> = old
+                .into_iter()
+                .filter(|l| l != "/usr/lib/it_kbd_agent.dylib" && l != "/usr/lib/it_typein.dylib")
+                .collect();
             if tools {
                 libs.push("/usr/lib/it_typein.dylib".into());
             }
@@ -414,7 +437,10 @@ impl N72Board {
             keyboards.as_ref(),
             formats.as_ref(),
         )? {
-            report.insert("language".into(), json!(format!("{}, region {}, keyboards {:?}", l.language, l.locale, l.keyboards)));
+            report.insert(
+                "language".into(),
+                json!(format!("{}, region {}, keyboards {:?}", l.language, l.locale, l.keyboards)),
+            );
         }
         let media = "private/var/mobile/Media";
         let markers: Vec<String> = (1..=3).map(|v| format!("{media}/.lt-guest-tools-v{v}")).collect();
@@ -464,7 +490,8 @@ impl N72Board {
         }
         let prefs_line = if tools {
             // the seed package's it_prefs (its com.qemu.guest-prefs job), as on every later package
-            "it_prefs (guest package): SBDidShowReorderText, then Brightness and Auto-Lock once, at first boot".to_string()
+            "it_prefs (guest package): SBDidShowReorderText, then Brightness and Auto-Lock once, at first boot"
+                .to_string()
         } else {
             bake_prefs(ed, PREFS)?
         };
@@ -481,8 +508,11 @@ impl N72Board {
         }
         let activation = {
             let log = |s: &str| c.log(s);
-            system_edits::activate(ed, "armv7", &log)
-                .map_err(|f| Error { code: Code::ActivationFailed, message: f.0, piece: None })?
+            system_edits::activate(ed, "armv7", &log).map_err(|f| Error {
+                code: Code::ActivationFailed,
+                message: f.0,
+                piece: None,
+            })?
         };
         c.activation = Some(activation);
         owners.push((0, LOCKDOWND.into()));
@@ -494,7 +524,8 @@ impl N72Board {
                 omitted.insert(format!("/{APPSYNC_PATH}"));
             }
             let log = |s: &str| c.log(s);
-            let (seeded, record) = system_edits::seed_guest_package(ed, &helpers_dir, "armv6", gles, &omitted, &c.fit, &log)?;
+            let (seeded, record) =
+                system_edits::seed_guest_package(ed, &helpers_dir, "armv6", gles, &omitted, &c.fit, &log)?;
             c.guest_package = Some(record);
             owners.extend(seeded.into_iter().map(|p| (0, p)));
         }
@@ -598,8 +629,10 @@ impl Board for N72Board {
         let iboot = read(&c.dec_file("iBoot.bin")?)?;
         self.kc_path = kernelcache_path(&iboot)?;
         let components = crate::ipsw::build_components(&ipsw, &e.board)?;
-        self.kc_member =
-            components.get("KernelCache").cloned().ok_or_else(|| crate::unsupported!("{}: the IPSW names no KernelCache", e.id))?;
+        self.kc_member = components
+            .get("KernelCache")
+            .cloned()
+            .ok_or_else(|| crate::unsupported!("{}: the IPSW names no KernelCache", e.id))?;
         // the machine boots every n72 device with the AMFI pair (qemu-ios ipod_touch_2g.c)
         let kernel = read(&c.dec_file("kernelcache.mach")?)?;
         fitcheck::check_boot_args(&c.fit, Some(&kernel), AMFI_ARGS)?;
@@ -628,7 +661,8 @@ impl Board for N72Board {
         for m in manifest.split_whitespace() {
             shipped.insert(n72nor::img3_type(&ipsw.read(&format!("{}{m}", self.prefix))?)?);
         }
-        let nor_types: Vec<String> = n72nor::ORDER.iter().filter(|t| shipped.contains(**t)).map(|t| t.to_string()).collect();
+        let nor_types: Vec<String> =
+            n72nor::ORDER.iter().filter(|t| shipped.contains(**t)).map(|t| t.to_string()).collect();
         // Whose SHSH is wrapped under the emulated UID, as a restore leaves the NOR: 3.x+ every image (the machine
         // enters iBoot directly). 2.x boots SecureROM -> LLB -> iBoot: the epoch-1 chain (iBoot-385.22, 2.1.1)
         // unwraps only iBoot, the epoch-2 chain (385.49, 2.2/2.2.1) every image it loads but the LLB.
@@ -736,7 +770,9 @@ impl Board for N72Board {
 
     fn lock(&mut self, c: &Context) -> Result<Value> {
         let ident = self.ident.as_ref().ok_or_else(|| filled("the identity"))?;
-        let (Some(mac), Some(bt), Some(ecid)) = (ident.get("wifi-mac"), ident.get("bt-mac"), ident.get("unique-chip-id")) else {
+        let (Some(mac), Some(bt), Some(ecid)) =
+            (ident.get("wifi-mac"), ident.get("bt-mac"), ident.get("unique-chip-id"))
+        else {
             return Err(crate::internal!("{}: the identity has no Wi-Fi MAC, Bluetooth MAC or ECID", c.e().id));
         };
         let mut machine: Map<String, Value> = MACHINE.iter().map(|(k, v)| (k.to_string(), json!(v))).collect();

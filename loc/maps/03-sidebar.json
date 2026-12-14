@@ -1,0 +1,24 @@
+{
+  "crates/lighttouch/src/ui/sidebar.rs": {
+    "DEVICES": "设备",
+    "Needs recovery: it didn't shut down cleanly. The next start checks its storage first.": "需要修复：上次没有正常关机。下次启动时会先检查存储。",
+    "The device on screen keeps running in the background": "屏幕上的设备仍在后台运行",
+    "Importing {} of {total}…": "正在导入 {} / {total}…",
+    "Info": "信息",
+    "Rename…": "重命名…",
+    "Export…": "导出…",
+    "Stop it to export it": "停止后才能导出",
+    "Wait for the current task to finish": "等待当前任务完成",
+    "Delete…": "删除…",
+    "Add a device": "添加设备",
+    "More ways to add a device": "更多添加设备的方式",
+    "Import a device…": "导入设备…",
+    "Add a device exported by Chestnut on another computer or phone": "添加由 Chestnut 在其他电脑或手机上导出的设备",
+    "Wait for the device being prepared to finish": "等待当前设备准备完成",
+    "Settings": "设置",
+    "New device": "新设备",
+    "Preparing · {:.0}%": "准备中 · {:.0}%",
+    "Preparing…": "准备中…",
+    "Controls": "控制"
+  }
+}

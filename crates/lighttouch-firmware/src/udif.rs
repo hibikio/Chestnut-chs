@@ -91,7 +91,9 @@ impl UdifImage {
             .ok_or_else(no_table)?;
         let mut chunks = Vec::new();
         for entry in blkx {
-            let Some(mish) = entry.as_dictionary().and_then(|d| d.get("Data")).and_then(Value::as_data) else { continue };
+            let Some(mish) = entry.as_dictionary().and_then(|d| d.get("Data")).and_then(Value::as_data) else {
+                continue;
+            };
             if mish.len() < 204 || !mish.starts_with(b"mish") {
                 return Err(crate::unsupported!("{name}: bad blkx entry"));
             }
@@ -197,7 +199,8 @@ impl UdifImage {
             return Ok(vec![0; size]);
         }
         let mut input = vec![0u8; c.length as usize];
-        posio::read_exact_at(f, &mut input, c.offset).map_err(|_| crate::unsupported!("{}: ends inside a chunk", self.name()))?;
+        posio::read_exact_at(f, &mut input, c.offset)
+            .map_err(|_| crate::unsupported!("{}: ends inside a chunk", self.name()))?;
         match c.kind {
             Kind::Raw => {
                 input.resize(size, 0);
@@ -282,9 +285,8 @@ pub fn apm_hfs_slice(r: &[u8]) -> Result<(u64, u64)> {
 
 /// (byte offset, byte length) of the Apple_HFS(X) partition in a GPT disk.
 fn gpt_hfs_slice(header: &[u8], entries: &[u8]) -> Result<(u64, u64)> {
-    const APPLE_HFS: [u8; 16] = [
-        0x00, 0x53, 0x46, 0x48, 0x00, 0x00, 0xaa, 0x11, 0xaa, 0x11, 0x00, 0x30, 0x65, 0x43, 0xec, 0xac,
-    ];
+    const APPLE_HFS: [u8; 16] =
+        [0x00, 0x53, 0x46, 0x48, 0x00, 0x00, 0xaa, 0x11, 0xaa, 0x11, 0x00, 0x30, 0x65, 0x43, 0xec, 0xac];
     if header.len() < 92 || &header[..8] != b"EFI PART" {
         return Err(crate::unsupported!("not a GPT header"));
     }
@@ -331,8 +333,7 @@ pub fn extract_rootfs(dmg: &Path, out: &Path) -> Result<()> {
             let _ = std::fs::remove_file(out);
             let file = posio::create_sparse(out)?;
             let length = (image.sector_count - sector as u64) * 512;
-            file.set_len(length)
-                .map_err(|e| crate::internal!("cannot size {}: {e}", out.display()))?;
+            file.set_len(length).map_err(|e| crate::internal!("cannot size {}: {e}", out.display()))?;
             image.write_to(&file, sector as u64..image.sector_count)?;
             return Ok(());
         }

@@ -95,9 +95,9 @@ pub enum Sample {
 impl Sample {
     fn label(self) -> &'static str {
         match self {
-            Self::PixelArt => "Pixel art",
-            Self::Game => "3D game",
-            Self::Home => "Home screen",
+            Self::PixelArt => "像素画",
+            Self::Game => "3D 游戏",
+            Self::Home => "主屏幕",
         }
     }
 
@@ -153,24 +153,24 @@ pub fn open(app: &mut App) {
 pub fn summary(app: &App) -> String {
     let s = &app.model.settings;
     let method = match (s.scaling, s.integer_scale) {
-        (Scaling::PixelPerfect, 0) => "Pixel perfect".to_string(),
-        (Scaling::PixelPerfect, k) => format!("Pixel perfect, {k}×"),
+        (Scaling::PixelPerfect, 0) => "像素完美".to_string(),
+        (Scaling::PixelPerfect, k) => format!("像素完美，{k}×"),
         (method, _) => method.label().to_string(),
     };
     match (s.scaling, s.real_size) {
         (Scaling::PixelPerfect, _) | (_, RealSize::Off) => method,
-        (_, RealSize::Ipads) => format!("{method} · iPads at real size"),
-        (_, RealSize::All) => format!("{method} · real size"),
+        (_, RealSize::Ipads) => format!("{method} · iPad 按实际尺寸"),
+        (_, RealSize::All) => format!("{method} · 实际尺寸"),
     }
 }
 
 /// What each method does, in a line.
 fn about(scaling: Scaling) -> &'static str {
     match scaling {
-        Scaling::Smooth => "Blends pixels: soft, with no jagged edges",
-        Scaling::Sharp => "Hard-edged pixels, some a little wider than others",
-        Scaling::Crisp => "Sharp pixels, evened out with a hint of blending",
-        Scaling::PixelPerfect => "Whole-number sizes only, with a border",
+        Scaling::Smooth => "融合像素：柔和，没有锯齿",
+        Scaling::Sharp => "硬边像素，部分略宽于其他像素",
+        Scaling::Crisp => "锐利像素，略加混合使边缘均匀",
+        Scaling::PixelPerfect => "仅使用整数倍尺寸，带边框",
     }
 }
 
@@ -210,10 +210,10 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         ui.set_max_width(column - 14.0);
         ui.add_space(18.0);
         ui.horizontal(|ui| {
-            if widgets::icon_button(ui, &app.palette, icons::BACK, "Back to settings").clicked() {
+            if widgets::icon_button(ui, &app.palette, icons::BACK, "返回设置").clicked() {
                 app.page = Page::Settings;
             }
-            ui.label(RichText::new("Screen scaling").font(theme::headline()));
+            ui.label(RichText::new("屏幕缩放").font(theme::headline()));
         });
         methods(app, ui);
         real_size_settings(app, ui, &mut draft, native);
@@ -245,7 +245,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
 /// The methods as a list to pick from, with Pixel perfect's multiple under it when it's picked.
 fn methods(app: &mut App, ui: &mut Ui) {
     let p = app.palette;
-    widgets::section(ui, &p, "Method");
+    widgets::section(ui, &p, "缩放方式");
     let settings = &mut app.model.settings;
     widgets::card(ui, &p, |ui| {
         for method in Scaling::ALL {
@@ -255,14 +255,14 @@ fn methods(app: &mut App, ui: &mut Ui) {
             if method == Scaling::PixelPerfect && settings.scaling == method {
                 Frame::new().inner_margin(Margin { left: 34, right: 0, top: 0, bottom: 6 }).show(ui, |ui| {
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("Size").size(14.0));
+                        ui.label(RichText::new("尺寸").size(14.0));
                         ui.add_space(8.0);
                         widgets::segmented_tips(
                             ui,
                             &p,
                             &mut settings.integer_scale,
                             &[
-                                (0, "Auto", "The largest that fits"),
+                                (0, "自动", "能放下的最大倍数"),
                                 (1, "1×", ""),
                                 (2, "2×", ""),
                                 (3, "3×", ""),
@@ -313,22 +313,22 @@ fn real_size_settings(app: &mut App, ui: &mut Ui, draft: &mut f32, native: f32) 
     let saved = app.model.settings.display;
     let measure = |px_per_mm: f32| DisplayMeasure { px_per_mm, monitor, estimate: false };
 
-    widgets::section(ui, &p, "Real size");
+    widgets::section(ui, &p, "实际尺寸");
     widgets::card(ui, &p, |ui| {
         let integer = app.model.settings.scaling == Scaling::PixelPerfect;
         let mut real = app.model.settings.real_size;
         let subtitle = if integer {
-            "Pixel perfect sets its own size"
+            "像素完美会自行决定尺寸"
         } else {
-            "The real device's size, for toys and pieces used on the screen"
+            "按设备真实尺寸显示，适合贴在屏幕上的玩具与零件"
         };
-        widgets::setting_row(ui, &p, TABLET, "Show at real size", subtitle, |ui| {
+        widgets::setting_row(ui, &p, TABLET, "按实际尺寸显示", subtitle, |ui| {
             ui.add_enabled_ui(!integer, |ui| {
                 widgets::segmented(
                     ui,
                     &p,
                     &mut real,
-                    &[(RealSize::Off, "Off"), (RealSize::Ipads, "iPads"), (RealSize::All, "All")],
+                    &[(RealSize::Off, "关闭"), (RealSize::Ipads, "iPad"), (RealSize::All, "全部")],
                 );
             });
         });
@@ -343,14 +343,14 @@ fn real_size_settings(app: &mut App, ui: &mut Ui, draft: &mut f32, native: f32) 
 
         // The measure, folded away until wanted.
         let status = match saved {
-            Some(s) if s.other_display(monitor) => "Measured on another display".to_string(),
-            Some(s) if !s.estimate => format!("{:.1} pixels per inch", real_size::per_inch(s.px_per_mm)),
-            _ => "Not measured yet".to_string(),
+            Some(s) if s.other_display(monitor) => "在另一台显示器上测量".to_string(),
+            Some(s) if !s.estimate => format!("{:.1} 像素/英寸", real_size::per_inch(s.px_per_mm)),
+            _ => "尚未测量".to_string(),
         };
         let measuring = app.screen_scaling.measuring;
         let caret = if measuring { icons::CARET_DOWN } else { icons::CARET_RIGHT };
         let row = ui.scope(|ui| {
-            widgets::setting_row(ui, &p, icons::MONITOR, "Measure this display", &status, |ui| {
+            widgets::setting_row(ui, &p, icons::MONITOR, "测量此显示器", &status, |ui| {
                 ui.label(widgets::icon_text(caret, 18.0).color(p.on_surface_variant));
             })
         });
@@ -368,10 +368,7 @@ fn real_size_settings(app: &mut App, ui: &mut Ui, draft: &mut f32, native: f32) 
         });
     });
     Frame::new().inner_margin(Margin { left: 18, right: 18, top: 8, bottom: 0 }).show(ui, |ui| {
-        ui.label(
-            widgets::muted(&p, "Measure again after moving Chestnut to another display or changing its resolution.")
-                .size(12.5),
-        );
+        ui.label(widgets::muted(&p, "把 Chestnut 移到其他显示器或更改分辨率后，请重新测量。").size(12.5));
     });
 }
 
@@ -387,16 +384,16 @@ fn measure_display(
     let p = app.palette;
     let measure = |px_per_mm: f32| DisplayMeasure { px_per_mm, monitor, estimate: false };
     let reference = &mut app.screen_scaling.reference;
-    widgets::segmented(ui, &p, reference, &[(Reference::Card, "Bank card"), (Reference::Ruler, "Ruler")]);
+    widgets::segmented(ui, &p, reference, &[(Reference::Card, "银行卡"), (Reference::Ruler, "直尺")]);
     ui.add_space(8.0);
     let text = match reference {
         Reference::Card => {
-            "Hold a bank or ID card upright against the screen, its corner in the outline's top-left corner. \
-             Drag the handle until the outline's bottom edge meets the card's."
+            "将银行卡或身份证竖直贴住屏幕，让一角对准轮廓的左上角。\
+             拖动把手，直到轮廓的下边缘与卡片对齐。"
         }
         Reference::Ruler => {
-            "Hold a ruler upright along the marks, its 0 on the top one. Drag the handle until the bottom mark \
-             meets the same number on the ruler."
+            "让直尺贴着刻度线竖直放置，0 对准最上面的刻度线。\
+             拖动把手，直到最下面的刻度线对准直尺上相同的数字。"
         }
     };
     ui.label(widgets::muted(&p, text).size(12.5));
@@ -410,33 +407,33 @@ fn measure_display(
     // Fine steps of one pixel across the reference, and the density as numbers.
     let step = 1.0 / length;
     ui.horizontal(|ui| {
-        ui.label(RichText::new("Density").size(14.0));
+        ui.label(RichText::new("像素密度").size(14.0));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if widgets::icon_button_sized(ui, &p, icons::PLUS, "Larger", 32.0, true).clicked() {
+            if widgets::icon_button_sized(ui, &p, icons::PLUS, "增大", 32.0, true).clicked() {
                 *draft = real_size::clamp(*draft + step);
             }
             let mut ppi = real_size::per_inch(*draft);
             let range = real_size::per_inch(real_size::MIN_PX_PER_MM)..=real_size::per_inch(real_size::MAX_PX_PER_MM);
-            let edit = egui::DragValue::new(&mut ppi).speed(0.1).range(range).fixed_decimals(1).suffix(" pixels/inch");
+            let edit = egui::DragValue::new(&mut ppi).speed(0.1).range(range).fixed_decimals(1).suffix(" 像素/英寸");
             if ui.add(edit).changed() {
                 *draft = real_size::from_per_inch(ppi);
             }
-            if widgets::icon_button_sized(ui, &p, MINUS, "Smaller", 32.0, true).clicked() {
+            if widgets::icon_button_sized(ui, &p, MINUS, "减小", 32.0, true).clicked() {
                 *draft = real_size::clamp(*draft - step);
             }
         });
     });
     if let Some(monitor) = monitor {
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Screen size").size(14.0));
+            ui.label(RichText::new("屏幕尺寸").size(14.0));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let mut inches = real_size::diagonal_inches(monitor, *draft);
                 let edit =
-                    egui::DragValue::new(&mut inches).speed(0.05).range(3.0..=120.0).fixed_decimals(1).suffix(" in");
-                if ui.add(edit).on_hover_text("The display's diagonal, if you know it").changed() {
+                    egui::DragValue::new(&mut inches).speed(0.05).range(3.0..=120.0).fixed_decimals(1).suffix(" 英寸");
+                if ui.add(edit).on_hover_text("显示器对角线长度（如已知）").changed() {
                     *draft = real_size::from_diagonal(monitor, inches);
                 }
-                ui.label(widgets::muted(&p, format!("{} × {} display", monitor[0], monitor[1])).size(12.5));
+                ui.label(widgets::muted(&p, format!("{} × {} 显示器", monitor[0], monitor[1])).size(12.5));
             });
         });
     }
@@ -444,17 +441,17 @@ fn measure_display(
 
     let unsaved = saved.is_none_or(|s| s.estimate || (s.px_per_mm - *draft).abs() > 1e-4 || s.monitor != monitor);
     ui.horizontal(|ui| {
-        if widgets::primary_enabled(ui, &p, "Save", unsaved).clicked() {
+        if widgets::primary_enabled(ui, &p, "保存", unsaved).clicked() {
             app.model.settings.display = Some(measure(*draft));
             if app.model.settings.real_size == RealSize::Off {
                 app.model.settings.real_size = RealSize::All;
             }
         }
         if let Some(s) = saved.filter(|s| !s.estimate && (s.px_per_mm - *draft).abs() > 1e-4) {
-            if widgets::text_button(ui, &p, "Back to saved").clicked() {
+            if widgets::text_button(ui, &p, "恢复已保存").clicked() {
                 *draft = s.px_per_mm;
             }
-        } else if saved.is_some() && widgets::text_button(ui, &p, "Start over").clicked() {
+        } else if saved.is_some() && widgets::text_button(ui, &p, "重新开始").clicked() {
             *draft = real_size::guess(native);
         }
     });
@@ -464,13 +461,13 @@ fn measure_display(
             let [w, h] = s.monitor.unwrap_or_default();
             ui.label(
                 RichText::new(format!(
-                    "Measured on a {w} × {h} display, not this one. Measure here and save to use this display."
+                    "测量结果来自 {w} × {h} 显示器，并非当前显示器。请在此测量并保存，才能用于这台显示器。"
                 ))
                 .size(12.5)
                 .color(theme::warning(&p)),
             );
         } else if s.estimate {
-            ui.label(widgets::muted(&p, "Using an estimate until you measure and save").size(12.5));
+            ui.label(widgets::muted(&p, "在测量并保存前，先使用估算值").size(12.5));
         }
     }
 }
@@ -493,7 +490,7 @@ fn card(ui: &mut Ui, p: &theme::Palette, draft: &mut f32, ppp: f32) -> f32 {
     painter.text(
         outline.center(),
         Align2::CENTER_CENTER,
-        "Card",
+        "卡片",
         FontId::new(13.0, theme::medium()),
         p.primary.gamma_multiply(0.7),
     );
@@ -582,7 +579,7 @@ fn preview(app: &mut App, ui: &mut Ui, rect: Rect, draft: f32, page: Rect) {
     let inner = rect.shrink2(vec2(12.0, 14.0));
     let mut ui = ui.new_child(egui::UiBuilder::new().id_salt("screen-scaling-preview").max_rect(inner));
     let ui = &mut ui;
-    ui.label(RichText::new("Preview").font(theme::title()));
+    ui.label(RichText::new("预览").font(theme::title()));
     ui.add_space(10.0);
 
     let state = &mut app.screen_scaling;
@@ -611,8 +608,8 @@ fn preview(app: &mut App, ui: &mut Ui, rect: Rect, draft: f32, page: Rect) {
         &[
             (Picture::Sample(Sample::PixelArt), Sample::PixelArt.label()),
             (Picture::Sample(Sample::Game), Sample::Game.label()),
-            (Picture::Sample(Sample::Home), "Home"),
-            (Picture::Squares, "1 cm"),
+            (Picture::Sample(Sample::Home), "主屏幕"),
+            (Picture::Squares, "1 厘米"),
         ],
     );
     match picture {
@@ -647,10 +644,10 @@ fn preview(app: &mut App, ui: &mut Ui, rect: Rect, draft: f32, page: Rect) {
         ui.painter().text(r.center(), Align2::CENTER_CENTER, icon, FontId::new(18.0, theme::icons()), p.on_surface);
         response.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(tip).clicked()
     };
-    if round_button(ui, panel.right() - 8.0, icons::ROTATE, "Rotate") {
+    if round_button(ui, panel.right() - 8.0, icons::ROTATE, "旋转") {
         app.screen_scaling.rotation = app.screen_scaling.rotation.next();
     }
-    if round_button(ui, panel.right() - 54.0, icons::FULLSCREEN, "Preview full screen") {
+    if round_button(ui, panel.right() - 54.0, icons::FULLSCREEN, "全屏预览") {
         app.screen_scaling.fullscreen = Some(std::time::Instant::now());
         ui.ctx().send_viewport_cmd(egui::ViewportCommand::Fullscreen(true));
     }
@@ -701,7 +698,7 @@ fn device_picker(ui: &mut Ui, p: &theme::Palette, screen: Screen) -> egui::Respo
         p.on_surface,
     );
     let small = FontId::new(12.0, egui::FontFamily::Proportional);
-    let pixels = format!("{} pixels", screen.resolution());
+    let pixels = format!("{} 像素", screen.resolution());
     painter.text(at + vec2(52.0, 10.0), Align2::LEFT_CENTER, pixels, small, p.on_surface_variant);
     let caret = FontId::new(16.0, theme::icons());
     painter.text(
@@ -780,7 +777,7 @@ fn full_preview(app: &mut App, ctx: &egui::Context, draft: f32) {
                 ui.painter().text(
                     rect.center(),
                     Align2::CENTER_CENTER,
-                    "Pick a sample picture to preview full screen",
+                    "选择示例图片以全屏预览",
                     FontId::new(15.0, theme::medium()),
                     Color32::from_white_alpha(170),
                 );
@@ -804,16 +801,16 @@ fn full_preview(app: &mut App, ctx: &egui::Context, draft: f32) {
             let across = if rotation.landscape() { pixels[1] } else { pixels[0] };
             let factor = times(shown.width() * ppp / across as f32);
             let title = match settings.scaling {
-                Scaling::PixelPerfect => format!("Pixel perfect {factor}"),
-                method => format!("{} scaling {factor}", method.label()),
+                Scaling::PixelPerfect => format!("像素完美 {factor}"),
+                method => format!("{}缩放 {factor}", method.label()),
             };
             let real =
                 settings.scaling != Scaling::PixelPerfect && device_frame::real_scale(&skin, &settings, ctx).is_some();
             let detail = format!(
-                "{:.0} × {:.0} rendered{} · Esc or click to leave",
+                "{:.0} × {:.0} 已渲染{} · 按 Esc 或点击退出",
                 shown.width() * ppp,
                 shown.height() * ppp,
-                if real { " · real size" } else { "" },
+                if real { " · 实际尺寸" } else { "" },
             );
             scaling_label(ui, rect, &title, &detail);
         },
@@ -888,7 +885,7 @@ fn sample(app: &mut App, ui: &mut Ui, space: Rect, screen: Screen, draft: f32, p
     let fit = (space.width() * ppp / (shown_px[0] as f32 * bx)).min(space.height() * ppp / (shown_px[1] as f32 * by));
     // The size the device view draws the screen at, in physical pixels.
     let rendered =
-        |k: f32| format!("{} × {} rendered", (shown_px[0] as f32 * k).round(), (shown_px[1] as f32 * k).round());
+        |k: f32| format!("{} × {} 已渲染", (shown_px[0] as f32 * k).round(), (shown_px[1] as f32 * k).round());
     let (scale, shown) = if settings.scaling == Scaling::PixelPerfect {
         let k = view_scale.round().max(1.0);
         // The largest multiple the device fits around here, else the largest the screen alone fits.
@@ -903,18 +900,18 @@ fn sample(app: &mut App, ui: &mut Ui, space: Rect, screen: Screen, draft: f32, p
         let fixed = settings.integer_scale as f32;
         let mut detail = rendered(k);
         if fixed > k {
-            detail += &format!(" · {} doesn't fit", times(fixed));
+            detail += &format!(" · {} 放不下", times(fixed));
         }
         match (on_show < k, cropped) {
-            (_, true) => detail += &format!(" · {} here, cropped", times(on_show)),
-            (true, false) => detail += &format!(" · {} here", times(on_show)),
+            (_, true) => detail += &format!(" · 此处 {}，已裁剪", times(on_show)),
+            (true, false) => detail += &format!(" · 此处 {}", times(on_show)),
             (false, false) => {}
         }
         // A multiple counts physical pixels: at 200% display scaling, 1x looks half the size of other windows' 1x.
         if ppp > 1.01 {
-            detail += &format!(" · smaller at {:.0}% display scaling", ppp * 100.0);
+            detail += &format!(" · 在 {:.0}% 显示缩放下更小", ppp * 100.0);
         }
-        (on_show, Shown { title: "Pixel perfect".into(), detail, factor: times(k) })
+        (on_show, Shown { title: "像素完美".into(), detail, factor: times(k) })
     } else {
         // At real size the preview shows the screen at exactly that size on this display (the draft measure), never
         // shrunk to fit: the panel crops it instead. Otherwise it's the device view's size, fitted when that's larger.
@@ -927,18 +924,18 @@ fn sample(app: &mut App, ui: &mut Ui, space: Rect, screen: Screen, draft: f32, p
         if real.is_some() {
             // Why the factor isn't 1x: the device's own pixel density against this display's.
             let device_ppi = pixels[0] as f32 / (skin.screen_width / 25.4);
-            detail += &format!(" · real size ({device_ppi:.0} → {:.0} ppi)", draft * 25.4);
+            detail += &format!(" · 实际尺寸（{device_ppi:.0} → {:.0} ppi）", draft * 25.4);
         }
         match settings.scaling {
-            Scaling::Sharp if (wanted - wanted.round()).abs() >= 0.01 => detail += " · uneven pixels",
-            Scaling::Crisp if (wanted - k as f32).abs() >= 0.01 => detail += &format!(" · {k}× then smoothed"),
+            Scaling::Sharp if (wanted - wanted.round()).abs() >= 0.01 => detail += " · 像素不均匀",
+            Scaling::Crisp if (wanted - k as f32).abs() >= 0.01 => detail += &format!(" · {k}× 后平滑"),
             _ => {}
         }
         // Real size too large for the panel is cropped, which the picture says itself (see below).
         if real.is_none() && !fits(wanted) {
-            detail += " · smaller here";
+            detail += " · 此处更小";
         }
-        let title = format!("{} scaling", settings.scaling.label());
+        let title = format!("{}缩放", settings.scaling.label());
         (scale, Shown { title, detail, factor: times(wanted) })
     };
     // The device (when it's shown) placed around the screen at this size, the screen on whole physical pixels.
@@ -966,7 +963,7 @@ fn sample(app: &mut App, ui: &mut Ui, space: Rect, screen: Screen, draft: f32, p
     texture.paint(&painter, rect, rotation, false);
     // Only a cropped screen is worth a note: the device around it is often cut off by design.
     if !space.expand(0.5).contains_rect(rect) {
-        crop_note(ui, space, "Cropped to fit here");
+        crop_note(ui, space, "已裁剪以适合此处");
     }
     shown
 }
@@ -1000,17 +997,17 @@ fn squares(app: &mut App, ui: &mut Ui, space: Rect, screen: Screen, draft: f32) 
     painter.text(
         visible.center(),
         Align2::CENTER_CENTER,
-        "Squares are 1 cm",
+        "每格 1 厘米",
         FontId::new(12.5, egui::FontFamily::Proportional),
         Color32::from_white_alpha(150),
     );
     let whole = placed.device.as_ref().map_or(screen_rect, |d| d.body);
     if !space.expand(0.5).contains_rect(whole) {
-        crop_note(ui, space, "Cropped to fit here");
+        crop_note(ui, space, "已裁剪以适合此处");
     }
-    let size = format!("Screen {:.1} × {:.1} cm", skin.screen_width / 10.0, skin.screen_height / 10.0);
+    let size = format!("屏幕 {:.1} × {:.1} 厘米", skin.screen_width / 10.0, skin.screen_height / 10.0);
     let detail = format!("{size} · {}", fullscreen_fit(&skin, monitor_pixels(&ctx), draft));
-    Shown { title: "Real size".into(), detail, factor: format!("{:.0} ppi", draft * 25.4) }
+    Shown { title: "实际尺寸".into(), detail, factor: format!("{:.0} ppi", draft * 25.4) }
 }
 
 /// A note along the bottom of the preview: why part of the picture is missing.
@@ -1025,14 +1022,14 @@ fn crop_note(ui: &Ui, space: Rect, note: &str) {
 
 /// Whether full screen shows the whole screen at real size on this display.
 fn fullscreen_fit(skin: &Skin, monitor: Option<[u32; 2]>, px_per_mm: f32) -> &'static str {
-    let Some([w, h]) = monitor else { return "full screen shows as much of it as fits" };
+    let Some([w, h]) = monitor else { return "全屏时显示能放下的部分" };
     let (mw, mh) = (w as f32 / px_per_mm, h as f32 / px_per_mm);
     let (sw, sh) = (skin.screen_width, skin.screen_height);
     if sw <= mw && sh <= mh {
-        "full screen shows all of it"
+        "全屏时可完整显示"
     } else if sh <= mw && sw <= mh {
-        "full screen shows all of it turned to landscape"
+        "全屏时转为横屏可完整显示"
     } else {
-        "this display is smaller, so part of it is always cropped"
+        "此显示器较小，总有一部分会被裁剪"
     }
 }

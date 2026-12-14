@@ -277,7 +277,7 @@ impl GuestView {
                 self.lock(ui.ctx(), model);
                 locked_now = true;
             } else if let Some(since) = self.released {
-                hint(ui, rect, since, "The mouse is a finger · Esc to look with it again");
+                hint(ui, rect, since, "鼠标当作手指 · 按 Esc 可再次控制视角");
             }
         }
         let was_locked = self.locked.is_some();
@@ -581,8 +581,8 @@ impl GuestView {
         }
         if let Some(since) = self.locked {
             let text = match free_label {
-                Some(key) => format!("The mouse looks around · hold {key} to tap and swipe · Esc lets go"),
-                None => "The mouse looks around · Esc to use it as a finger".to_string(),
+                Some(key) => format!("鼠标控制视角 · 按住 {key} 可点按和滑动 · 按 Esc 释放"),
+                None => "鼠标控制视角 · 按 Esc 可当作手指使用".to_string(),
             };
             hint(ui, rect, since, &text);
         }

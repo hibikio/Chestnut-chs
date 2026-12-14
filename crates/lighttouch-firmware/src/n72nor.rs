@@ -304,7 +304,10 @@ mod tests {
         assert_eq!(a[IMG3_HEADER + 20 + 12..IMG3_HEADER + 20 + 28], [1u8; 16]);
         let b = &nor[0x8080..0x8100];
         assert_eq!(img3_type(b).unwrap(), "ibot");
-        assert_eq!(b[IMG3_HEADER + 20 + 12..IMG3_HEADER + 20 + 28], aes128_cbc_encrypt(&[2u8; 16], &wrapping_key()).unwrap()[..]);
+        assert_eq!(
+            b[IMG3_HEADER + 20 + 12..IMG3_HEADER + 20 + 28],
+            aes128_cbc_encrypt(&[2u8; 16], &wrapping_key()).unwrap()[..]
+        );
         assert_eq!(le32(&nor, 0x30), crc(&nor[..0x30]));
         assert_eq!(&nor[0x4000 + 0x18..0x4000 + 0x18 + 9], b"#doMMB528");
         let text = String::from_utf8_lossy(&nor[NVRAM + 0x30..NVRAM + 0x830]).into_owned();

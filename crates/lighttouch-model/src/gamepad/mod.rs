@@ -128,14 +128,14 @@ impl Gamepads {
     pub fn save(&mut self, index: usize) {
         if let Some(p) = self.presets.get(index) {
             if let Err(e) = self.store.save(p) {
-                self.error = Some(format!("Couldn't save the preset: {e}"));
+                self.error = Some(format!("无法保存预设：{e}"));
             }
         }
     }
 
     /// A new preset (a copy of `from` if given), saved and made active. Names are kept unique.
     pub fn add(&mut self, from: Option<Preset>, session: Option<&mut Session>) -> usize {
-        let mut p = from.unwrap_or_else(|| Preset::new("New preset"));
+        let mut p = from.unwrap_or_else(|| Preset::new("新预设"));
         p.name = self.unique_name(&p.name);
         self.presets.push(p);
         let index = self.presets.len() - 1;
@@ -146,7 +146,7 @@ impl Gamepads {
 
     pub fn unique_name(&self, base: &str) -> String {
         let base = base.trim();
-        let base = if base.is_empty() { "Preset" } else { base };
+        let base = if base.is_empty() { "预设" } else { base };
         let taken = |n: &str| self.presets.iter().any(|p| p.name.eq_ignore_ascii_case(n));
         if !taken(base) {
             return base.to_string();
@@ -271,20 +271,20 @@ impl Gamepads {
             let sensing = pads.iter().find(|p| p.accel.is_some());
             let merged = Merged::from(pads);
             if !session.board.as_ref().is_some_and(|b| b.has(lighttouch_core::runtime::BoardInfo::ACCELEROMETER)) {
-                "not sent: this device has no accelerometer".to_string()
+                "未发送：此设备没有加速度计".to_string()
             } else if !listening {
-                "not sent: Chestnut isn't in front (\"In the background\" is off)".to_string()
+                "未发送：Chestnut 不在前台（已关闭“在后台运行”）".to_string()
             } else if let Some(pad) = sensing {
                 let held = binding.with.as_ref().is_none_or(|w| (Inputs { pad: &merged, keys }).held(w));
                 if held {
-                    let gyro = if pad.gyro.is_some() { "with" } else { "without" };
-                    format!("sent from {} ({gyro} its gyroscope)", pad.name)
+                    let gyro = if pad.gyro.is_some() { "含" } else { "不含" };
+                    format!("已从 {} 发送（{gyro}陀螺仪）", pad.name)
                 } else {
-                    "not sent: waiting for its hold button".to_string()
+                    "未发送：正在等待其按住按钮".to_string()
                 }
             } else {
                 let pads: Vec<String> = pads.iter().map(|p| format!("{} {:?}", p.name, p.sensors)).collect();
-                format!("not sent: no controller reports its accelerometer ({})", pads.join(", "))
+                format!("未发送：没有控制器报告其加速度计（{}）", pads.join(", "))
             }
         });
         if note != self.motion_note {

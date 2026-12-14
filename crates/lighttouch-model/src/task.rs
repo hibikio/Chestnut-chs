@@ -7,7 +7,7 @@ use std::thread::JoinHandle;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Progress {
-    /// What is happening now, in plain words ("Copying the system").
+    /// What is happening now, in plain words ("正在复制系统").
     pub phase: String,
     pub done: u64,
     pub total: u64,
@@ -81,7 +81,7 @@ impl<T: Send + 'static> Task<T> {
             .name("task".into())
             .spawn(move || {
                 let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(&reporter)))
-                    .unwrap_or_else(|_| Err("something went wrong (internal error)".into()));
+                    .unwrap_or_else(|_| Err("出了点问题（内部错误）".into()));
                 waker();
                 result
             })
@@ -104,7 +104,7 @@ impl<T: Send + 'static> Task<T> {
     /// The result once the work has finished.
     pub fn take_result(&mut self) -> Option<Result<T, String>> {
         if self.handle.as_ref().is_some_and(|h| h.is_finished()) {
-            self.handle.take().map(|h| h.join().unwrap_or_else(|_| Err("internal error".into())))
+            self.handle.take().map(|h| h.join().unwrap_or_else(|_| Err("内部错误".into())))
         } else {
             None
         }
@@ -128,29 +128,29 @@ mod tests {
         let r = reporter();
         let fraction = || r.progress.lock().unwrap().fraction().unwrap();
         r.band(0.0, 0.4);
-        r.report("Downloading the IPSW", 50, 100);
+        r.report("正在下载 IPSW", 50, 100);
         assert_eq!(fraction(), 0.2);
-        r.report("Downloading the IPSW", 100, 100);
+        r.report("正在下载 IPSW", 100, 100);
         // the next phase starts at its own 0 but the bar holds where it was
         r.band(0.4, 0.9);
-        r.report("Unpacking", 0, 10);
+        r.report("正在解包", 0, 10);
         assert_eq!(fraction(), 0.4);
-        r.report("Unpacking", 5, 10);
+        r.report("正在解包", 5, 10);
         assert!((fraction() - 0.65).abs() < 1e-6);
         // the phase's own numbers stay for the page's "X of Y" text
         let progress = r.progress.lock().unwrap().clone();
         assert_eq!((progress.done, progress.total), (5, 10));
         r.band(0.9, 1.0);
-        r.report("Adding the device", 0, 0);
+        r.report("正在添加设备", 0, 0);
         assert_eq!(fraction(), 0.9);
     }
 
     #[test]
     fn without_bands_the_fraction_is_the_phase_own() {
         let r = reporter();
-        r.report("Copying", 1, 4);
+        r.report("正在复制", 1, 4);
         assert_eq!(r.progress.lock().unwrap().fraction(), Some(0.25));
-        r.report("Starting", 0, 0);
+        r.report("正在启动", 0, 0);
         assert_eq!(r.progress.lock().unwrap().fraction(), None);
     }
 }

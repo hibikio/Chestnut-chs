@@ -40,12 +40,12 @@ impl Phase {
 
     pub fn label(&self) -> &'static str {
         match self {
-            Self::Verifying { .. } | Self::Starting => "Starting",
-            Self::Running => "Running",
-            Self::Paused => "Paused",
-            Self::Stopping => "Shutting down",
-            Self::Ended { clean: true, .. } => "Off",
-            Self::Ended { .. } => "Stopped unexpectedly",
+            Self::Verifying { .. } | Self::Starting => "正在启动",
+            Self::Running => "运行中",
+            Self::Paused => "已暂停",
+            Self::Stopping => "正在关机",
+            Self::Ended { clean: true, .. } => "已关机",
+            Self::Ended { .. } => "意外停止",
         }
     }
 }
@@ -65,7 +65,7 @@ impl StateJob {
     }
 
     pub fn label(&self) -> &'static str {
-        if self.loading { "Loading state" } else { "Saving state" }
+        if self.loading { "正在载入快照" } else { "正在保存快照" }
     }
 }
 
@@ -174,11 +174,11 @@ impl Session {
     pub fn start(options: StartOptions, waker: Waker) -> Result<Self, String> {
         if !options.engine.is_file() {
             return Err(format!(
-                "The emulator engine is missing ({}). Reinstall Chestnut or set LIGHTTOUCH_ENGINE.",
+                "缺少模拟器引擎（{}）。请重新安装 Chestnut，或设置 LIGHTTOUCH_ENGINE。",
                 options.engine.display()
             ));
         }
-        let frames = FrameReader::create(&segment_name()).map_err(|e| format!("Couldn't set up the screen: {e}"))?;
+        let frames = FrameReader::create(&segment_name()).map_err(|e| format!("无法设置屏幕：{e}"))?;
         let args = WorkerArgs {
             library: options.library,
             record: options.record_id.clone(),
@@ -195,7 +195,7 @@ impl Session {
         };
         // Each start begins a new engine log; the one before stays as its previous generation.
         let mut log = lighttouch_core::logs::CappedLog::start(&options.log_dir, lighttouch_core::logs::ENGINE)
-            .map_err(|e| format!("Couldn't start the device's log in {}: {e}", options.log_dir.display()))?;
+            .map_err(|e| format!("无法在 {} 中启动设备日志：{e}", options.log_dir.display()))?;
         let t = lighttouch_core::local_time();
         let _ = log.line(
             format!(
@@ -237,7 +237,7 @@ impl Session {
             const CREATE_NO_WINDOW: u32 = 0x0800_0000;
             command.creation_flags(CREATE_NO_WINDOW);
         }
-        let mut child = command.spawn().map_err(|e| format!("Couldn't start the device: {e}"))?;
+        let mut child = command.spawn().map_err(|e| format!("无法启动设备：{e}"))?;
         let stdin = child.stdin.take();
         let stdout = child.stdout.take().unwrap();
         // Through a pipe this process reads: a worker that crashes still delivers its last lines.
@@ -384,9 +384,7 @@ impl Session {
                         // The worker died without saying goodbye.
                         let _ = self.child.wait();
                         let message = if self.forced {
-                            "Force stopped before iOS finished shutting down. The next start checks the device's storage \
-                             first."
-                                .to_string()
+                            "iOS 尚未完成关机就已强制停止。下次启动会先检查设备存储。".to_string()
                         } else {
                             self.wait_for_log();
                             crash_message(&self.log_dir)
@@ -441,16 +439,16 @@ impl Session {
             }
             // The modem's refusals show in the header too, wherever the call or text was asked for.
             Event::Error { command, message } if command == "modem" || command == "reload_carrier" => {
-                self.last_error = Some(format!("Carrier: {message}"));
+                self.last_error = Some(format!("运营商：{message}"));
                 self.modem_error = Some(message)
             }
-            Event::Error { command, message } => self.last_error = Some(format!("{command}: {message}")),
+            Event::Error { command, message } => self.last_error = Some(format!("{command}：{message}")),
             Event::Modem { status } => {
                 let before = self.modem_error.clone();
                 crate::carrier::take_status(&mut self.modem, &mut self.modem_error, &mut self.sent_texts, status);
                 if self.modem_error != before {
                     if let Some(refusal) = &self.modem_error {
-                        self.last_error = Some(format!("Carrier: {refusal}"));
+                        self.last_error = Some(format!("运营商：{refusal}"));
                     }
                 }
             }
@@ -644,8 +642,7 @@ impl Session {
         let typing = crate::typing::usb_events(keys);
         if !typing.missing.is_empty() {
             let shown: String = typing.missing.iter().take(6).collect();
-            self.typing_problem =
-                Some(format!("{shown} isn't on the US keyboard iOS expects, so it can't be typed here."));
+            self.typing_problem = Some(format!("{shown} 不在 iOS 期望的美式键盘上，因此无法在这里输入。"));
         } else if !typing.events.is_empty() {
             self.typing_problem = None;
         }
@@ -778,7 +775,7 @@ impl Session {
     /// Save the newest guest frame as a PNG at `path`, encoded off the UI thread. Err when there's no frame yet.
     pub fn save_png(&self, path: &Path, done: impl FnOnce(Result<(), String>) + Send + 'static) -> Result<(), String> {
         let mut bgra = Vec::new();
-        let meta = self.frames.read(0, &mut bgra).ok_or("no frame yet")?;
+        let meta = self.frames.read(0, &mut bgra).ok_or("还没有画面")?;
         let path = path.to_path_buf();
         std::thread::spawn(move || {
             let (w, h, stride) = (meta.width as usize, meta.height as usize, meta.stride as usize);
@@ -859,7 +856,7 @@ impl Session {
     /// profile": the same capture detailed timing makes, so only while that is off. The folder is kept.
     pub fn start_recording(&mut self, root: &Path, stamp: &str) -> Result<(), String> {
         if !matches!(self.phase, Phase::Running) || self.capture.is_some() || self.recording.is_some() {
-            return Err("the device isn't running, or a capture is already on".into());
+            return Err("设备未运行，或已有捕获在进行中".into());
         }
         let dir = root.join(format!("recorded {stamp}"));
         std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(dir.join("keep"), b"")).map_err(|e| e.to_string())?;
@@ -941,7 +938,7 @@ fn crash_message(log_dir: &Path) -> String {
             text.lines().rev().find(|l| !l.trim().is_empty() && !l.starts_with("----- [log]")).map(str::to_string)
         })
         .unwrap_or_default();
-    if tail.is_empty() { "iOS stopped unexpectedly".into() } else { format!("iOS stopped unexpectedly: {tail}") }
+    if tail.is_empty() { "iOS 意外停止".into() } else { format!("iOS 意外停止：{tail}") }
 }
 
 /// Frame timing for the performance overlay: frames published by the worker and their pacing.

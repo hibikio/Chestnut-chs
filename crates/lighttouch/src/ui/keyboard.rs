@@ -29,7 +29,7 @@ pub fn role(model: &Model) -> Role {
     if !super::controller::bound_keys(model).is_empty() || model.gamepads.mouse_look() {
         return Role {
             mode: KeyboardMode::Shortcuts,
-            because: Some("The controller layout in use takes the keys and the mouse. Turn the layout off to type."),
+            because: Some("当前手柄布局占用了键盘和鼠标。关闭该布局后才能输入文字。"),
         };
     }
     Role { mode: KeyboardMode::Typing, because: None }
@@ -127,18 +127,18 @@ pub fn dock_button(app: &mut App, ui: &mut Ui) {
     );
     let tip = match (typing, backend) {
         (true, backend) => format!(
-            "{} The device shortcuts take {MODIFIER}: {MODIFIER}+H Home, {MODIFIER}+P Sleep/Wake. Click or press F2 \
-             for the shortcuts.",
+            "{}设备快捷键使用 {MODIFIER}：{MODIFIER}+H 主屏幕，{MODIFIER}+P 睡眠/唤醒。\
+             点击或按 F2 切换到快捷键。",
             if backend == Some(Backend::UsbKeyboard) {
-                "What you type goes to iOS as a USB keyboard, so the on-screen keyboard is hidden."
+                "输入的字符会以 USB 键盘方式发送到 iOS，因此屏幕键盘会隐藏。"
             } else {
-                "What you type goes into the text field that has focus in iOS."
+                "输入的字符会进入 iOS 中当前获得焦点的文本框。"
             }
         ),
         (false, Some(_)) => match role.because {
             Some(reason) => reason.to_string(),
-            None => "The keys are the device shortcuts: H Home, P Sleep/Wake, + and - volume, the arrows tilt. Click \
-                     or press F2 to type into iOS."
+            None => "当前按键为设备快捷键：H 主屏幕，P 睡眠/唤醒，+ 和 − 调节音量，方向键控制倾斜。\
+                     点击或按 F2 可向 iOS 输入文字。"
                 .to_string(),
         },
         (false, None) => role.because.unwrap_or_default().to_string(),
@@ -159,8 +159,10 @@ impl Notes {
         if let Some(at) = mode_changed_at {
             let role = role(model);
             let text = match role.mode {
-                KeyboardMode::Typing => format!("Typing · the shortcuts take {MODIFIER} now ({MODIFIER}+H is Home)"),
-                KeyboardMode::Shortcuts => "Shortcuts · F2 types into iOS again".to_string(),
+                KeyboardMode::Typing => {
+                    format!("文字输入 · 快捷键现需配合 {MODIFIER}（{MODIFIER}+H 为主屏幕）")
+                }
+                KeyboardMode::Shortcuts => "快捷键 · 按 F2 恢复向 iOS 输入".to_string(),
             };
             super::guest::hint_at(ui, egui::pos2(screen.center().x, screen.top() + 22.0), at, &text);
         }
@@ -174,7 +176,7 @@ impl Notes {
         }
         if let Some((text, since)) = &self.refused {
             // The shortcuts are a key press away when what was meant was Home, not text.
-            let text = if typing_now(model) { format!("{text} F2 switches to the shortcuts.") } else { text.clone() };
+            let text = if typing_now(model) { format!("{text} 按 F2 切换到快捷键。") } else { text.clone() };
             super::guest::hint_at(ui, egui::pos2(screen.center().x, screen.bottom() - 28.0), *since, &text);
         }
     }

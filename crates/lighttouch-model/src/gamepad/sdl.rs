@@ -427,7 +427,7 @@ fn poll(sdl: &Sdl, shared: &Mutex<Pads>, woke: &dyn Fn(), log: &mut Log) {
         }
         if let Some(v) = virtual_pad.as_ref().filter(|v| v.blocked) {
             for pad in pads.iter_mut().filter(|p| p.id == v.id) {
-                pad.motion_note = Some("Linux doesn't let Chestnut open its motion sensors (/dev/hidraw7)".into());
+                pad.motion_note = Some("Linux 不让 Chestnut 打开其运动传感器（/dev/hidraw7）".into());
                 pad.motion_fix = true;
             }
         }
@@ -625,8 +625,8 @@ fn motion_blocked(sdl: &Sdl, pad_type: Option<c_int>, vendor: u16) -> Option<(St
         };
         return Some((
             format!(
-                "SDL opens the controller but reports no motion sensors. If Steam is running, close it and reconnect the \
-                 controller{old}"
+                "SDL 能打开手柄，但报告没有运动传感器。如果 Steam 正在运行，请关闭它并重新连接\
+                 手柄{old}"
             ),
             false,
         ));
@@ -651,14 +651,9 @@ fn motion_blocked(sdl: &Sdl, pad_type: Option<c_int>, vendor: u16) -> Option<(St
         return None;
     }
     if super::linux_access::installed() {
-        return Some((
-            "Chestnut's access rule is installed: turn the controller off and on again, or reconnect it, for it to \
-             apply"
-                .into(),
-            false,
-        ));
+        return Some(("Chestnut 的访问规则已安装：请关闭手柄再打开，或重新连接手柄，让规则生效".into(), false));
     }
-    Some((format!("Linux doesn't let Chestnut open its motion sensors ({})", blocked.join(", ")), true))
+    Some((format!("Linux 不允许 Chestnut 打开其运动传感器（{}）", blocked.join(", ")), true))
 }
 
 #[cfg(not(target_os = "linux"))]

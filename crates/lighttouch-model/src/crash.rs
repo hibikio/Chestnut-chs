@@ -28,8 +28,7 @@ pub fn report(logs: &DeviceLogs, crash: Option<(&str, &str)>, system_log: Option
     let serial = tail(logs.serial.as_deref(), 40);
     let mut out = String::new();
     out.push_str(summary.as_ref().map_or(
-        "There is no crash report, so the app didn't crash. Either iOS closed it (for example, to free memory) or it \
-         is still running.",
+        "没有崩溃报告，所以 App 并没有崩溃。可能是 iOS 关闭了它（例如为了释放内存），也可能它仍在运行。",
         |s| s.verdict.as_str(),
     ));
     out.push('\n');
@@ -39,16 +38,16 @@ pub fn report(logs: &DeviceLogs, crash: Option<(&str, &str)>, system_log: Option
         out.push('\n');
     }
     if let Some(log) = system_log {
-        out.push_str("\n——— iOS system log, last launch ———\n");
-        out.push_str(if log.trim().is_empty() { "(iOS logged nothing)" } else { log });
+        out.push_str("\n——— iOS 系统日志（上次启动）———\n");
+        out.push_str(if log.trim().is_empty() { "（iOS 没有记录任何内容）" } else { log });
         out.push('\n');
     }
     if let Some(summary) = &summary {
-        out.push_str("\n——— Crash report ———\n");
+        out.push_str("\n——— 崩溃报告 ———\n");
         out.push_str(&summary.body);
         out.push('\n');
     }
-    for (title, lines) in [("Emulator log", &engine), ("Serial console", &serial)] {
+    for (title, lines) in [("模拟器日志", &engine), ("串行控制台", &serial)] {
         if !lines.is_empty() {
             out.push_str(&format!("\n——— {title} ———\n"));
             for line in lines {
@@ -96,8 +95,7 @@ fn engine_hint(engine: &[String]) -> Option<String> {
     for line in engine.iter().rev() {
         if let Some((name, id)) = unhandled(line) {
             return Some(format!(
-                "The emulator's log shows the app called {name} (id {id}), a graphics function Chestnut doesn't \
-                 support yet, and got 0 back. If the app crashed right after, that is the likely cause."
+                "模拟器日志显示 App 调用了 {name}（id {id}），这是 Chestnut 尚不支持的一个图形函数，并且得到了 0。如果 App 紧接着崩溃，那很可能就是这个原因。"
             ));
         }
     }
@@ -106,7 +104,7 @@ fn engine_hint(engine: &[String]) -> Option<String> {
             let what = line[at + 8..].split_whitespace().next().unwrap_or("");
             // draw-error is the app's own GL error, handed back to it as on hardware: common and rarely fatal.
             if !what.is_empty() && !what.starts_with("draw-error") {
-                return Some(format!("The emulator's log shows it refused {what}, which may have caused the crash."));
+                return Some(format!("模拟器日志显示它拒绝了 {what}，这可能导致崩溃。"));
             }
         }
     }
@@ -189,10 +187,10 @@ fn summarize(name: &str, raw: &str) -> Summary {
     }
     let at = |path: Option<&str>| path.map(|p| format!("  ({p})")).unwrap_or_default();
     if let Some(image) = image {
-        body.push_str(&format!("\nFaulted in: {image}{}\n", at(image_path)));
+        body.push_str(&format!("\n出错于：{image}{}\n", at(image_path)));
     }
     if let Some(caller) = caller {
-        body.push_str(&format!("Called from: {caller}{}\n", at(caller_path)));
+        body.push_str(&format!("调用自：{caller}{}\n", at(caller_path)));
     }
     let trace = block(&lines, "Last Exception Backtrace:", TRACE_FRAMES);
     if !trace.is_empty() {
@@ -332,42 +330,34 @@ fn verdict(
     if let Some(symbol) = word_after(&message, "Symbol not found:") {
         let expected = word_after(&message, "Expected in:").unwrap_or("this iOS");
         let this = if guest.is_empty() { "this one".to_string() } else { format!("iOS {guest}") };
-        return format!(
-            "The app needs {symbol}, which {expected} doesn't have. It was built for a newer iOS than {this}."
-        );
+        return format!("App 需要 {symbol}，但 {expected} 未包含它。它构建时面向的 iOS 比 {this} 更新。");
     }
     if let Some(library) = word_after(&message, "Library not loaded:") {
-        return format!("The app needs {library}, which this iOS doesn't include.");
+        return format!("App 需要 {library}，但此 iOS 未包含它。");
     }
     if termination.to_lowercase().contains("codesign") || message.to_lowercase().contains("code signature") {
-        return "iOS rejected the app's code signature and closed it. This is not an emulation problem.".into();
+        return "iOS 拒绝了 App 的代码签名并关闭了它。这不是模拟器的问题。".into();
     }
     if codes.to_lowercase().contains("0x8badf00d") || message.contains("0x8badf00d") {
-        return "iOS closed the app because it took too long to start. The emulator was too slow; the app itself is \
-                probably fine."
-            .into();
+        return "iOS 关闭了这个 App，因为它的启动时间过长。模拟器太慢了；App 本身大概没有问题。".into();
     }
     let null_pointer = ["at 0x0", "at 0x00000000", "KERN_INVALID_ADDRESS", "KERN_PROTECTION_FAILURE"]
         .iter()
         .any(|c| codes.contains(c));
-    let Some(image) = image else { return "The crash report doesn't say where the app crashed.".into() };
+    let Some(image) = image else { return "崩溃报告没有说明 App 在哪里崩溃。".into() };
     if null_pointer && stub(image) {
         if let Some(caller) = caller {
             return format!(
-                "The app crashed in {image}, called from {caller}, using something that didn't exist. On a real \
-                 device that is a bug in the app; here it can also mean the emulated iOS didn't provide something \
-                 the app expected. The system log below may say which."
+                "App 在 {image} 中崩溃，调用来自 {caller}，并且用到了某个并不存在的东西。在真机上这是 App 的 bug；\
+                在这里也可能意味着模拟的 iOS 没有提供 App 期望的东西。下面的系统日志可能会说明是哪一种。"
             );
         }
     }
     let culprit = caller.unwrap_or(image);
     if system_side(process, image, path, caller, caller_path) {
-        format!("The app crashed inside {culprit}, part of iOS. The emulation is the likely cause, not the app.")
+        format!("App 在 {culprit}（属于 iOS）内部崩溃。原因很可能是模拟器，而不是 App。")
     } else {
-        format!(
-            "The app crashed in its own code ({culprit}). The emulation can still be the cause if the app relied on \
-             something Chestnut doesn't support yet."
-        )
+        format!("App 在自己的代码（{culprit}）中崩溃。如果 App 依赖了 Chestnut 尚不支持的功能，模拟器仍然可能是原因。")
     }
 }
 
@@ -419,9 +409,9 @@ Binary Images:
     #[test]
     fn a_null_in_a_runtime_stub_names_the_caller() {
         let s = summarize("Asphalt8_2026-11-01-120000_iPod.plist", NULL_IN_LIBC);
-        assert!(s.verdict.starts_with("The app crashed in libsystem_c.dylib, called from Asphalt8"), "{}", s.verdict);
-        assert!(s.body.contains("Faulted in: libsystem_c.dylib  (/usr/lib/system/libsystem_c.dylib)"), "{}", s.body);
-        assert!(s.body.contains("Called from: Asphalt8  (/var/mobile/Applications/X/Asphalt8.app/Asphalt8)"));
+        assert!(s.verdict.starts_with("App 在 libsystem_c.dylib 中崩溃，调用来自 Asphalt8"), "{}", s.verdict);
+        assert!(s.body.contains("出错于：libsystem_c.dylib  (/usr/lib/system/libsystem_c.dylib)"), "{}", s.body);
+        assert!(s.body.contains("调用自：Asphalt8  (/var/mobile/Applications/X/Asphalt8.app/Asphalt8)"));
         assert!(s.body.contains("Thread 0 Crashed:\n0   libsystem_c.dylib"));
         assert!(!s.body.contains("libsystem_kernel"), "only the crashed thread's frames");
     }
@@ -434,8 +424,7 @@ Binary Images:
         let s = summarize("", report);
         assert_eq!(
             s.verdict,
-            "The app needs _dispatch_main_q, which /usr/lib/libSystem.B.dylib doesn't have. It was built for a newer \
-             iOS than iOS 3.1.3."
+            "App 需要 _dispatch_main_q，但 /usr/lib/libSystem.B.dylib 未包含它。它构建时面向的 iOS 比 iOS 3.1.3 更新。"
         );
     }
 
@@ -445,14 +434,14 @@ Binary Images:
             "[gles] REFUSED draw-error:0x500".to_string(),
             "[gles] UNHANDLED glMapBuffer (id 649) -- returning 0".to_string(),
         ];
-        assert!(engine_hint(&engine).unwrap().contains("glMapBuffer (id 649)"));
+        assert!(engine_hint(&engine).unwrap().contains("glMapBuffer（id 649）"));
         assert_eq!(engine_hint(&engine[..1]), None, "an app's own GL error is not a dropped call");
     }
 
     #[test]
     fn no_report_says_the_app_did_not_crash() {
         let text = report(&DeviceLogs::default(), None, Some(""));
-        assert!(text.starts_with("There is no crash report"));
-        assert!(text.contains("(iOS logged nothing)"));
+        assert!(text.starts_with("没有崩溃报告"));
+        assert!(text.contains("（iOS 没有记录任何内容）"));
     }
 }

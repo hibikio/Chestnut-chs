@@ -75,7 +75,8 @@ impl KeyboardCatalog {
             if modes.contains_key(&b) {
                 continue;
             }
-            let layouts: std::collections::BTreeSet<String> = variants.iter().map(|v| layout_class(modes.get(v))).collect();
+            let layouts: std::collections::BTreeSet<String> =
+                variants.iter().map(|v| layout_class(modes.get(v))).collect();
             if layouts.len() == 1 && variants.len() > 1 && !layouts.contains("") {
                 let first = modes[&variants[0]].clone();
                 modes.insert(b, first);
@@ -270,7 +271,10 @@ pub(crate) mod tests {
                 m.insert("HWLayouts".into(), strings(hw));
             }
             if let Some(h) = hardware {
-                m.insert("Hardware".into(), Value::Dictionary(dictionary([("Layout", h.into()), ("USBCountry", 8.into())])));
+                m.insert(
+                    "Hardware".into(),
+                    Value::Dictionary(dictionary([("Layout", h.into()), ("USBCountry", 8.into())])),
+                );
             }
             m
         };
@@ -328,7 +332,12 @@ pub(crate) mod tests {
         let kb = |c: &KeyboardCatalog, l: &str, loc: &str, mac: &[MacKeyboard]| c.keyboards_mac(l, loc, mac);
 
         assert_eq!(
-            kb(&v313, "fr", "fr_FR", &[french.clone(), kana.clone(), us.clone(), korean.clone(), pinyin.clone(), emoji.clone()]),
+            kb(
+                &v313,
+                "fr",
+                "fr_FR",
+                &[french.clone(), kana.clone(), us.clone(), korean.clone(), pinyin.clone(), emoji.clone()]
+            ),
             ["fr_FR", "ja_JP-Kana", "en_US", "zh_Hans-Pinyin", "emoji"]
         );
         assert_eq!(kb(&v313, "ja", "ja_JP", &[romaji, us.clone()]), ["ja_JP-Kana", "ja_JP-Romaji", "en_US"]);
@@ -337,12 +346,18 @@ pub(crate) mod tests {
         // A region format in another language than the device's (3.2's English with uk_UA): the language's keyboard.
         assert_eq!(kb(&v313, "en", "uk_UA", &[]), ["en_US"]);
         assert_eq!(kb(&v712, "en", "uk_UA", &[us.clone()]), ["en_US@hw=US"]);
-        assert_eq!(kb(&v712, "fr", "fr_FR", &[french.clone(), kana, us.clone()]), ["fr_FR@hw=French", "ja_JP-Kana", "en_US@hw=US"]);
+        assert_eq!(
+            kb(&v712, "fr", "fr_FR", &[french.clone(), kana, us.clone()]),
+            ["fr_FR@hw=French", "ja_JP-Kana", "en_US@hw=US"]
+        );
         assert_eq!(
             kb(&v712, "en", "en_US", &[british, us, pinyin, emoji, korean]),
             ["en_US@hw=US", "en_GB@hw=British", "zh_Hans-Pinyin", "emoji"]
         );
-        assert_eq!(kb(&v712, "ja", "ja_JP", &[french]), ["ja_JP-Kana", "ja_JP-Romaji", "emoji", "en_US", "fr_FR@hw=French"]);
+        assert_eq!(
+            kb(&v712, "ja", "ja_JP", &[french]),
+            ["ja_JP-Kana", "ja_JP-Romaji", "emoji", "en_US", "fr_FR@hw=French"]
+        );
         // A Mac layout the keyboard does not list as a hardware layout: the bare keyboard, its own.
         assert_eq!(kb(&v712, "en", "en_US", &[swiss_french]), ["en_US", "fr_FR"]);
     }

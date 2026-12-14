@@ -1,4 +1,4 @@
-//! The device list on the left: every saved device, the running one marked, and "Add a device".
+//! The device list on the left: every saved device, the running one marked, and "添加设备".
 use super::{App, Dialog, Page, icons, theme, widgets};
 use eframe::egui::{self, Align2, Color32, CornerRadius, FontId, Frame, Margin, RichText, Sense, vec2};
 use lighttouch_model::session::Phase;
@@ -25,7 +25,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 ui.label(RichText::new("Chestnut").size(18.0).family(theme::semibold()));
             });
             ui.add_space(18.0);
-            ui.label(RichText::new("DEVICES").font(theme::label()).color(p.on_surface_variant));
+            ui.label(RichText::new("设备").font(theme::label()).color(p.on_surface_variant));
             ui.add_space(4.0);
 
             let active = app.model.session_active();
@@ -59,18 +59,16 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                         // One bubble for everything the row has to say (egui stacks each hover text as its own).
                         let mut notes = Vec::new();
                         if badge == Some(Badge::Warning) {
-                            notes.push(
-                                "Needs recovery: it didn't shut down cleanly. The next start checks its storage first.",
-                            );
+                            notes.push("需要修复：上次没有正常关机。下次启动时会先检查存储。");
                         }
                         if active && !device.selected && !running {
-                            notes.push("The device on screen keeps running in the background");
+                            notes.push("屏幕上的设备仍在后台运行");
                         }
                         // An import running for it (in the background too) says so in place of the subtitle.
                         let imports = app.model.imports.snapshot(&device.id);
                         let subtitle = if imports.active() {
                             let (done, total) = imports.count();
-                            format!("Importing {} of {total}…", (done + 1).min(total))
+                            format!("正在导入 {} / {total}…", (done + 1).min(total))
                         } else {
                             device.subtitle.clone()
                         };
@@ -112,7 +110,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                             app.page = Page::Device;
                         }
                         response.context_menu(|ui| {
-                            if ui.button(widgets::icon_label(icons::INFO, "Info", None)).clicked() {
+                            if ui.button(widgets::icon_label(icons::INFO, "信息", None)).clicked() {
                                 ui.close();
                                 if !device.selected {
                                     app.model.select(&device.id);
@@ -125,19 +123,19 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                                     app.tools.pending = Some(super::tools::Tab::Info);
                                 }
                             }
-                            if ui.button(widgets::icon_label(icons::PENCIL, "Rename…", None)).clicked() {
+                            if ui.button(widgets::icon_label(icons::PENCIL, "重命名…", None)).clicked() {
                                 app.dialog = Some(Dialog::Rename { id: device.id.clone(), name: device.name.clone() });
                                 ui.close();
                             }
                             let export = ui
                                 .add_enabled(
                                     !running && !busy,
-                                    egui::Button::new(widgets::icon_label(icons::UPLOAD, "Export…", None)),
+                                    egui::Button::new(widgets::icon_label(icons::UPLOAD, "导出…", None)),
                                 )
                                 .on_disabled_hover_text(if running {
-                                    "Stop it to export it"
+                                    "停止后才能导出"
                                 } else {
-                                    "Wait for the current task to finish"
+                                    "等待当前任务完成"
                                 });
                             if export.clicked() {
                                 ui.close();
@@ -146,7 +144,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                             if ui
                                 .add_enabled(
                                     !running,
-                                    egui::Button::new(widgets::icon_label(icons::TRASH, "Delete…", None)),
+                                    egui::Button::new(widgets::icon_label(icons::TRASH, "删除…", None)),
                                 )
                                 .clicked()
                             {
@@ -169,14 +167,13 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             let mut import = false;
             let add = ui
                 .horizontal(|ui| {
-                    let add = add_row(ui, &p, icons::PLUS, "Add a device", !busy, ui.available_width() - 40.0);
-                    let more =
-                        widgets::icon_button_sized(ui, &p, icons::MORE, "More ways to add a device", 34.0, !busy);
+                    let add = add_row(ui, &p, icons::PLUS, "添加设备", !busy, ui.available_width() - 40.0);
+                    let more = widgets::icon_button_sized(ui, &p, icons::MORE, "更多添加设备的方式", 34.0, !busy);
                     egui::Popup::menu(&more).show(|ui| {
                         ui.set_min_width(200.0);
                         if ui
-                            .button(widgets::icon_label(icons::DOWNLOAD, "Import a device…", None))
-                            .on_hover_text("Add a device exported by Chestnut on another computer or phone")
+                            .button(widgets::icon_label(icons::DOWNLOAD, "导入设备…", None))
+                            .on_hover_text("添加由 Chestnut 在其他电脑或手机上导出的设备")
                             .clicked()
                         {
                             import = true;
@@ -185,7 +182,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     add
                 })
                 .inner;
-            let add = if busy { add.on_hover_text("Wait for the device being prepared to finish") } else { add };
+            let add = if busy { add.on_hover_text("等待当前设备准备完成") } else { add };
             if add.clicked() && !busy {
                 super::prepare::open(app);
             }
@@ -204,7 +201,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                             | Page::Carrier
                             | Page::ScreenScaling
                     );
-                    if nav_button(ui, &p, icons::GEAR, "Settings", settings_open).clicked() {
+                    if nav_button(ui, &p, icons::GEAR, "设置", settings_open).clicked() {
                         app.page = if settings_open { Page::Device } else { Page::Settings };
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -223,14 +220,14 @@ fn pending_row(app: &mut App, ui: &mut egui::Ui) {
     let Some((lighttouch_model::Activity::Preparing(id), progress)) = app.model.busy() else { return };
     let firmware = lighttouch_catalog::catalog::Catalog::get().find(id);
     let name = Some(app.prepare.name.trim().to_string()).filter(|n| !n.is_empty()).unwrap_or_else(|| {
-        firmware.map(|f| format!("{} {}", f.device_name(), f.label())).unwrap_or_else(|| "New device".into())
+        firmware.map(|f| format!("{} {}", f.device_name(), f.label())).unwrap_or_else(|| "新设备".into())
     });
     let page = Page::Prepare;
     let fraction = progress.fraction();
     // The stage itself is on the progress page; one line here.
     let status = match fraction {
-        Some(f) => format!("Preparing · {:.0}%", f * 100.0),
-        None => "Preparing…".to_string(),
+        Some(f) => format!("准备中 · {:.0}%", f * 100.0),
+        None => "准备中…".to_string(),
     };
     let showing = app.page == page;
     let response = device_row(ui, &p, &name, &status, showing, Some(Badge::Dot(theme::WARNING)), None, 0.0, false, &[]);
@@ -555,7 +552,7 @@ fn help_button(ui: &mut egui::Ui, p: &theme::Palette) -> egui::Response {
         FontId::new(17.0, theme::icons()),
         p.on_surface_variant,
     );
-    response.on_hover_text("Controls").on_hover_cursor(egui::CursorIcon::PointingHand)
+    response.on_hover_text("控制").on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 const HELP_NUDGE: f32 = 1.0;
 

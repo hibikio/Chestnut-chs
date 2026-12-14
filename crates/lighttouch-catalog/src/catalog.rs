@@ -68,17 +68,17 @@ pub enum Support {
 impl Support {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Tested => "Tested",
-            Self::Experimental => "Experimental",
-            Self::Untested => "Untested",
+            Self::Tested => "已验证",
+            Self::Experimental => "实验性",
+            Self::Untested => "未验证",
         }
     }
 
     pub fn detail(self) -> &'static str {
         match self {
-            Self::Tested => "Checked on Chestnut.",
-            Self::Experimental => "Starts in Light Touch for Mac's checks; not yet checked on Chestnut.",
-            Self::Untested => "Nobody has tried these yet. They may not start.",
+            Self::Tested => "已在 Chestnut 上检查过。",
+            Self::Experimental => "在用于 Mac 的 Light Touch 的检查中能启动；尚未在 Chestnut 上检查。",
+            Self::Untested => "还没有人试过。可能无法启动。",
         }
     }
 
@@ -142,10 +142,10 @@ impl Firmware {
     /// CatalogFirmware.jailbreakUnavailable says the same.
     pub fn jailbreak_unavailable(&self) -> Option<&'static str> {
         if self.version.split('.').next().and_then(|m| m.parse::<u32>().ok()).unwrap_or(0) < 2 {
-            Some("Needs iPhone OS 2.0 or later")
+            Some("需要 iPhone OS 2.0 或更高版本")
         } else if self.board == "n72ap" {
             // Substrate's launchd hook (cynject from /etc/launchd.conf) hangs every boot after the first: docs/TODO.md.
-            Some("Not on iPod touch 2G yet: it wouldn't start up again after its first restart")
+            Some("暂不支持 iPod touch 2G：第一次重启后无法再次启动")
         } else {
             None
         }
@@ -166,12 +166,10 @@ impl Firmware {
     pub fn support_detail(&self) -> &'static str {
         match self.support() {
             // The iPhone 5 runs everything it was tried with, at a fraction of the other boards' speed.
-            Support::Experimental if self.board == "n42ap" => {
-                "Works on Chestnut, but runs much slower than the other devices for now."
-            }
+            Support::Experimental if self.board == "n42ap" => "可在 Chestnut 上运行，但目前比其他设备慢得多。",
             // The iPod touch 1G and original iPhone start, but only their basics have been tried.
             Support::Experimental if self.board == "n45ap" || self.board == "m68ap" => {
-                "Starts on Chestnut, but fewer of its features have been checked than on the other devices."
+                "可在 Chestnut 上启动，但已检查的功能比其他设备少。"
             }
             support => support.detail(),
         }
@@ -181,25 +179,11 @@ impl Firmware {
         short_product_name(&self.product_type)
     }
 
-    /// "Released March 2010".
+    /// "2016 年 3 月".
     pub fn released_label(&self) -> String {
-        const MONTHS: [&str; 12] = [
-            "January",
-            "February",
-            "March",
-            "April",
-            "May",
-            "June",
-            "July",
-            "August",
-            "September",
-            "October",
-            "November",
-            "December",
-        ];
         let mut parts = self.released.split('-');
         match (parts.next(), parts.next().and_then(|m| m.parse::<usize>().ok())) {
-            (Some(year), Some(month)) if (1..=12).contains(&month) => format!("{} {year}", MONTHS[month - 1]),
+            (Some(year), Some(month)) if (1..=12).contains(&month) => format!("{year} 年 {month} 月"),
             _ => self.released.clone(),
         }
     }
@@ -226,12 +210,12 @@ impl Firmware {
             return None;
         }
         let what = match destination {
-            "Music" => "music",
-            "Videos" => "videos",
-            "Photos" => "photos",
-            _ => "media",
+            "Music" => "音乐",
+            "Videos" => "视频",
+            "Photos" => "照片",
+            _ => "媒体",
         };
-        Some(format!("Adding {what} isn't supported on iOS {} yet.", self.version))
+        Some(format!("iOS {} 还不支持添加{what}。", self.version))
     }
 
     pub fn ipsw_bytes(&self) -> u64 {
@@ -242,9 +226,9 @@ impl Firmware {
     pub fn cost_hint(&self) -> (&'static str, &'static str) {
         // The iPhone 5 (14G61): 752 s and a 8.0 GB peak on Linux (test4, 2026-11-23), plus the 2.0 GB IPSW.
         match self.board.as_str() {
-            "n72ap" => ("about a minute", "1.5 GB"),
-            "n42ap" => ("10 to 20 minutes", "10 GB"),
-            _ => ("a few minutes", "5 GB"),
+            "n72ap" => ("约一分钟", "1.5 GB"),
+            "n42ap" => ("10 到 20 分钟", "10 GB"),
+            _ => ("几分钟", "5 GB"),
         }
     }
 }
@@ -322,7 +306,7 @@ impl DeviceGroup<'_> {
         if tested.is_empty() {
             match (releases.last(), releases.first()) {
                 (Some(oldest), Some(newest)) if oldest.version != newest.version => {
-                    format!("iOS {} to {}", oldest.version, newest.version)
+                    format!("iOS {} 至 {}", oldest.version, newest.version)
                 }
                 (Some(only), _) => format!("iOS {}", only.version),
                 _ => String::new(),
@@ -332,9 +316,9 @@ impl DeviceGroup<'_> {
             versions.reverse();
             let more = releases.len().saturating_sub(tested.len());
             if more > 0 {
-                format!("Tested: iOS {} · {more} more to try", versions.join(", "))
+                format!("已验证：iOS {} · 还有 {more} 个待尝试", versions.join("、"))
             } else {
-                format!("Tested: iOS {}", versions.join(", "))
+                format!("已验证：iOS {}", versions.join("、"))
             }
         }
     }
@@ -414,7 +398,7 @@ mod tests {
     fn jailbreak_is_locked_where_it_cannot_work() {
         let catalog = Catalog::get();
         let reason = |id: &str| catalog.find(id).unwrap().jailbreak_unavailable();
-        assert_eq!(reason("n45ap-4A102"), Some("Needs iPhone OS 2.0 or later"));
+        assert_eq!(reason("n45ap-4A102"), Some("需要 iPhone OS 2.0 或更高版本"));
         assert!(reason("n72ap-7E18").unwrap().contains("iPod touch 2G"));
         assert!(reason("n72ap-8C148").unwrap().contains("iPod touch 2G"));
         assert_eq!(reason("n81ap-10B500"), None);
@@ -432,7 +416,7 @@ mod tests {
         let devices = catalog.devices();
         assert_eq!(devices[0].product_type, "iPod1,1");
         let ipod2 = devices.iter().find(|d| d.product_type == "iPod2,1").unwrap();
-        assert!(ipod2.summary().starts_with("Tested: iOS 3.1.3, 4.2.1"), "{}", ipod2.summary());
+        assert!(ipod2.summary().starts_with("已验证：iOS 3.1.3、4.2.1"), "{}", ipod2.summary());
         for id in ["n88ap-9B206", "n90ap-10B329", "k48ap-9B206"] {
             assert_eq!(catalog.find(id).unwrap().support(), Support::Tested, "{id}");
         }

@@ -23,7 +23,7 @@ pub enum Route {
 impl Route {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Direct => "Direct internet",
+            Self::Direct => "直连互联网",
             Self::Archive => "Wayback Machine",
         }
     }
@@ -37,20 +37,8 @@ pub struct Day {
     pub day: u32,
 }
 
-const MONTHS: [&str; 12] = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-];
+const MONTHS: [&str; 12] =
+    ["1 月", "2 月", "3 月", "4 月", "5 月", "6 月", "7 月", "8 月", "9 月", "10 月", "11 月", "12 月"];
 
 impl Day {
     pub const FIRST: Day = Day { year: 1996, month: 1, day: 1 };
@@ -75,14 +63,14 @@ impl Day {
         format!("{:04}{:02}{:02}", self.year, self.month, self.day)
     }
 
-    /// "9 September 2009".
+    /// "2009 年 9 月 9 日".
     pub fn long(self) -> String {
-        format!("{} {} {}", self.day, month_name(self.month), self.year)
+        format!("{} 年 {} {} 日", self.year, month_name(self.month), self.day)
     }
 
-    /// "9 Sep 2009".
+    /// The same day, written short: "2009 年 9 月 9 日".
     pub fn short(self) -> String {
-        format!("{} {} {}", self.day, &month_name(self.month)[..3], self.year)
+        self.long()
     }
 
     /// The nearest real day from 1996 through `today`: the day of the month shrinks to fit (31 March → 30 April).
@@ -147,14 +135,14 @@ impl NetworkSettings {
     pub fn validate(&self, today: Day) -> Result<(), String> {
         match Day::parse(&self.archive_date) {
             Some(day) if day >= Day::FIRST && day <= today && valid_date(&self.archive_date) => Ok(()),
-            _ => Err("Choose an archive date between 1996 and today.".into()),
+            _ => Err("请选择一个 1996 年至今天之间的存档日期。".into()),
         }
     }
 
-    /// "Off", "Direct internet", "Wayback · 9 Sep 2009".
+    /// "关闭", "直连互联网", "Wayback · 2009 年 9 月 9 日".
     pub fn summary(&self) -> String {
         match self.mode() {
-            NetworkMode::Off => "Off".into(),
+            NetworkMode::Off => "关闭".into(),
             NetworkMode::Direct => Route::Direct.label().into(),
             NetworkMode::Archive => format!("Wayback · {}", self.date().short()),
         }
@@ -192,7 +180,7 @@ impl NetworkSession {
 
     pub fn request(&mut self, config: NetworkConfig) {
         self.pending = config != self.active;
-        self.notice = if self.pending { "Applying network settings…".into() } else { String::new() };
+        self.notice = if self.pending { "正在应用网络设置……".into() } else { String::new() };
         self.requested = config;
     }
 
@@ -208,7 +196,7 @@ impl NetworkSession {
         }
         if !self.endpoint {
             if self.requested.mode != NetworkMode::Off {
-                self.notice = "Saved. Stop and start the device to enable networking for this session.".into();
+                self.notice = "已保存。停止并重新启动设备，即可为本次会话启用网络。".into();
             } else {
                 self.active = self.requested.clone();
                 self.notice.clear();
@@ -223,11 +211,11 @@ impl NetworkSession {
                 self.notice.clear();
             }
             Err(e) if e.is(sys::LT_AGAIN) || e.is(sys::LT_BUSY) => {
-                self.notice = "Waiting for the device to apply network settings…".into();
+                self.notice = "正在等待设备应用网络设置……".into();
             }
             Err(e) => {
                 self.pending = false;
-                self.notice = format!("Couldn't apply network settings: {e}. Saved for next start.");
+                self.notice = format!("无法应用网络设置：{e}。已保存，下次启动时生效。");
             }
         }
     }
@@ -270,20 +258,20 @@ pub fn guest_operation(
     let admission_deadline = agent.now_ms() + admission_ms;
     let id = loop {
         if !agent.active() {
-            return Err("Network setup stopped".into());
+            return Err("网络设置已停止".into());
         }
         match agent.request(operation, argument, 20_000) {
             Ok(id) if id != 0 => break id,
             Err(e) if (e.is(sys::LT_BUSY) || e.is(sys::LT_AGAIN)) && agent.now_ms() < admission_deadline => {}
             Err(e) if e.is(sys::LT_BUSY) || e.is(sys::LT_AGAIN) => {
                 return Err(if operation == sys::LT_GUEST_PING {
-                    "The guest tools didn't start. Update guest tools and restart the device.".into()
+                    "客户机工具没有启动。请更新客户机工具并重新启动设备。".into()
                 } else {
-                    format!("The guest tools stayed busy: {e}")
+                    format!("客户机工具一直处于忙碌状态：{e}")
                 });
             }
             Err(e) => return Err(e.to_string()),
-            Ok(_) => return Err("The guest tools didn't accept the request".into()),
+            Ok(_) => return Err("客户机工具没有接受该请求".into()),
         }
         agent.sleep_ms(100);
     };
@@ -293,17 +281,17 @@ pub fn guest_operation(
             let (state, status, output) = agent.poll(id).map_err(|e| e.to_string())?;
             match state {
                 1 if agent.now_ms() < completion_deadline => agent.sleep_ms(100),
-                1 => return Err("Guest network setup timed out; restart the device to try again".into()),
+                1 => return Err("客户机网络设置超时；请重新启动设备后再试".into()),
                 2 if status == 0 => return Ok(output),
-                2 => return Err(format!("Guest network setup step {operation} failed ({status})")),
+                2 => return Err(format!("客户机网络设置第 {operation} 步失败（{status}）")),
                 _ => {
                     return Err(format!(
-                        "Guest network setup step {operation} failed ({status}). Update guest tools and restart."
+                        "客户机网络设置第 {operation} 步失败（{status}）。请更新客户机工具并重新启动。"
                     ));
                 }
             }
         }
-        Err("Network setup stopped".into())
+        Err("网络设置已停止".into())
     })();
     agent.cancel(id);
     result
@@ -329,14 +317,14 @@ pub fn configure_guest(
     for (name, operation) in helpers.map_or(&[][..], |_| &HELPERS[..]) {
         match std::fs::read(helpers.unwrap_or(Path::new("")).join(name)) {
             Ok(binary) if !binary.is_empty() && binary.len() <= 1 << 20 => binaries.push((binary, *operation)),
-            Ok(_) => return Err(format!("The bundled network helper {name} is invalid.")),
-            Err(_) => return Err("This build doesn't include the guest network helpers (ittrust, itproxy).".into()),
+            Ok(_) => return Err(format!("内置的网络辅助程序 {name} 无效。")),
+            Err(_) => return Err("此版本不包含客户机网络辅助程序（ittrust、itproxy）。".into()),
         }
     }
     report("Waiting for guest tools…");
     guest_operation(agent, sys::LT_GUEST_PING, "", 120_000)?;
     if !binaries.is_empty() {
-        report("Preparing guest network tools…");
+        report("正在准备客户机网络工具……");
     }
     for (binary, operation) in &binaries {
         let mut offset = 0;
@@ -348,22 +336,16 @@ pub fn configure_guest(
             offset = end;
         }
     }
-    report("Installing guest certificate…");
+    report("正在安装客户机证书……");
     guest_operation(agent, sys::LT_GUEST_NETWORK_CERTIFICATE, &base64(certificate), 20_000)?;
     let trusted = guest_operation(agent, sys::LT_GUEST_NETWORK_TRUST, "", 20_000)?;
     if !trusted.contains("Guest trust add: 0") {
-        return Err(format!(
-            "The guest did not accept its HTTPS certificate ({}). Update guest tools and restart.",
-            last_line(&trusted)
-        ));
+        return Err(format!("客户机端没有接受其 HTTPS 证书（{}）。请更新客户机工具并重新启动。", last_line(&trusted)));
     }
-    report("Configuring the guest connection…");
+    report("正在配置客户机网络连接……");
     let routed = guest_operation(agent, sys::LT_GUEST_NETWORK_ROUTE, "", 20_000)?;
     if !routed.contains("Proxy enabled") {
-        return Err(format!(
-            "The guest did not accept the proxy ({}). Update guest tools and restart.",
-            last_line(&routed)
-        ));
+        return Err(format!("客户机端没有接受代理设置（{}）。请更新客户机工具并重新启动。", last_line(&routed)));
     }
     report("Ready");
     Ok(format!(
@@ -376,7 +358,7 @@ pub fn configure_guest(
 
 /// A helper's verdict: its output's last line, or that it said nothing.
 fn last_line(output: &str) -> &str {
-    output.trim_end().lines().last().map(str::trim).filter(|l| !l.is_empty()).unwrap_or("no output")
+    output.trim_end().lines().last().map(str::trim).filter(|l| !l.is_empty()).unwrap_or("没有输出")
 }
 
 /// The session's status as the worker reports it, from its parts.
@@ -469,13 +451,13 @@ mod tests {
     #[test]
     fn day_helpers() {
         let day = Day::parse("20090909").unwrap();
-        assert_eq!(day.long(), "9 September 2009");
-        assert_eq!(day.short(), "9 Sep 2009");
+        assert_eq!(day.long(), "2009 年 9 月 9 日");
+        assert_eq!(day.short(), "2009 年 9 月 9 日");
         assert_eq!(day.compact(), "20090909");
         assert_eq!(Day::clamped(2009, 4, 31, TODAY), Day { year: 2009, month: 4, day: 30 });
         assert_eq!(Day::clamped(2028, 12, 31, TODAY), TODAY);
         assert_eq!(Day::clamped(1990, 5, 5, TODAY), Day { year: 1996, month: 5, day: 5 });
-        assert_eq!(archive("20090909").summary(), "Wayback · 9 Sep 2009");
+        assert_eq!(archive("20090909").summary(), "Wayback · 2009 年 9 月 9 日");
     }
 
     fn direct() -> NetworkConfig {
@@ -501,7 +483,7 @@ mod tests {
         let mut session = NetworkSession::begin(NetworkConfig::default(), false);
         session.request(direct());
         session.refresh(|_| panic!("no proxy to apply to"));
-        assert!(session.notice().contains("Stop and start"));
+        assert!(session.notice().contains("重新启动设备"));
         assert_eq!(session.active().mode, NetworkMode::Off);
         // Back to off: nothing pending, no notice.
         session.request(NetworkConfig::default());
@@ -515,7 +497,7 @@ mod tests {
         let archive = NetworkConfig { mode: NetworkMode::Archive, ..Default::default() };
         session.request(archive.clone());
         session.refresh(|_| Err(Error::new(sys::LT_AGAIN, "starting")));
-        assert!(session.pending() && session.notice().contains("Waiting"));
+        assert!(session.pending() && session.notice().contains("正在等待设备"));
         assert_eq!(session.active().mode, NetworkMode::Direct);
         session.refresh(|_| Ok(()));
         assert!(!session.pending());
@@ -526,7 +508,7 @@ mod tests {
         assert_eq!(session.active().mode, NetworkMode::Off);
         session.request(direct());
         session.refresh(|_| Err(Error::new(sys::LT_UNSUPPORTED, "Engine cannot change network policy live")));
-        assert!(!session.pending() && session.notice().contains("Saved for next start"));
+        assert!(!session.pending() && session.notice().contains("下次启动时生效"));
         assert_eq!(session.active().mode, NetworkMode::Off);
     }
 
@@ -593,7 +575,7 @@ mod tests {
 
         // Still queued past the completion deadline: also not resubmitted.
         let stuck = Fake::new(vec![Ok(3)], vec![(1, 0, ""); 400]);
-        assert!(guest_operation(&stuck, sys::LT_GUEST_NETWORK_ROUTE, "", 20_000).unwrap_err().contains("timed out"));
+        assert!(guest_operation(&stuck, sys::LT_GUEST_NETWORK_ROUTE, "", 20_000).unwrap_err().contains("超时"));
         assert_eq!(stuck.requests.borrow().len(), 1);
 
         // Invalid requests fail at once.
@@ -603,7 +585,7 @@ mod tests {
 
         // Admission gives up after its window.
         let absent = Fake::new(vec![Err(Error::new(sys::LT_AGAIN, "agent absent")); 1000], vec![]);
-        assert!(guest_operation(&absent, sys::LT_GUEST_PING, "", 1_000).unwrap_err().contains("didn't start"));
+        assert!(guest_operation(&absent, sys::LT_GUEST_PING, "", 1_000).unwrap_err().contains("没有启动"));
     }
 
     #[test]
@@ -641,7 +623,7 @@ mod tests {
         // A build without the helpers says so before waiting on the guest.
         let empty = Fake::new(vec![], vec![]);
         let missing = configure_guest(&empty, Some(&dir.join("nothing")), b"cert", &|_| {});
-        assert!(missing.unwrap_err().contains("doesn't include"));
+        assert!(missing.unwrap_err().contains("不包含客户机网络辅助程序"));
         assert!(empty.requests.borrow().is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -657,7 +639,7 @@ mod tests {
 
         // A refusal names what the helper said.
         let refused = Fake::new(vec![], vec![(2, 0, ""), (2, 0, ""), (2, 0, "Guest trust add: -25300\n")]);
-        assert!(configure_guest(&refused, None, b"cert", &|_| {}).unwrap_err().contains("(Guest trust add: -25300)"));
+        assert!(configure_guest(&refused, None, b"cert", &|_| {}).unwrap_err().contains("Guest trust add: -25300"));
     }
 
     fn base64_of(bytes: &[u8]) -> String {

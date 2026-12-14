@@ -100,10 +100,17 @@ pub fn tree_files(dir: &Path) -> Result<Vec<String>> {
 
 /// The sha256 of each of `files` (relative to `nand`, in listing order) and the listing's sha256 over "path sha256\n"
 /// lines: what identifies a store. One thread a file.
-pub fn nand_listing(nand: &Path, files: &[String], count: &(dyn Fn(u64) + Sync)) -> Result<(Vec<(String, String)>, String)> {
+pub fn nand_listing(
+    nand: &Path,
+    files: &[String],
+    count: &(dyn Fn(u64) + Sync),
+) -> Result<(Vec<(String, String)>, String)> {
     let results: Vec<Result<String>> = std::thread::scope(|s| {
         let handles: Vec<_> = files.iter().map(|f| s.spawn(move || sparse_sha256(&nand.join(f), count))).collect();
-        handles.into_iter().map(|h| h.join().unwrap_or_else(|_| Err(crate::internal!("a hashing thread failed")))).collect()
+        handles
+            .into_iter()
+            .map(|h| h.join().unwrap_or_else(|_| Err(crate::internal!("a hashing thread failed"))))
+            .collect()
     });
     let mut hashes = Vec::new();
     let mut listing = Sha256::new();

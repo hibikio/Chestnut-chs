@@ -13,7 +13,7 @@ pub struct NoticeFile {
 #[derive(Debug, Clone, PartialEq)]
 pub struct NoticeGroup {
     pub folder: String,
-    /// "Firmware preparation", or the folder name.
+    /// "固件准备", or the folder name.
     pub title: String,
     pub files: Vec<NoticeFile>,
     /// Where the group's source code is.
@@ -33,10 +33,10 @@ pub fn checked_notice_path(path: &str) -> bool {
 
 fn title(folder: &str) -> String {
     match folder {
-        "firmware" => "Firmware preparation",
-        "engine" => "Engine",
-        "frontend" => "Desktop interface",
-        "usb" => "App installs (USB bridge)",
+        "firmware" => "固件准备",
+        "engine" => "引擎",
+        "frontend" => "桌面界面",
+        "usb" => "App 安装（USB 桥接）",
         other => other,
     }
     .to_string()
@@ -47,17 +47,14 @@ const ORDER: [&str; 4] = ["frontend", "engine", "firmware", "usb"];
 
 /// Every group under `licenses`. Fails on the first malformed manifest.
 pub fn load(licenses: &Path) -> Result<Vec<NoticeGroup>, String> {
-    let entries = std::fs::read_dir(licenses).map_err(|e| format!("Licenses could not be loaded: {e}"))?;
+    let entries = std::fs::read_dir(licenses).map_err(|e| format!("无法加载许可：{e}"))?;
     let mut folders: Vec<String> = entries
         .filter_map(Result::ok)
         .filter(|e| e.path().is_dir())
         .map(|e| e.file_name().to_string_lossy().into_owned())
         .collect();
     folders.sort_by_key(|f| (ORDER.iter().position(|o| o == f).unwrap_or(ORDER.len()), f.clone()));
-    folders
-        .iter()
-        .map(|folder| group(licenses, folder).map_err(|e| format!("Licenses could not be loaded: {e}")))
-        .collect()
+    folders.iter().map(|folder| group(licenses, folder).map_err(|e| format!("无法加载许可：{e}"))).collect()
 }
 
 fn group(licenses: &Path, folder: &str) -> Result<NoticeGroup, String> {
@@ -91,10 +88,10 @@ fn group(licenses: &Path, folder: &str) -> Result<NoticeGroup, String> {
 impl NoticeGroup {
     /// The file's text once its digest matches the manifest.
     pub fn read(&self, file: &NoticeFile) -> Result<String, String> {
-        let bytes = std::fs::read(self.dir.join(&file.path)).map_err(|e| format!("License could not be read: {e}"))?;
+        let bytes = std::fs::read(self.dir.join(&file.path)).map_err(|e| format!("无法读取许可：{e}"))?;
         let digest: String = Sha256::digest(&bytes).iter().map(|b| format!("{b:02x}")).collect();
         if digest != file.sha256 {
-            return Err("License could not be read: Notice integrity check failed".to_string());
+            return Err("无法读取许可：声明完整性检查失败".to_string());
         }
         Ok(String::from_utf8_lossy(&bytes).into_owned())
     }
@@ -124,7 +121,7 @@ mod tests {
             "files": [{"path": "NOTICE.txt", "sha256": hash}]});
         std::fs::write(dir.join("manifest.json"), manifest.to_string()).unwrap();
         let groups = load(&root).unwrap();
-        assert_eq!(groups[0].title, "Firmware preparation");
+        assert_eq!(groups[0].title, "固件准备");
         assert_eq!(groups[0].read(&groups[0].files[0]).unwrap(), "hello\n");
         std::fs::write(dir.join("NOTICE.txt"), "changed\n").unwrap();
         assert!(groups[0].read(&groups[0].files[0]).is_err());

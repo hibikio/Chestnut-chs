@@ -23,10 +23,10 @@ pub fn app_name() -> String {
 /// The progress text for the core's phase.
 pub fn phase_text(phase: &str) -> &'static str {
     match phase {
-        "exporting" => "Exporting",
-        "importing" => "Importing",
-        "finishing" => "Finishing up",
-        _ => "Working",
+        "exporting" => "正在导出",
+        "importing" => "正在导入",
+        "finishing" => "正在收尾",
+        _ => "处理中",
     }
 }
 
@@ -69,12 +69,12 @@ pub fn import(library: &Path, source: &Path, select: bool, reporter: &Reporter) 
 /// The activity's subject for the progress dialog: "Exporting iPod touch 4G 6.1.6".
 pub fn title(activity: &Activity) -> Option<String> {
     match activity {
-        Activity::Exporting { name, .. } => Some(format!("Exporting {name}")),
+        Activity::Exporting { name, .. } => Some(format!("正在导出 {name}")),
         Activity::Importing(path) => Some(format!(
-            "Importing {}",
-            path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "a device".into())
+            "正在导入 {}",
+            path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "一台设备".into())
         )),
-        Activity::MovingLibrary { .. } => Some("Moving your devices".into()),
+        Activity::MovingLibrary { .. } => Some("正在移动你的设备".into()),
         Activity::Preparing(_) => None,
     }
 }

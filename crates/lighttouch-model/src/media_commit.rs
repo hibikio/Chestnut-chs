@@ -32,22 +32,22 @@ fn operation(agent: &dyn GuestAgent, operation: u32, argument: &str, admission_m
     let deadline = agent.now_ms() + admission_ms;
     let id = loop {
         if !agent.active() {
-            return Err("The device stopped.".into());
+            return Err("设备已停止。".into());
         }
         match agent.request(operation, argument, RUN_MS) {
             Ok(id) if id != 0 => break id,
             Err(e) if (e.is(sys::LT_BUSY) || e.is(sys::LT_AGAIN)) && agent.now_ms() < deadline => {}
             Err(e) if e.is(sys::LT_BUSY) || e.is(sys::LT_AGAIN) => {
-                return Err("The device's guest tools aren't answering. Restart the device and try again.".into());
+                return Err("设备的客户机工具没有响应。请重启设备后重试。".into());
             }
             Err(e) => return Err(e.to_string()),
-            Ok(_) => return Err("The guest tools didn't accept the request.".into()),
+            Ok(_) => return Err("客户机工具没有接受该请求。".into()),
         }
         agent.sleep_ms(100);
     };
     let result = loop {
         if !agent.active() {
-            break Err("The device stopped.".into());
+            break Err("设备已停止。".into());
         }
         let (state, status, output) = match agent.poll(id) {
             Ok(r) => r,
@@ -60,8 +60,8 @@ fn operation(agent: &dyn GuestAgent, operation: u32, argument: &str, admission_m
             2 | 3 if !output.trim().is_empty() => {
                 break Err(output.trim().lines().last().unwrap_or_default().to_string());
             }
-            5 => break Err("The device took too long to answer; its result isn't known.".into()),
-            _ => break Err(format!("The guest tools refused the step ({status}).")),
+            5 => break Err("设备响应超时；结果未知。".into()),
+            _ => break Err(format!("客户机工具拒绝了该步骤（{status}）。")),
         }
     };
     agent.cancel(id);
@@ -96,10 +96,10 @@ pub fn commit(
     };
     let pushed = if photo { &mut helpers.photo } else { &mut helpers.music };
     if !*pushed {
-        let binary = std::fs::read(helpers_dir.join(name))
-            .map_err(|_| format!("This build doesn't include the guest media helper ({name})."))?;
+        let binary =
+            std::fs::read(helpers_dir.join(name)).map_err(|_| format!("此版本不包含客户机媒体辅助工具（{name}）。"))?;
         if binary.is_empty() || binary.len() > 1 << 20 {
-            return Err(format!("The bundled media helper {name} is invalid."));
+            return Err(format!("内置的媒体辅助工具 {name} 无效。"));
         }
         // The agent may still be starting on a fresh boot.
         operation(agent, sys::LT_GUEST_PING, "", 120_000)?;
@@ -119,8 +119,8 @@ pub fn commit(
     match last {
         "imported" => Ok(Committed::Imported),
         "already-imported" => Ok(Committed::Already),
-        _ if photo => Err("Photos didn't confirm the import. Check Saved Photos before importing it again.".into()),
-        _ => Err("The music library didn't confirm the import.".into()),
+        _ if photo => Err("照片没有确认导入。再次导入前请先检查「相机胶卷」。".into()),
+        _ => Err("音乐资料库没有确认导入。".into()),
     }
 }
 
@@ -192,6 +192,6 @@ mod tests {
         let already = Fake { requests: RefCell::default(), busy: RefCell::new(0), output: "already-imported\n".into() };
         assert_eq!(commit(&already, &dir, true, id, &mut Helpers::default()), Ok(Committed::Already));
         let silent = Fake { requests: RefCell::default(), busy: RefCell::new(0), output: "done\n".into() };
-        assert!(commit(&silent, &dir, true, id, &mut Helpers::default()).unwrap_err().contains("Saved Photos"));
+        assert!(commit(&silent, &dir, true, id, &mut Helpers::default()).unwrap_err().contains("相机胶卷"));
     }
 }

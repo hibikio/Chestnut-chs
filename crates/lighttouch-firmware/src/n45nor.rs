@@ -177,8 +177,7 @@ impl AesCore {
             let prev = w[i - nk];
             w.push(std::array::from_fn(|k| prev[k] ^ t[k]));
         }
-        let enc: Vec<[u8; 16]> =
-            (0..=rounds).map(|r| std::array::from_fn(|k| w[4 * r + k / 4][k % 4])).collect();
+        let enc: Vec<[u8; 16]> = (0..=rounds).map(|r| std::array::from_fn(|k| w[4 * r + k / 4][k % 4])).collect();
         let keys = enc
             .iter()
             .rev()

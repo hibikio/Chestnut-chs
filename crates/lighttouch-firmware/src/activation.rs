@@ -4,7 +4,7 @@ use crate::error::Result;
 use crate::macho::{self, Headers};
 use sha1::Sha1;
 use sha2::{Digest, Sha256};
-use std::ffi::{c_char, c_int, c_uint, CStr};
+use std::ffi::{CStr, c_char, c_int, c_uint};
 
 #[repr(C)]
 struct LtActivationReport {
@@ -160,11 +160,7 @@ pub fn run(lockdownd: &[u8], a6: bool) -> std::result::Result<(Vec<u8>, Activati
 }
 
 fn cstr(p: *const c_char) -> String {
-    if p.is_null() {
-        String::new()
-    } else {
-        unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned()
-    }
+    if p.is_null() { String::new() } else { unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned() }
 }
 
 /// N42 10A405's Qualcomm activation handler predates the later development shortcut. Its
@@ -272,7 +268,10 @@ pub fn data_ark_route(lockdownd: &[u8]) -> Option<ActivationResult> {
         input_sha256: h.clone(),
         output_sha256: h,
         patch: None,
-        data_ark: Some(vec![("com.apple.mobile.lockdown_cache-ActivationState".to_string(), "FactoryActivated".to_string())]),
+        data_ark: Some(vec![(
+            "com.apple.mobile.lockdown_cache-ActivationState".to_string(),
+            "FactoryActivated".to_string(),
+        )]),
         gestalt_overrides: None,
         component: None,
         native_cache_required: None,
@@ -380,11 +379,8 @@ pub fn signed(data: &[u8]) -> Result<Vec<u8>> {
                 let lo = slot * page;
                 let hi = limit.min((slot + 1) * page);
                 let bytes = &b[lo..hi];
-                let digest: Vec<u8> = if hash_type == 1 {
-                    Sha1::digest(bytes).to_vec()
-                } else {
-                    Sha256::digest(bytes).to_vec()
-                };
+                let digest: Vec<u8> =
+                    if hash_type == 1 { Sha1::digest(bytes).to_vec() } else { Sha256::digest(bytes).to_vec() };
                 let at = blob + hash_offset + slot * hash_size;
                 b[at..at + hash_size].copy_from_slice(&digest);
             }
@@ -446,11 +442,7 @@ pub fn guest_tool_problem(bin: &[u8]) -> Option<String> {
     if s.commands.iter().any(|&c| c == macho::LC_MAIN || c == macho::LC_VERSION_MIN_IPHONEOS) {
         return Some("carries LC_MAIN/LC_VERSION_MIN (not run through machotool mkold)".into());
     }
-    if s.commands.contains(&macho::LC_CODE_SIGNATURE) {
-        None
-    } else {
-        Some("unsigned (ldid -S)".into())
-    }
+    if s.commands.contains(&macho::LC_CODE_SIGNATURE) { None } else { Some("unsigned (ldid -S)".into()) }
 }
 
 /// MachOSignature.appSyncProblem: nil for a fat Mach-O with an armv7 slice and a signature per slice.
@@ -480,11 +472,7 @@ pub fn early_arm_problem(bin: &[u8]) -> Option<String> {
     if image.commands.iter().any(|c| newer.contains(c)) {
         return Some("requires a newer dyld; rebuild with LEGACY_LINK=1".into());
     }
-    if image.commands.contains(&macho::LC_CODE_SIGNATURE) {
-        None
-    } else {
-        Some("unsigned armv6 slice".into())
-    }
+    if image.commands.contains(&macho::LC_CODE_SIGNATURE) { None } else { Some("unsigned armv6 slice".into()) }
 }
 
 #[cfg(test)]

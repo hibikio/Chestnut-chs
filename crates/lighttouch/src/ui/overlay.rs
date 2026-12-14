@@ -109,7 +109,7 @@ fn draw(ui: &Ui, settings: &Settings, readings: &Readings, screen: Rect, scale: 
     let mono = |size: f32| FontId::new(size * scale, egui::FontFamily::Monospace);
     let bold = |size: f32| FontId::new(size * scale, theme::semibold());
     let mut rows: Vec<Vec<(String, Color32, FontId)>> = Vec::new();
-    let fps_text = if summary.idle { "idle".to_string() } else { format!("{:.0}", summary.fps) };
+    let fps_text = if summary.idle { "空闲".to_string() } else { format!("{:.0}", summary.fps) };
     let graph_size = match level {
         OverlayLevel::Basic => Some(vec2(132.0, 26.0) * scale),
         OverlayLevel::Full => Some(vec2(168.0, 34.0) * scale),
@@ -133,13 +133,13 @@ fn draw(ui: &Ui, settings: &Settings, readings: &Readings, screen: Rect, scale: 
             rows.push(vec![
                 ("1%   ".into(), theme::FPS, bold(11.0)),
                 (format!("{:.0}", summary.low_1_percent), Color32::WHITE, mono(12.0)),
-                (format!("  max {:.0} ms", summary.worst_ms), theme::LABEL, mono(11.0)),
+                (format!("  最大 {:.0} ms", summary.worst_ms), theme::LABEL, mono(11.0)),
             ]);
             // As on Android: the guest's vCPU and GL, lock and run time per frame come from detailed timing.
             let live = readings.live;
             rows.push(vec![
                 ("CPU  ".into(), theme::CPU, bold(11.0)),
-                ("guest ".into(), theme::LABEL, mono(10.0)),
+                ("客户机 ".into(), theme::LABEL, mono(10.0)),
                 (
                     live.and_then(|l| l.vcpu_percent).map_or("–".into(), |p| format!("{p:.0}%")),
                     Color32::WHITE,
@@ -165,16 +165,16 @@ fn draw(ui: &Ui, settings: &Settings, readings: &Readings, screen: Rect, scale: 
                 rows.push(vec![
                     ("RUN  ".into(), theme::CPU, bold(11.0)),
                     ("vCPU ".into(), theme::LABEL, mono(10.0)),
-                    (format!("{:.0}% of wall", l.run_percent), Color32::WHITE, mono(12.0)),
+                    (format!("{:.0}% 实际时间", l.run_percent), Color32::WHITE, mono(12.0)),
                 ]);
             } else {
-                let why = if !settings.detailed_timing { "detailed timing off" } else { "waiting for frames…" };
+                let why = if !settings.detailed_timing { "详细帧耗时未开启" } else { "等待帧…" };
                 rows.push(vec![("GPU  ".into(), theme::GPU, bold(11.0)), (why.into(), theme::LABEL, mono(10.0))]);
             }
             rows.push(vec![
                 ("PRES ".into(), theme::LABEL, bold(11.0)),
                 (format!("{:.1} ms", readings.latency_ms), Color32::WHITE, mono(12.0)),
-                ("  latency".into(), theme::LABEL, mono(10.0)),
+                ("  延迟".into(), theme::LABEL, mono(10.0)),
             ]);
             if let Some(bytes) = Some(readings.resident_bytes).filter(|b| *b > 0) {
                 rows.push(vec![
@@ -186,13 +186,13 @@ fn draw(ui: &Ui, settings: &Settings, readings: &Readings, screen: Rect, scale: 
             if let Some(io) = readings.storage {
                 rows.push(vec![
                     ("DISK ".into(), theme::DISK, bold(11.0)),
-                    ("read  ".into(), theme::LABEL, mono(10.0)),
+                    ("读取  ".into(), theme::LABEL, mono(10.0)),
                     (bytes_per_second(io.read_bytes), Color32::WHITE, mono(12.0)),
                     (format!("  {} IO/s", count(io.read_ops)), theme::LABEL, mono(10.0)),
                 ]);
                 rows.push(vec![
                     ("     ".into(), theme::DISK, bold(11.0)),
-                    ("write ".into(), theme::LABEL, mono(10.0)),
+                    ("写入 ".into(), theme::LABEL, mono(10.0)),
                     (bytes_per_second(io.write_bytes), Color32::WHITE, mono(12.0)),
                     (format!("  {} IO/s", count(io.write_ops)), theme::LABEL, mono(10.0)),
                 ]);
@@ -200,11 +200,7 @@ fn draw(ui: &Ui, settings: &Settings, readings: &Readings, screen: Rect, scale: 
                     ("     ".into(), theme::DISK, bold(11.0)),
                     ("host  ".into(), theme::LABEL, mono(10.0)),
                     (format!("{:.0}%", io.busy_percent), Color32::WHITE, mono(12.0)),
-                    (
-                        format!("  {:.0} µs/IO · {} erase/s", io.us_per_op, count(io.erase_ops)),
-                        theme::LABEL,
-                        mono(10.0),
-                    ),
+                    (format!("  {:.0} µs/IO · {} 擦除/s", io.us_per_op, count(io.erase_ops)), theme::LABEL, mono(10.0)),
                 ]);
             }
         }

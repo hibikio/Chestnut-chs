@@ -131,12 +131,7 @@ pub fn build_matches(builds: &[String], build: &str) -> bool {
 
 /// The packages in `entries` whose builds take `build` (and `board`, when given), with their family directory and
 /// payloads; stubs only with `stubs`.
-pub fn packages(
-    entries: &[(String, Vec<u8>)],
-    board: Option<&str>,
-    build: &str,
-    stubs: bool,
-) -> Result<Vec<Package>> {
+pub fn packages(entries: &[(String, Vec<u8>)], board: Option<&str>, build: &str, stubs: bool) -> Result<Vec<Package>> {
     let mut found = Vec::new();
     for (name, data) in entries {
         if !name.ends_with("/manifest.json") {
@@ -164,7 +159,8 @@ pub fn packages(
 /// `serial` other than the manifest's (0: the built-in package) carries no payload lines.
 pub fn offer_text(m: &Manifest, build: &str, serial: Option<i64>, good: &[i64], bad: &[i64]) -> String {
     let ser = serial.unwrap_or(m.serial);
-    let mut lines = vec![format!("ltpkg {PACKAGE_PROTOCOL}"), format!("build {build}"), format!("serial {ser} {}", m.version)];
+    let mut lines =
+        vec![format!("ltpkg {PACKAGE_PROTOCOL}"), format!("build {build}"), format!("serial {ser} {}", m.version)];
     lines.extend(good.iter().map(|g| format!("verdict good {g}")));
     lines.extend(bad.iter().map(|b| format!("verdict bad {b}")));
     if serial.is_none() || serial == Some(m.serial) {

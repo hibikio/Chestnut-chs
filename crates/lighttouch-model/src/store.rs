@@ -44,12 +44,12 @@ impl Tab {
 
     pub fn title(self) -> &'static str {
         match self {
-            Tab::Device => "For this device",
-            Tab::Installed => "Installed",
-            Tab::Featured => "Featured",
-            Tab::Charts => "Charts",
-            Tab::Categories => "Categories",
-            Tab::Collections => "Collections",
+            Tab::Device => "此设备",
+            Tab::Installed => "已安装",
+            Tab::Featured => "精选",
+            Tab::Charts => "排行榜",
+            Tab::Categories => "分类",
+            Tab::Collections => "合集",
         }
     }
 }
@@ -281,7 +281,7 @@ pub struct Store {
     /// What the catalog says about the open app, and its newest screenshots; both arrive after the versions.
     pub info: Option<AppInfo>,
     pub shots: Vec<Shot>,
-    /// Bundle id → version on the running guest, for the "Installed" labels.
+    /// Bundle id → version on the running guest, for the "已安装" labels.
     pub installed: HashMap<String, String>,
     pub installed_apps: Installed,
     pub browser: Browser,
@@ -526,7 +526,7 @@ impl Store {
                             self.refresh_guest(socket.clone());
                         }
                         if !self.installing() {
-                            self.message = format!("App services: {e}");
+                            self.message = format!("App 服务：{e}");
                         }
                     }
                 }
@@ -536,7 +536,7 @@ impl Store {
                 match result {
                     Ok(apps) => {
                         if apps.is_empty() {
-                            self.message = "No apps found.".into();
+                            self.message = "未找到 App。".into();
                         }
                         self.results = apps;
                     }
@@ -548,7 +548,7 @@ impl Store {
                     let preferred = self.chosen.as_ref().map(|a| store::preferred(a.ipa_id));
                     let first = rows.iter().find(|c| Some(c.ipa_id) == preferred).or(rows.first()).map(|c| c.ipa_id);
                     if rows.is_empty() {
-                        self.problem = Some("No version of this app runs on this device.".into());
+                        self.problem = Some("没有此 App 的版本能在这台设备上运行。".into());
                     }
                     self.copies = Some(rows);
                     if let Some(id) = first {
@@ -557,7 +557,7 @@ impl Store {
                 }
                 Err(e) => {
                     self.copies = Some(Vec::new());
-                    self.problem = Some(format!("Couldn't load versions: {e}"));
+                    self.problem = Some(format!("无法加载版本：{e}"));
                 }
             },
             Message::Checked { generation, result } if generation == self.check_generation => match result {
@@ -622,7 +622,7 @@ impl Store {
                 self.installed_apps.loading = false;
                 match result {
                     Ok(apps) => self.set_installed(apps),
-                    Err(e) => self.installed_apps.error = Some(format!("Couldn't read the apps on this device: {e}")),
+                    Err(e) => self.installed_apps.error = Some(format!("无法读取此设备上的 App：{e}")),
                 }
             }
             Message::Lookup { generation, bundle_id, result }
@@ -678,7 +678,7 @@ impl Store {
                             self.installed_apps.plain = None;
                         }
                     }
-                    Err(e) => self.remove_error = Some(format!("Couldn't remove it: {e}")),
+                    Err(e) => self.remove_error = Some(format!("无法移除：{e}")),
                 }
             }
             Message::Icon { url, bytes } => {
@@ -697,7 +697,7 @@ impl Store {
 
     pub fn search(&mut self) {
         let Some(target) = self.target.clone() else {
-            self.message = "Choose a device first.".into();
+            self.message = "请先选择一台设备。".into();
             return;
         };
         self.tab = Tab::Device;
@@ -759,7 +759,7 @@ impl Store {
             let result = store::compatible_copy(ipa_id, &target).and_then(|found| {
                 // Rows from the charts and categories may not name a bundle.
                 if !app.bundle_id.is_empty() && found.bundle_id != app.bundle_id {
-                    Err(StoreError::Failed("This copy belongs to a different app.".into()))
+                    Err(StoreError::Failed("此副本属于另一个 App。".into()))
                 } else {
                     Ok(found)
                 }
@@ -786,7 +786,7 @@ impl Store {
             return;
         }
         let Some(socket) = self.guest_socket.clone() else {
-            self.message = "Start the device to install apps.".into();
+            self.message = "启动设备后才能安装 App。".into();
             return;
         };
         self.installer.enqueue(&key, name, Queued { request, socket });
@@ -832,14 +832,14 @@ impl Store {
 
     pub fn show_last_crash(&mut self, logs: crate::crash::DeviceLogs) {
         let Some(socket) = self.guest_socket.clone() else {
-            self.crash = Some("Start the device to read its crash reports.".into());
+            self.crash = Some("启动设备后才能读取其崩溃报告。".into());
             return;
         };
-        self.crash = Some("Reading the device's crash reports…".into());
+        self.crash = Some("正在读取设备的崩溃报告…".into());
         self.spawn("store-crash", move || {
             let text = match Guest::connect(&socket, Duration::from_secs(30)).and_then(|mut g| g.last_crash()) {
                 Ok(last) => crate::crash::report(&logs, last.as_ref().map(|(n, b)| (n.as_str(), b.as_str())), None),
-                Err(e) => format!("Couldn't read crash reports: {e}"),
+                Err(e) => format!("无法读取崩溃报告：{e}"),
             };
             Message::Crash(text)
         });
@@ -852,22 +852,22 @@ impl Store {
             return;
         }
         let Some(socket) = self.guest_socket.clone() else {
-            self.crash = Some("Start the device to record its system log.".into());
+            self.crash = Some("启动设备后才能录制其系统日志。".into());
             return;
         };
         self.watching = true;
-        self.crash = Some("Recording the system log for 30 seconds. Open the app now and wait for it to quit.".into());
+        self.crash = Some("正在录制系统日志，持续 30 秒。现在打开那个 App，并等它退出。".into());
         self.spawn("store-launch-log", move || {
             let mut guest = match Guest::connect(&socket, Duration::from_secs(30)) {
                 Ok(guest) => guest,
-                Err(e) => return Message::Crash(format!("Couldn't record the system log: {e}")),
+                Err(e) => return Message::Crash(format!("无法录制系统日志：{e}")),
             };
             let log = guest.system_log(Duration::from_secs(30), &|| false);
             let last = guest.last_crash().ok().flatten();
             let text =
                 crate::crash::report(&logs, last.as_ref().map(|(n, b)| (n.as_str(), b.as_str())), log.as_deref().ok());
             Message::Crash(match log {
-                Err(e) => format!("Couldn't record the system log ({e}).\n\n{text}"),
+                Err(e) => format!("无法录制系统日志（{e}）。\n\n{text}"),
                 Ok(_) => text,
             })
         });
@@ -918,7 +918,7 @@ impl Store {
         let mut apps: Vec<InstalledApp> = apps.into_iter().filter(|a| !a.bundle_id.is_empty()).collect();
         apps.sort_by_key(|a| app_title(a).to_lowercase());
         self.installed =
-            apps.iter().map(|a| (a.bundle_id.clone(), app_version(a).unwrap_or("unknown").to_string())).collect();
+            apps.iter().map(|a| (a.bundle_id.clone(), app_version(a).unwrap_or("未知").to_string())).collect();
         self.installed_apps.refreshed = Some(Instant::now());
         self.installed_apps.list = Some(apps);
         self.installed_apps.error = None;
@@ -1278,7 +1278,7 @@ impl Installer {
 
 impl queue::Work<Queued> for Installer {
     fn fetch(&self, payload: &Queued, report: &dyn Report, cancelled: &dyn Fn() -> bool) -> Result<PathBuf, String> {
-        report.update("Preparing", Some(0.0));
+        report.update("正在准备", Some(0.0));
         match &payload.request {
             InstallRequest::Catalog(app) => {
                 let (_, target) = self.guest(&payload.socket)?;
@@ -1287,8 +1287,8 @@ impl queue::Work<Queued> for Installer {
                     if reported.is_none_or(|t| t.elapsed() >= Duration::from_millis(100)) || Some(done) == total {
                         reported = Some(Instant::now());
                         let text = match total {
-                            Some(total) => format!("Downloading {} of {}", byte_size(done), byte_size(total)),
-                            None => format!("Downloading {}", byte_size(done)),
+                            Some(total) => format!("正在下载 {} / {}", byte_size(done), byte_size(total)),
+                            None => format!("正在下载 {}", byte_size(done)),
                         };
                         let fraction = total.map(|t| done as f32 / t.max(1) as f32);
                         report.update(&text, fraction);
@@ -1301,13 +1301,13 @@ impl queue::Work<Queued> for Installer {
                 .map_err(|e| e.to_string())
             }
             InstallRequest::Local(path) => {
-                report.update("Copying", None);
+                report.update("正在复制", None);
                 let dir = self.scratch.join(format!("local-{:x}", lighttouch_core::monotonic_ns()));
                 std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
                 let copy = dir.join("Source.ipa");
                 std::fs::copy(path, &copy).map(|_| copy).map_err(|e| {
                     let _ = std::fs::remove_dir_all(&dir);
-                    format!("Couldn't read the file: {e}")
+                    format!("无法读取文件：{e}")
                 })
             }
         }
@@ -1321,7 +1321,7 @@ impl queue::Work<Queued> for Installer {
         cancelled: &dyn Fn() -> bool,
     ) -> Result<(), String> {
         let (mut guest, target) = self.guest(&payload.socket)?;
-        report.update("Checking the app", None);
+        report.update("正在检查 App", None);
         let prepared = file.with_file_name("Install.ipa");
         let info = ipa::prepare(file, &prepared, &target).map_err(|e| e.to_string())?;
         if matches!(payload.request, InstallRequest::Local(_)) {
@@ -1348,19 +1348,18 @@ impl queue::Work<Queued> for Installer {
                 InstallProgress::Uploading { sent, total } => {
                     upload.saw(sent, total);
                     let fraction = sent as f32 / total.max(1) as f32;
-                    report.update("Copying to the device", Some(fraction));
+                    report.update("正在复制到设备", Some(fraction));
                     report.overall(queue::stages::copy(fraction));
                     return !cancelled();
                 }
                 InstallProgress::Submitted => {
                     report.commit();
-                    report.update("Installing", None);
+                    report.update("正在安装", None);
                 }
                 InstallProgress::Installing { status, percent } => {
                     report.commit();
                     let unpacking = status == "ExtractingPackage";
-                    report
-                        .update(if unpacking { "Unpacking" } else { "Installing" }, percent.map(|p| p as f32 / 100.0));
+                    report.update(if unpacking { "正在解包" } else { "正在安装" }, percent.map(|p| p as f32 / 100.0));
                     if let (Some(percent), false) = (percent, unpacking) {
                         report.overall(queue::stages::ios_percent(percent));
                     }
@@ -1369,7 +1368,7 @@ impl queue::Work<Queued> for Installer {
                 InstallProgress::Unpacking { done, total } => {
                     report.commit();
                     let fraction = done as f32 / total.max(1) as f32;
-                    report.update(&format!("Unpacking · {} of {}", byte_size(done), byte_size(total)), Some(fraction));
+                    report.update(&format!("正在解包 · {} / {}", byte_size(done), byte_size(total)), Some(fraction));
                     report.overall(queue::stages::unpack(fraction));
                 }
             }
